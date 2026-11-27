@@ -1,19 +1,20 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useMatch } from 'react-router-dom';
 import { useTranslations } from '@/i18n/useTranslations';
 import MiningSessionsList from './sessionsList';
 
-/** Keep the mining panel mounted behind route-controlled creation modals. */
+/** Keep the mining panel mounted and show the session cockpit on the current routes. */
 export function MiningPageContent(): import('react').JSX.Element {
   const { t } = useTranslations();
-  const { pathname } = useLocation();
+  const running = useMatch('/mining/:sessionId/running');
+  const current = useMatch('/mining/current');
+  const isCurrentView = Boolean(running || current);
   return (
     <>
       <MiningSessionsList
         activeView={t(
-          pathname.endsWith('/running') || pathname.endsWith('/current')
-            ? 'MINING.CURRENT_SESSION'
-            : 'MINING.SESSIONS_LIST',
+          isCurrentView ? 'MINING.CURRENT_SESSION' : 'MINING.SESSIONS_LIST',
         )}
+        isCurrentView={isCurrentView}
       />
       <Outlet />
     </>

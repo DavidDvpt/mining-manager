@@ -4,7 +4,7 @@
  */
 
 /**
- * Serialize the initial TT and markup-adjusted TTC session cost.
+ * Serialize the TT and markup-adjusted TTC session cost.
  */
 export interface MiningSessionCostResponse {
   tt: string;

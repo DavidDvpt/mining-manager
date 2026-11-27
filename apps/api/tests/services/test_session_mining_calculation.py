@@ -2,13 +2,13 @@
 
 from decimal import Decimal
 from types import SimpleNamespace
-from uuid import uuid4
 from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
 
 import pytest
-
 from api.core.exceptions import UnprocessingError
-from api.db.models import SessionMiningSearchType, SessionLineType
+from api.db.models import SessionLineType, SessionMiningSearchType, Tool
+from api.services.session_line_service import SessionLineService
 from api.services.session_mining_service import SessionMiningService
 
 
@@ -85,6 +85,72 @@ def test_tool_lines_do_not_multiply_session_decay_by_number_of_tools():
     excavator = equipment_lot(role="excavator")
     lines = SessionMiningService._build_tool_lines(finder_lots=[finder, second], excavator_lots=[excavator], amplifier_lots=[], clic=10, multiplier=Decimal(1))
     assert [line.get("decay") for line in lines] == [Decimal(6), Decimal(4), None]
+
+
+async def test_current_session_totals_include_each_socket_and_stored_decay():
+    """Sum FIFO usage, keep tool roles separate and count planned decay once."""
+
+    finder = equipment_lot(tier=4)
+    finder.origin.item.economy.avg_mu_percent = Decimal(120)
+    second_finder = equipment_lot(tier=2, item=finder.origin.item)
+    amplifier = equipment_lot(role="finder_amplifier")
+    excavator = equipment_lot(role="excavator")
+    lines = [
+        SimpleNamespace(
+            lot=lot,
+            type=SessionLineType.CONSUMED,
+            decay=SimpleNamespace(decay_ttc=Decimal(decay)) if decay is not None else None,
+        )
+        for lot, decay in [
+            (finder, 7), (second_finder, 3), (amplifier, 4), (excavator, None)
+        ]
+    ]
+    enhancers = [
+        SimpleNamespace(
+            id=uuid4(),
+            name=f"{tool.value} enhancer {socket}",
+            enhancer=SimpleNamespace(tool=tool, socket=socket),
+            economy=SimpleNamespace(
+                tt=Decimal("0.5"), avg_mu_percent=Decimal(200), avg_mu_plus=None
+            ),
+        )
+        for tool, socket in [(Tool.FINDER, 1), (Tool.FINDER, 2), (Tool.EXCAVATOR, 1)]
+    ]
+    for item, quantity in [
+        (enhancers[0], 2), (enhancers[0], 3), (enhancers[1], 0), (enhancers[2], 1)
+    ]:
+        lines.append(
+            SimpleNamespace(
+                lot=SimpleNamespace(origin=SimpleNamespace(item=item), tool_lot=None),
+                type=SessionLineType.CONSUMED,
+                quantity=quantity,
+            )
+        )
+    repository = AsyncMock()
+    repository.get_open_session.return_value = SimpleNamespace(
+        mining=SimpleNamespace(clic=10, search_type=SessionMiningSearchType.EO),
+        lines=lines,
+    )
+    line_service = SessionLineService(
+        MagicMock(), MagicMock(), MagicMock(), MagicMock()
+    )
+    service = SessionMiningService(
+        MagicMock(), repository, MagicMock(), line_service,
+        MagicMock(), MagicMock(), MagicMock(),
+    )
+
+    current = await service.get_open_session(user_id=uuid4())
+
+    assert current is not None
+    assert current.clics == 10
+    assert current.finders == [finder, second_finder]
+    assert current.finder_tier == 2
+    assert current.finder_amplifiers == [amplifier]
+    assert current.excavators == [excavator]
+    assert current.finder_enhancers == [(enhancers[0], 5), (enhancers[1], 0)]
+    assert current.excavator_enhancers == [(enhancers[2], 1)]
+    assert current.total_tt == Decimal(32)
+    assert current.total_ttc == Decimal(37)
 
 
 def test_multiple_amplifier_models_are_rejected():

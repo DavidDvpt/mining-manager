@@ -14,9 +14,11 @@ from api.schemas import (
     CloseMiningSessionRequest,
     CreateMiningSessionRequest,
     CreateMiningSessionResponse,
+    CurrentMiningSessionResponse,
     EnhancerDetailsResponse,
     ItemSummaryResponse,
     MiningEnhancerResponse,
+    MiningEnhancerUsageResponse,
     MiningSessionCostResponse,
     SessionResponse,
     UnstackableLotResponse,
@@ -36,7 +38,7 @@ def _serialize_tool_lot(lot: Lot) -> UnstackableLotResponse:
     """Serialize an owned tool lot with its origin item summary."""
 
     if lot.origin is None or lot.origin.item is None or lot.tool_lot is None:
-        raise RuntimeError("Created mining tool lot is missing its item details")
+        raise RuntimeError("Mining tool lot is missing its item details")
     return UnstackableLotResponse(
         id=lot.id,
         user_id=lot.user_id,
@@ -67,17 +69,47 @@ def _serialize_enhancer(item: Item, stock: int) -> MiningEnhancerResponse:
     )
 
 
-@router.get("/current", response_model=SessionResponse | None)
+def _serialize_enhancer_usage(item: Item, quantity: int) -> MiningEnhancerUsageResponse:
+    """Serialize the catalogue item and its aggregated usage for a socket."""
+
+    if item.enhancer is None:
+        raise RuntimeError("Mining enhancer is missing catalog details")
+    return MiningEnhancerUsageResponse(
+        socket=item.enhancer.socket,
+        item=ItemSummaryResponse.model_validate(item),
+        quantity=quantity,
+    )
+
+
+@router.get("/current", response_model=CurrentMiningSessionResponse | None)
 async def get_current_mining_session(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_session)],
-) -> SessionResponse | None:
-    """Return the authenticated user's open mining session, or null."""
+) -> CurrentMiningSessionResponse | None:
+    """Return the authenticated user's open mining session with its equipment and costs."""
 
     current = await get_session_mining_service(session).get_open_session(
         user_id=current_user["id"]
     )
-    return SessionResponse.model_validate(current) if current is not None else None
+    if current is None:
+        return None
+    return CurrentMiningSessionResponse(
+        **SessionResponse.model_validate(current.session).model_dump(),
+        clics=current.clics,
+        finder=[_serialize_tool_lot(lot) for lot in current.finders],
+        finder_tier=current.finder_tier,
+        excavators=[_serialize_tool_lot(lot) for lot in current.excavators],
+        finder_amplifiers=[_serialize_tool_lot(lot) for lot in current.finder_amplifiers],
+        finder_enhancers=[
+            _serialize_enhancer_usage(item, quantity)
+            for item, quantity in current.finder_enhancers
+        ],
+        excavator_enhancers=[
+            _serialize_enhancer_usage(item, quantity)
+            for item, quantity in current.excavator_enhancers
+        ],
+        cost=MiningSessionCostResponse(tt=current.total_tt, ttc=current.total_ttc),
+    )
 
 
 @router.post("/create", response_model=CreateMiningSessionResponse, status_code=201)

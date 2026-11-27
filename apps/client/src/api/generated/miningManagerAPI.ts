@@ -32,6 +32,7 @@ import type {
   CreateUnstackableBuyRequest,
   CreateUnstackableSellRequest,
   CreateZoneRequest,
+  CurrentMiningSessionResponse,
   DepositSizeResponse,
   EnhancerResponse,
   ExcavatorResponse,
@@ -2749,7 +2750,7 @@ export const usePatchApiV1MiningSessionIdClaimsClaimId = <TError = ErrorType<HTT
     }
 
 /**
- * Return the authenticated user's open mining session, or null.
+ * Return the authenticated user's open mining session with its equipment and costs.
  * @summary Get Current Mining Session
  */
 export const getApiV1MiningCurrent = (
@@ -2758,7 +2759,7 @@ export const getApiV1MiningCurrent = (
 ) => {
 
 
-      return customInstance<SessionResponse | null>(
+      return customInstance<CurrentMiningSessionResponse | null>(
       {url: `/api/v1/mining/current`, method: 'GET', signal
     },
       options);

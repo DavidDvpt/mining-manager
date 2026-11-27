@@ -326,9 +326,12 @@ describe('mining creation route', () => {
     expect(mocks.createZone).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a shared enhancer list up to the highest excavator tier and defers usage', async () => {
+  it('submits both tool roles with shared excavator sockets up to the highest tier', async () => {
     renderCreation();
     selectTool('Sélectionner un finder', /Finder \(L\).*T4/);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Socket 1' }), {
+      target: { value: 'enhancer' },
+    });
     const total = screen.getByText(/Coût estimé/).textContent;
     const excavation = within(
       screen.getByRole('heading', { name: 'Excavation' }).closest('section')!,
@@ -388,6 +391,7 @@ describe('mining creation route', () => {
       expect(mocks.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           excavators: ['e2', 'e4'],
+          finderEnhancers: { s1: 'enhancer' },
           excavatorEnhancers: {
             s1: 'excavator-enhancer',
             s4: 'excavator-enhancer-4',

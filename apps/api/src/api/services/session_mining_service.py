@@ -1,4 +1,4 @@
-"""Business operations for mining session creation."""
+"""Business operations for mining sessions."""
 
 from collections.abc import Mapping
 from contextlib import asynccontextmanager
@@ -17,6 +17,7 @@ from api.db.models import (
     SessionLine,
     SessionLineType,
     SessionMiningSearchType,
+    Tool,
 )
 from api.db.repositories import SessionMiningRepository
 
@@ -27,8 +28,8 @@ from .finder_amplifier_service import (
 )
 from .finder_service import FinderService, get_finder_service
 from .item_service import is_limited_item
-from .session_line_service import SessionLineService, get_session_line_service
 from .lot_service import LotService, get_lot_service
+from .session_line_service import SessionLineService, get_session_line_service
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,22 @@ class MiningSessionCreation:
     excavators: list[Lot]
     finder_amplifiers: list[Lot]
     enhancers: list[tuple[Item, int]]
+    total_tt: Decimal
+    total_ttc: Decimal
+
+
+@dataclass(frozen=True)
+class CurrentMiningSession:
+    """Equipment, consumed enhancer quantities and current costs for an open session."""
+
+    session: Session
+    clics: int
+    finders: list[Lot]
+    finder_tier: int | None
+    excavators: list[Lot]
+    finder_amplifiers: list[Lot]
+    finder_enhancers: list[tuple[Item, int]]
+    excavator_enhancers: list[tuple[Item, int]]
     total_tt: Decimal
     total_ttc: Decimal
 
@@ -76,10 +93,76 @@ class SessionMiningService:
         self._excavator_service = excavator_service
         self._finder_amplifier_service = finder_amplifier_service
 
-    async def get_open_session(self, *, user_id: UUID) -> Session | None:
-        """Return the user's open mining session for navigation availability."""
+    async def get_open_session(self, *, user_id: UUID) -> CurrentMiningSession | None:
+        """Load the owner's open session and summarize equipment, enhancer use and costs."""
 
-        return await self._repository.get_open_session(user_id=user_id)
+        session = await self._repository.get_open_session(
+            user_id=user_id, include_equipment=True
+        )
+        if session is None or session.mining is None:
+            return None
+
+        finders: list[Lot] = []
+        excavators: list[Lot] = []
+        amplifiers: list[Lot] = []
+        finder_decay = Decimal(0)
+        total_tt = total_ttc = Decimal(0)
+        for line in session.lines:
+            if line.type is not SessionLineType.CONSUMED:
+                continue
+            item = self._line_item(line)
+            lot = line.lot
+            if item is None or lot is None or lot.tool_lot is None:
+                continue
+
+            decay = line.decay.decay_ttc if line.decay is not None else Decimal(0)
+            if item.finder is not None:
+                finders.append(lot)
+                finder_decay += decay
+                continue
+            if item.excavator is not None:
+                excavators.append(lot)
+            elif item.finder_amplifier is not None:
+                amplifiers.append(lot)
+            else:
+                continue
+
+            total_tt += decay
+            total_ttc += self._with_markup(decay, item)
+
+        clics = session.mining.clic
+        finder_tier = None
+        if finders:
+            finder_tier = min(lot.tool_lot.tier or 0 for lot in finders)
+            item = finders[0].origin.item
+            ammo = self._session_probe_cost(item, clics, session.mining.search_type)
+            total_tt += ammo + finder_decay
+            total_ttc += ammo + self._with_markup(finder_decay, item)
+
+        enhancers: dict[Tool, list[tuple[Item, int]]] = {
+            Tool.FINDER: [], Tool.EXCAVATOR: []
+        }
+        for item, quantity in self._session_line_service.get_mining_enhancer_quantities(
+            session.lines
+        ):
+            enhancers[item.enhancer.tool].append((item, quantity))
+            if quantity and item.economy is not None and item.economy.tt is not None:
+                unit_tt = item.economy.tt
+                total_tt += quantity * unit_tt
+                total_ttc += quantity * self._with_markup(unit_tt, item, stackable=True)
+
+        return CurrentMiningSession(
+            session=session,
+            finders=finders,
+            excavators=excavators,
+            finder_amplifiers=amplifiers,
+            finder_enhancers=enhancers[Tool.FINDER],
+            excavator_enhancers=enhancers[Tool.EXCAVATOR],
+            total_tt=total_tt,
+            total_ttc=total_ttc,
+            clics=clics,
+            finder_tier=finder_tier,
+        )
 
     async def create(
         self,
@@ -472,6 +555,15 @@ class SessionMiningService:
         return Decimal(item.finder.ammo_burn) * Decimal("0.05")
 
     @classmethod
+    def _session_probe_cost(
+        cls, item: Item, clic: int, search_type: SessionMiningSearchType
+    ) -> Decimal:
+        """Price the session's probe burn using clicks and the selected search resources."""
+
+        ammo_multiplier = sum({"E": 1, "O": 2, "T": 1}[kind] for kind in search_type.value)
+        return Decimal(clic) * cls._finder_probe_cost(item) * ammo_multiplier
+
+    @classmethod
     def _calculate_costs(
         cls,
         *,
@@ -484,8 +576,7 @@ class SessionMiningService:
         """Estimate ammo (E=1/O=2/EO=3), finder decay once, and sequential amplifier use."""
 
         finder_item = finder_lots[0].origin.item
-        ammo_multiplier = sum({"E": 1, "O": 2, "T": 1}[kind] for kind in search_type.value)
-        probe_tt = Decimal(clic) * cls._finder_probe_cost(finder_item) * ammo_multiplier
+        probe_tt = cls._session_probe_cost(finder_item, clic, search_type)
         finder_decay_tt = Decimal(clic) * cls._item_decay(finder_item) * multiplier
         total_tt = probe_tt + finder_decay_tt
         total_ttc = probe_tt + cls._with_markup(finder_decay_tt, finder_item)
@@ -504,10 +595,10 @@ class SessionMiningService:
         return total_tt, total_ttc
 
     @staticmethod
-    def _with_markup(value: Decimal, item: Item) -> Decimal:
-        """Apply catalogue markup only to consumed L value; UL value stays at 100 percent."""
+    def _with_markup(value: Decimal, item: Item, *, stackable: bool = False) -> Decimal:
+        """Apply catalogue markup to limited tool decay or one stackable unit."""
 
-        if value == 0 or not is_limited_item(item):
+        if value == 0 or (not stackable and not is_limited_item(item)):
             return value
         economy = item.economy
         if economy is None:

@@ -28,7 +28,9 @@ from .mining_session_schema import (
     CloseToolLineRequest,
     CreateMiningSessionRequest,
     CreateMiningSessionResponse,
+    CurrentMiningSessionResponse,
     MiningEnhancerResponse,
+    MiningEnhancerUsageResponse,
     MiningSessionCostResponse,
 )
 from .planet_schema import CreateZoneRequest, PlanetResponse, ZoneResponse
@@ -80,6 +82,7 @@ __all__ = [
     "CreateUnstackableBuyRequest",
     "CreateUnstackableSellRequest",
     "CreateZoneRequest",
+    "CurrentMiningSessionResponse",
     "DepositSizeResponse",
     "EnhancerDetailsResponse",
     "EnhancerResponse",
@@ -96,6 +99,7 @@ __all__ = [
     "MaterialResponse",
     "MaterialTypeResponse",
     "MiningEnhancerResponse",
+    "MiningEnhancerUsageResponse",
     "MiningSessionCostResponse",
     "PlanetResponse",
     "RefinageRecipeResponse",

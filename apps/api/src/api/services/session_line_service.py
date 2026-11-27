@@ -232,6 +232,32 @@ class SessionLineService:
             result.append((item, stock))
         return result
 
+    @staticmethod
+    def get_mining_enhancer_quantities(
+        lines: list[SessionLine],
+    ) -> list[tuple[Item, int]]:
+        """Sum consumed enhancer units across FIFO lots, ordered by tool and socket."""
+
+        totals: dict[UUID, tuple[Item, int]] = {}
+        for line in lines:
+            if line.type is not SessionLineType.CONSUMED or line.lot is None:
+                continue
+            origin = line.lot.origin
+            item = origin.item if origin is not None else None
+            if item is None or item.enhancer is None:
+                continue
+            _, quantity = totals.get(item.id, (item, 0))
+            totals[item.id] = (item, quantity + (line.quantity or 0))
+
+        return sorted(
+            totals.values(),
+            key=lambda entry: (
+                entry[0].enhancer.tool.value,
+                entry[0].enhancer.socket,
+                entry[0].name,
+            ),
+        )
+
     async def consume_enhancer(
         self,
         *,

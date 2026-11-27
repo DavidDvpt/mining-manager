@@ -107,6 +107,11 @@ export const fr_FR: TranslationSchema = {
     SIDEBAR_LABEL: 'Navigation du mining',
     LOOTS: 'Loots',
     COCKPIT: 'Cockpit',
+    COCKPIT_SESSION: 'Session',
+    COCKPIT_CLAIMS: 'Claims',
+    CURRENT_LOADING: 'Chargement de la session actuelle…',
+    CURRENT_LOAD_ERROR: 'Impossible de charger la session actuelle.',
+    CURRENT_UNAVAILABLE: 'Cette session n’est plus ouverte.',
     CREATE_SESSION: 'Créer une session',
     CREATE_SESSION_DESCRIPTION:
       'La configuration de la nouvelle session sera ajoutée ici.',

@@ -11,6 +11,7 @@ from .base import ApiResponseModel
 from .enhancer_schema import EnhancerDetailsResponse
 from .item_schema import ItemSummaryResponse
 from .lot_schema import UnstackableLotResponse
+from .session_schema import SessionResponse
 
 
 class CreateMiningSessionRequest(BaseModel):
@@ -110,7 +111,28 @@ class MiningEnhancerResponse(ApiResponseModel):
 
 
 class MiningSessionCostResponse(ApiResponseModel):
-    """Serialize the initial TT and markup-adjusted TTC session cost."""
+    """Serialize the TT and markup-adjusted TTC session cost."""
 
     tt: Decimal
     ttc: Decimal
+
+
+class MiningEnhancerUsageResponse(ApiResponseModel):
+    """Serialize an enhancer item and its total consumed units for a socket."""
+
+    socket: int
+    item: ItemSummaryResponse
+    quantity: int
+
+
+class CurrentMiningSessionResponse(SessionResponse):
+    """Serialize the open mining session's equipment, click count and current cost."""
+
+    clics: int
+    finder: list[UnstackableLotResponse]
+    finder_tier: int | None
+    excavators: list[UnstackableLotResponse]
+    finder_amplifiers: list[UnstackableLotResponse]
+    finder_enhancers: list[MiningEnhancerUsageResponse]
+    excavator_enhancers: list[MiningEnhancerUsageResponse]
+    cost: MiningSessionCostResponse

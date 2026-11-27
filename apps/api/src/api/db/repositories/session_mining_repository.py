@@ -6,10 +6,11 @@ from uuid import UUID
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import contains_eager, joinedload, selectinload
 
 from api.db.models import (
     Item,
+    Lot,
     Session,
     SessionLine,
     SessionLineDecay,
@@ -18,7 +19,6 @@ from api.db.models import (
     SessionMiningSearchType,
     SessionZone,
     User,
-    Lot,
 )
 
 
@@ -47,14 +47,37 @@ class SessionMiningRepository:
             select(User).where(User.id == user_id).with_for_update()
         )
 
-    async def get_open_session(self, *, user_id: UUID) -> Session | None:
-        """Return the user's open mining session, if one exists."""
+    async def get_open_session(
+        self, *, user_id: UUID, include_equipment: bool = False
+    ) -> Session | None:
+        """Load the user's open mining session, optionally with its consumed equipment lines."""
 
-        return await self._session.scalar(
+        statement = (
             select(Session)
             .join(SessionMining, SessionMining.session_id == Session.id)
             .where(Session.user_id == user_id, Session.ended_at.is_(None))
         )
+        if not include_equipment:
+            return await self._session.scalar(statement)
+
+        lines = joinedload(
+            Session.lines.and_(SessionLine.type == SessionLineType.CONSUMED)
+        )
+        lots = lines.joinedload(SessionLine.lot)
+        items = lots.joinedload(Lot.origin).joinedload(SessionLine.item)
+        result = await self._session.execute(
+            statement.options(
+                contains_eager(Session.mining),
+                lines.joinedload(SessionLine.decay),
+                lots.joinedload(Lot.tool_lot),
+                items.joinedload(Item.finder),
+                items.joinedload(Item.excavator),
+                items.joinedload(Item.finder_amplifier),
+                items.joinedload(Item.enhancer),
+                items.joinedload(Item.economy),
+            )
+        )
+        return result.unique().scalars().first()
 
     async def get_session_for_close(
         self, *, session_id: UUID, user_id: UUID
