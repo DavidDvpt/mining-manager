@@ -10,7 +10,7 @@ from .item_repository import ItemRepository
 from .lot_repository import LotRepository
 from .material_repository import MaterialRepository
 from .material_type_repository import MaterialTypeRepository
-from .mining_loot_repository import MiningLootRepository
+from .session_loot_repository import SessionLootRepository
 from .profile_repository import ProfileRepository
 from .planet_repository import PlanetRepository
 from .refiner_repository import RefinerRepository
@@ -33,7 +33,7 @@ __all__ = [
     "LotRepository",
     "MaterialRepository",
     "MaterialTypeRepository",
-    "MiningLootRepository",
+    "SessionLootRepository",
     "ProfileRepository",
     "PlanetRepository",
     "RefinerRepository",

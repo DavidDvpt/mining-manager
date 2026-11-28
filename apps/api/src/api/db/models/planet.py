@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..base import Base
 
 if TYPE_CHECKING:
-    from .mining_loot_planet import MiningLootPlanet
+    from .session_loot_planet import SessionLootPlanet
 
 
 class Planet(Base):
@@ -29,6 +29,6 @@ class Planet(Base):
     )
     updated_at: Mapped[date | None] = mapped_column(Date, nullable=True)
 
-    mining_loot_links: Mapped[list["MiningLootPlanet"]] = relationship(
+    session_loot_links: Mapped[list["SessionLootPlanet"]] = relationship(
         back_populates="planet", cascade="all, delete-orphan"
     )

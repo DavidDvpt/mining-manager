@@ -9,22 +9,22 @@ from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..base import Base
-from .mining_loot_type import MiningLootType
+from .session_loot_type import SessionLootType
 
 if TYPE_CHECKING:
-    from .mining_loot_planet import MiningLootPlanet
+    from .session_loot_planet import SessionLootPlanet
 
 
-class MiningLoot(Base):
-    __tablename__ = "mining_loot"
+class SessionLoot(Base):
+    __tablename__ = "session_loot"
 
     id: Mapped[UUID] = mapped_column(
         PostgresUUID(as_uuid=True),
         primary_key=True,
         server_default="gen_random_uuid()",
     )
-    type: Mapped[MiningLootType] = mapped_column(
-        SqlEnum(MiningLootType, name="mining_loot_type"),
+    type: Mapped[SessionLootType] = mapped_column(
+        SqlEnum(SessionLootType, name="session_loot_type"),
         nullable=False,
     )
     resource_id: Mapped[UUID] = mapped_column(
@@ -35,6 +35,6 @@ class MiningLoot(Base):
     )
     updated_at: Mapped[date | None] = mapped_column(Date, nullable=True)
 
-    planet_links: Mapped[list["MiningLootPlanet"]] = relationship(
-        back_populates="mining_loot", cascade="all, delete-orphan"
+    planet_links: Mapped[list["SessionLootPlanet"]] = relationship(
+        back_populates="session_loot", cascade="all, delete-orphan"
     )

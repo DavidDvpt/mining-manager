@@ -35,13 +35,13 @@ def _service():
     session_service.get_mining_session_for_user.return_value = SimpleNamespace(
         ended_at=None
     )
-    mining_loot_service = AsyncMock()
-    mining_loot_service.get_item.return_value = SimpleNamespace(id=uuid4())
+    session_loot_service = AsyncMock()
+    session_loot_service.get_item.return_value = SimpleNamespace(id=uuid4())
     return (
-        SessionLineService(repository, session_service, mining_loot_service),
+        SessionLineService(repository, session_service, session_loot_service),
         repository,
         session_service,
-        mining_loot_service,
+        session_loot_service,
     )
 
 
@@ -81,15 +81,15 @@ async def test_get_session_line_for_user_preserves_missing_result():
     assert result is None
 
 
-async def test_create_produced_line_validates_mining_loot_and_delegates():
+async def test_create_produced_line_validates_session_loot_and_delegates():
     """Create a produced line only after the mining-loot service finds its item."""
 
-    service, repository, session_service, mining_loot_service = _service()
+    service, repository, session_service, session_loot_service = _service()
     session_id = uuid4()
     item_id = uuid4()
     expected_line = SimpleNamespace(id=uuid4())
     item = SimpleNamespace(id=item_id)
-    mining_loot_service.get_item.return_value = item
+    session_loot_service.get_item.return_value = item
     repository.create_produced_line.return_value = expected_line
 
     result = await service.create_produced_line(
@@ -101,7 +101,7 @@ async def test_create_produced_line_validates_mining_loot_and_delegates():
 
     assert result is expected_line
     session_service.get_mining_session_for_user.assert_awaited_once()
-    mining_loot_service.get_item.assert_awaited_once_with(item_id=item_id)
+    session_loot_service.get_item.assert_awaited_once_with(item_id=item_id)
     repository.create_produced_line.assert_awaited_once_with(
         session=session_service.get_mining_session_for_user.return_value,
         item=item,
@@ -112,7 +112,7 @@ async def test_create_produced_line_validates_mining_loot_and_delegates():
 async def test_update_produced_line_changes_only_quantity():
     """Delegate a produced-line quantity update within the session scope."""
 
-    service, repository, _session_service, _mining_loot_service = _service()
+    service, repository, _session_service, _session_loot_service = _service()
     line = SimpleNamespace(id=uuid4(), type=SessionLineType.PRODUCED)
     repository.get_session_line_for_user.return_value = line
     repository.update_quantity.return_value = line
@@ -139,7 +139,7 @@ async def test_update_produced_line_changes_only_quantity():
 async def test_delete_produced_line_deletes_lines_without_origin_lot():
     """Delete a produced line when no inventory lot references it."""
 
-    service, repository, _session_service, _mining_loot_service = _service()
+    service, repository, _session_service, _session_loot_service = _service()
     line = SimpleNamespace(id=uuid4(), type=SessionLineType.PRODUCED)
     repository.get_session_line_for_user.return_value = line
     repository.has_origin_lot.return_value = False
@@ -156,7 +156,7 @@ async def test_delete_produced_line_deletes_lines_without_origin_lot():
 async def test_delete_produced_line_rejects_lines_with_origin_lot():
     """Reject deletion when an inventory lot uses the line as its origin."""
 
-    service, repository, _session_service, _mining_loot_service = _service()
+    service, repository, _session_service, _session_loot_service = _service()
     line = SimpleNamespace(id=uuid4(), type=SessionLineType.PRODUCED)
     repository.get_session_line_for_user.return_value = line
     repository.has_origin_lot.return_value = True
@@ -174,13 +174,13 @@ async def test_delete_produced_line_rejects_lines_with_origin_lot():
 async def test_increment_produced_line_creates_missing_item_line():
     """Create a produced line when no line exists for the requested item."""
 
-    service, repository, session_service, mining_loot_service = _service()
+    service, repository, session_service, session_loot_service = _service()
     session_id = uuid4()
     item_id = uuid4()
     item = SimpleNamespace(id=item_id)
     expected_line = SimpleNamespace(id=uuid4(), quantity=4)
     repository.get_produced_line_for_item.return_value = None
-    mining_loot_service.get_item.return_value = item
+    session_loot_service.get_item.return_value = item
     repository.create_produced_line.return_value = expected_line
 
     result = await service.increment_produced_line_for_item(
@@ -202,7 +202,7 @@ async def test_increment_produced_line_creates_missing_item_line():
 async def test_increment_produced_line_updates_existing_item_line():
     """Add the requested quantity to an existing produced item line."""
 
-    service, repository, _session_service, _mining_loot_service = _service()
+    service, repository, _session_service, _session_loot_service = _service()
     line = SimpleNamespace(id=uuid4(), quantity=3)
     repository.get_produced_line_for_item.return_value = line
     repository.has_origin_lot.return_value = False
@@ -223,7 +223,7 @@ async def test_increment_produced_line_updates_existing_item_line():
 async def test_increment_produced_line_rejects_lines_with_origin_lot():
     """Reject claim increments when the produced line already created a lot."""
 
-    service, repository, _session_service, _mining_loot_service = _service()
+    service, repository, _session_service, _session_loot_service = _service()
     line = SimpleNamespace(id=uuid4(), quantity=3)
     repository.get_produced_line_for_item.return_value = line
     repository.has_origin_lot.return_value = True

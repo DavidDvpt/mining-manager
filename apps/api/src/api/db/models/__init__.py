@@ -15,9 +15,9 @@ from .lot_type import LotType
 from .material import Material
 from .material_lot import MaterialLot
 from .material_type import MaterialType
-from .mining_loot import MiningLoot
-from .mining_loot_planet import MiningLootPlanet
-from .mining_loot_type import MiningLootType
+from .session_loot import SessionLoot
+from .session_loot_planet import SessionLootPlanet
+from .session_loot_type import SessionLootType
 from .planet import Planet
 from .profile import Profile
 from .refiner import Refiner
@@ -60,9 +60,9 @@ __all__ = [
     "Material",
     "MaterialLot",
     "MaterialType",
-    "MiningLoot",
-    "MiningLootPlanet",
-    "MiningLootType",
+    "SessionLoot",
+    "SessionLootPlanet",
+    "SessionLootType",
     "Planet",
     "Profile",
     "Refiner",

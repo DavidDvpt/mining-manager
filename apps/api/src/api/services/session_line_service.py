@@ -10,9 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.core.exceptions import AppError, UnprocessingError
 from api.db.models import Session, SessionLine, SessionLineType
 from api.db.repositories import SessionLineRepository
-from api.services.mining_loot_service import (
-    MiningLootService,
-    get_mining_loot_service,
+from api.services.session_loot_service import (
+    SessionLootService,
+    get_session_loot_service,
 )
 from api.services.session_service import SessionService, get_session_service
 
@@ -36,17 +36,22 @@ class SessionLineService:
         self,
         repository: SessionLineRepository,
         session_service: SessionService | None = None,
-        mining_loot_service: MiningLootService | None = None,
+        session_loot_service: SessionLootService | None = None,
         lot_service: "LotService | None" = None,
     ) -> None:
         self._repository = repository
         self._session_service = session_service or get_session_service(
             repository.session
         )
-        self._mining_loot_service = mining_loot_service or get_mining_loot_service(
+        self._session_loot_service = session_loot_service or get_session_loot_service(
             repository.session
         )
         self._lot_service = lot_service
+
+    async def list_produced_lines(self, *, session_id: UUID, user_id: UUID) -> list[SessionLine]:
+        """Return produced lines for an owned mining session, rejecting unknown sessions."""
+        await self._session_service.get_mining_session_for_user(session_id=session_id, user_id=user_id)
+        return await self._repository.list_produced_for_user(session_id=session_id, user_id=user_id)
 
     async def _get_open_produced_line(
         self,
@@ -89,7 +94,7 @@ class SessionLineService:
             if mining_session.ended_at is not None:
                 raise UnprocessingError("The mining session is closed")
 
-            item = await self._mining_loot_service.get_item(item_id=item_id)
+            item = await self._session_loot_service.get_item(item_id=item_id)
             if item is None:
                 raise AppError(404, "Item is not available as mining loot")
             return await self._repository.create_produced_line(
@@ -139,7 +144,7 @@ class SessionLineService:
                 user_id=user_id,
             )
             if line is None:
-                item = await self._mining_loot_service.get_item(item_id=item_id)
+                item = await self._session_loot_service.get_item(item_id=item_id)
                 if item is None:
                     raise AppError(404, "Item is not available as mining loot")
                 return await self._repository.create_produced_line(
@@ -266,5 +271,5 @@ def get_session_line_service(session: AsyncSession) -> SessionLineService:
     return SessionLineService(
         SessionLineRepository(session),
         get_session_service(session),
-        get_mining_loot_service(session),
+        get_session_loot_service(session),
     )

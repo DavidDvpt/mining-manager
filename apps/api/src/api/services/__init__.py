@@ -13,7 +13,7 @@ from .item_service import ItemService, is_limited_item
 from .lot_service import LotService, get_lot_service
 from .material_service import MaterialService
 from .material_type_service import MaterialTypeService
-from .mining_loot_service import MiningLootService, get_mining_loot_service
+from .session_loot_service import SessionLootService, get_session_loot_service
 from .planet_service import PlanetService, get_planet_service
 from .refinage_recipe_service import RefinageRecipeService
 from .refiner_service import RefinerService, get_refiner_service
@@ -42,7 +42,7 @@ __all__ = [
     "LotService",
     "MaterialService",
     "MaterialTypeService",
-    "MiningLootService",
+    "SessionLootService",
     "PlanetService",
     "MiningSessionCreation",
     "RefinageRecipeService",
@@ -59,7 +59,7 @@ __all__ = [
     "get_finder_amplifier_service",
     "get_finder_service",
     "get_lot_service",
-    "get_mining_loot_service",
+    "get_session_loot_service",
     "get_planet_service",
     "get_refiner_service",
     "get_session_line_service",

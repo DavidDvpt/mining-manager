@@ -19,8 +19,8 @@ from api.db.models import (
     Item,
     Lot,
     LotType,
-    MiningLoot,
-    MiningLootType,
+    SessionLoot,
+    SessionLootType,
     Session,
     SessionLine,
     SessionLineDecay,
@@ -45,7 +45,7 @@ async def _mining_context(test_db_session):
     test_db_session.add_all([user, item])
     await test_db_session.flush()
     test_db_session.add(
-        MiningLoot(type=MiningLootType.E, resource_id=item.id)
+        SessionLoot(type=SessionLootType.E, resource_id=item.id)
     )
     mining_session = Session(user_id=user.id)
     mining_session.mining = SessionMining(
@@ -382,7 +382,7 @@ async def test_bdd_increment_produced_line_rejects_originating_lot(
             user_id=user.id,
         )
 
-async def test_bdd_mining_produced_line_requires_mining_loot(test_db_session):
+async def test_bdd_mining_produced_line_requires_session_loot(test_db_session):
     """Reject a produced line when its item is absent from mining loot."""
 
     user, _item, mining_session = await _mining_context(test_db_session)

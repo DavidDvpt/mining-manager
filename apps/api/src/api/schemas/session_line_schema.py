@@ -1,5 +1,6 @@
 """Schemas for session-line responses."""
 
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -42,3 +43,10 @@ class SessionLineResponse(ApiResponseModel):
     qty: int | None = Field(validation_alias="quantity")
     session: SessionResponse
     item: ItemSummaryResponse | None
+
+
+class MiningProducedLineResponse(SessionLineResponse):
+    """Include resource classification and unit TT on a produced session line."""
+
+    material_type: str | None = None
+    unit_tt: Decimal | None = None

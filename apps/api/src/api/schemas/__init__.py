@@ -21,6 +21,7 @@ from .lot_schema import (
 )
 from .material_schema import MaterialDetailsResponse, MaterialResponse
 from .material_type_schema import MaterialTypeResponse
+from .session_loot_schema import SessionLootResponse
 from .mining_session_schema import (
     CloseMiningSessionRequest,
     CloseProducedLineRequest,
@@ -97,6 +98,7 @@ __all__ = [
     "MaterialDetailsResponse",
     "MaterialResponse",
     "MaterialTypeResponse",
+    "SessionLootResponse",
     "MiningEnhancerResponse",
     "MiningEnhancerUsageResponse",
     "MiningSessionCostResponse",

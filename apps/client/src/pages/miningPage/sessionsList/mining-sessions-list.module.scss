@@ -123,3 +123,91 @@
     place-items: center;
   }
 }
+
+.lootSearch {
+  width: 50%;
+}
+
+.lootSuggestion {
+  padding-block: 0.125rem;
+}
+
+.lootSuggestions {
+  max-height: calc(6 * (28px + 0.25rem) + 2px);
+}
+
+.lootOption {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.lootOption .lootOptionImage {
+  width: 28px;
+  height: 28px;
+}
+
+.lootGroup {
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+}
+
+.lootType {
+  gap: 0.25rem;
+  h3 {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+}
+
+.lootCards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lootCard {
+  @include mixin.item-card;
+  padding: 0.2rem;
+  box-sizing: border-box;
+  flex: 0 1 calc((100% - 0.5rem) / 2);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.lootDetails {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.lootValues {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.lootQuantityField {
+  width: 50%;
+  margin-inline: auto;
+}
+.lootActions {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+
+  .lootEdit {
+    background: var(--blue-500);
+    border-color: var(--blue-500);
+  }
+
+  .lootDelete {
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+}

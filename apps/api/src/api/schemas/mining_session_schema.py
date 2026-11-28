@@ -129,6 +129,7 @@ class CurrentMiningSessionResponse(SessionResponse):
     """Serialize the open mining session's equipment, click count and current cost."""
 
     clics: int
+    search_type: SessionMiningSearchType
     finder: list[UnstackableLotResponse]
     finder_tier: int | None
     excavators: list[UnstackableLotResponse]

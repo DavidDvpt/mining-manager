@@ -5,6 +5,7 @@
 import type { CurrentMiningSessionResponseExcavatorLineIds } from './currentMiningSessionResponseExcavatorLineIds.js';
 import type { MiningEnhancerUsageResponse } from './miningEnhancerUsageResponse.js';
 import type { MiningSessionCostResponse } from './miningSessionCostResponse.js';
+import type { SessionMiningSearchType } from './sessionMiningSearchType.js';
 import type { UnstackableLotResponse } from './unstackableLotResponse.js';
 
 /**
@@ -16,6 +17,7 @@ export interface CurrentMiningSessionResponse {
   startedAt: string;
   endedAt: string | null;
   clics: number;
+  searchType: SessionMiningSearchType;
   finder: UnstackableLotResponse[];
   finderTier: number | null;
   excavators: UnstackableLotResponse[];

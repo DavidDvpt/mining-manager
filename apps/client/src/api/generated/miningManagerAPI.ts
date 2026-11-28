@@ -45,6 +45,7 @@ import type {
   GetApiV1FinderAmplifiersStock200,
   GetApiV1FindersLots200,
   GetApiV1FindersStock200,
+  GetApiV1LootMiningParams,
   GetApiV1RefinersStock200,
   GetApiV1StorageMaterialMaterialIdStock200,
   GetApiV1StorageMaterialStock200,
@@ -62,6 +63,7 @@ import type {
   MaterialResponse,
   MaterialTypeResponse,
   MiningEnhancerUsageResponse,
+  MiningProducedLineResponse,
   PlanetResponse,
   PostApiV1Signup201,
   ProfileResponse,
@@ -70,6 +72,7 @@ import type {
   RefinerResponse,
   RunningTransactionResponse,
   SessionLineResponse,
+  SessionLootResponse,
   SessionLotsValuationResponse,
   SessionResponse,
   SessionTransactionResponse,
@@ -2471,6 +2474,77 @@ export function useGetApiV1LotsItemId<TData = Awaited<ReturnType<typeof getApiV1
 
 
 /**
+ * Return distinct matching mining loot and pick-ups for the chosen search type.
+ * @summary List Mining Loot
+ */
+export const getApiV1LootMining = (
+    params: GetApiV1LootMiningParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SessionLootResponse[]>(
+      {url: `/api/v1/loot/mining`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetApiV1LootMiningQueryKey = (params?: GetApiV1LootMiningParams,) => {
+    return [
+    `/api/v1/loot/mining`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetApiV1LootMiningQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1LootMining>>, TError = ErrorType<HTTPValidationError>>(params: GetApiV1LootMiningParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1LootMining>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiV1LootMiningQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1LootMining>>> = ({ signal }) => getApiV1LootMining(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1LootMining>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApiV1LootMiningQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1LootMining>>>
+export type GetApiV1LootMiningQueryError = ErrorType<HTTPValidationError>
+
+
+/**
+ * @summary List Mining Loot
+ */
+
+export function useGetApiV1LootMining<TData = Awaited<ReturnType<typeof getApiV1LootMining>>, TError = ErrorType<HTTPValidationError>>(
+ params: GetApiV1LootMiningParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1LootMining>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApiV1LootMiningQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
  * Return every deposit-size range from the reference table.
  * @summary Get All
  */
@@ -3171,6 +3245,76 @@ export const usePutApiV1MiningSessionIdEnhancersRecover = <TError = ErrorType<HT
       > => {
       return useMutation(getPutApiV1MiningSessionIdEnhancersRecoverMutationOptions(options));
     }
+
+/**
+ * List owned produced lines with resource types and unit TT.
+ * @summary List Produced Session Lines
+ */
+export const getApiV1MiningSessionIdLines = (
+    sessionId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<MiningProducedLineResponse[]>(
+      {url: `/api/v1/mining/${sessionId}/lines`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetApiV1MiningSessionIdLinesQueryKey = (sessionId: string,) => {
+    return [
+    `/api/v1/mining/${sessionId}/lines`
+    ] as const;
+    }
+
+
+export const getGetApiV1MiningSessionIdLinesQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1MiningSessionIdLines>>, TError = ErrorType<HTTPValidationError>>(sessionId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1MiningSessionIdLines>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiV1MiningSessionIdLinesQueryKey(sessionId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1MiningSessionIdLines>>> = ({ signal }) => getApiV1MiningSessionIdLines(sessionId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1MiningSessionIdLines>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApiV1MiningSessionIdLinesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1MiningSessionIdLines>>>
+export type GetApiV1MiningSessionIdLinesQueryError = ErrorType<HTTPValidationError>
+
+
+/**
+ * @summary List Produced Session Lines
+ */
+
+export function useGetApiV1MiningSessionIdLines<TData = Awaited<ReturnType<typeof getApiV1MiningSessionIdLines>>, TError = ErrorType<HTTPValidationError>>(
+ sessionId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1MiningSessionIdLines>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApiV1MiningSessionIdLinesQueryOptions(sessionId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 /**
  * Create a produced line for an owned open mining session.

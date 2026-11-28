@@ -8,6 +8,7 @@ from .excavator_controller import router as excavator_router
 from .finder_amplifier_controller import router as finder_amplifier_router
 from .finder_controller import router as finder_router
 from .lot_controller import router as lot_router
+from .loot_controller import router as loot_router
 from .material_controller import router as material_router
 from .material_type_controller import router as material_type_router
 from .mining_router import mining_router
@@ -30,6 +31,7 @@ api_v1_router.include_router(enhancer_router, prefix="/enhancers")
 api_v1_router.include_router(material_router, prefix="/materials")
 api_v1_router.include_router(material_type_router, prefix="/material-types")
 api_v1_router.include_router(lot_router, prefix="/lots")
+api_v1_router.include_router(loot_router, prefix="/loot")
 api_v1_router.include_router(mining_router, prefix="/mining")
 api_v1_router.include_router(refiner_router, prefix="/refiners")
 api_v1_router.include_router(refinage_router, prefix="/refinage")

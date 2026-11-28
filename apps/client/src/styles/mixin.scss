@@ -1,4 +1,11 @@
 // Shared appearance for an item thumbnail and its details.
+@mixin buttonIcon {
+  width: 2.25rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
 @mixin item-card {
   display: flex;
   align-items: center;

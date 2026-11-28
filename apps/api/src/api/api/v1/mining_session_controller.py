@@ -87,6 +87,7 @@ async def get_current_mining_session(
     return CurrentMiningSessionResponse(
         **SessionResponse.model_validate(current.session).model_dump(),
         clics=current.clics,
+        search_type=current.session.mining.search_type,
         finder=[_serialize_tool_lot(lot) for lot in current.finders],
         finder_tier=current.finder_tier,
         excavators=[_serialize_tool_lot(lot) for lot in current.excavators],

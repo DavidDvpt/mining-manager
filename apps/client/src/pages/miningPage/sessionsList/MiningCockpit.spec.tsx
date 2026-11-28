@@ -31,6 +31,8 @@ vi.mock('@/shared/hooks/useMiningEnhancerInventory', () => ({
   }),
 }));
 
+vi.mock('./CurrentMiningLoot', () => ({ CurrentMiningLoot: () => null }));
+
 vi.mock('@/api/generated/miningManagerAPI', () => ({
   getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
   usePostApiV1MiningSessionIdEnhancersItemIdConsume: () => ({

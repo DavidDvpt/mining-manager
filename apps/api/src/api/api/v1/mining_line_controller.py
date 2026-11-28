@@ -13,9 +13,30 @@ from api.schemas import (
     SessionLineResponse,
     UpdateProducedSessionLineRequest,
 )
+from api.schemas.session_line_schema import MiningProducedLineResponse
 from api.services import get_session_line_service
 
 router = APIRouter(tags=["mining session lines"])
+
+
+@router.get("/{session_id}/lines", response_model=list[MiningProducedLineResponse])
+async def list_produced_session_lines(
+    session_id: UUID,
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> list[MiningProducedLineResponse]:
+    """List owned produced lines with resource types and unit TT."""
+    lines = await get_session_line_service(session).list_produced_lines(
+        session_id=session_id, user_id=current_user["id"]
+    )
+    return [
+        MiningProducedLineResponse(
+            **SessionLineResponse.model_validate(line).model_dump(),
+            material_type=(line.item.material.material_type.name if line.item and line.item.material else None),
+            unit_tt=(line.item.economy.tt if line.item and line.item.economy else None),
+        )
+        for line in lines
+    ]
 
 
 @router.post(

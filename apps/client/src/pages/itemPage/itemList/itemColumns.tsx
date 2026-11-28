@@ -85,7 +85,6 @@ export const createBuyColumn = (
     variant: 'primary',
     ariaLabel: t('ITEM_STORE.BUY'),
     title: t('ITEM_STORE.BUY'),
-    className: styles.buyButton,
     onClick: onBuy,
   });
 
@@ -100,7 +99,7 @@ export const createSellColumn = (
     variant: 'ternary',
     ariaLabel: t('ITEM_STORE.SELL'),
     title: t('ITEM_STORE.SELL'),
-    className: `${styles.buyButton} ${styles.sellButton}`,
+    className: styles.sellButton,
     isVisible: (row): boolean => (row.stock ?? 0) > 0,
     onClick: onSell,
   });
@@ -116,7 +115,6 @@ export const createEditColumn = (
     variant: 'primary',
     ariaLabel: t('ITEM_STORE.EDIT'),
     title: t('ITEM_STORE.EDIT'),
-    className: styles.buyButton,
     isVisible: (row): boolean => {
       const isEditableTool =
         row.kind === 'finder' ||
@@ -136,7 +134,6 @@ export const createSummaryColumn = (t: Translate): ItemColumn =>
     variant: 'ternary',
     ariaLabel: t('ITEM_STORE.FINANCIAL_SUMMARY'),
     title: t('ITEM_STORE.FINANCIAL_SUMMARY'),
-    className: styles.buyButton,
   });
 
 /** Return columns specific to finder catalogue rows. */

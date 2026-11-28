@@ -10,6 +10,7 @@ from sqlalchemy.orm import joinedload
 from api.db.models import (
     Item,
     Lot,
+    Material,
     Session,
     SessionLine,
     SessionLineDecay,
@@ -116,6 +117,18 @@ class SessionLineRepository:
 
         await self._session.delete(line)
         await self._session.flush()
+
+    async def list_produced_for_user(self, *, session_id: UUID, user_id: UUID) -> list[SessionLine]:
+        """Load produced lines and their item and session for the session owner."""
+        statement = (select(SessionLine).join(Session, Session.id == SessionLine.session_id)
+            .options(
+                joinedload(SessionLine.item).joinedload(Item.economy),
+                joinedload(SessionLine.item).joinedload(Item.material).joinedload(Material.material_type),
+                joinedload(SessionLine.session),
+            )
+            .where(SessionLine.session_id == session_id, Session.user_id == user_id,
+                   SessionLine.type == SessionLineType.PRODUCED))
+        return list((await self._session.scalars(statement)).all())
 
     async def get_session_line_for_user(
         self,

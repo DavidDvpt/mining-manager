@@ -3,7 +3,7 @@
 from enum import Enum
 
 
-class MiningLootType(str, Enum):
+class SessionLootType(str, Enum):
     E = "E"
     O = "O"
-    OE = "OE"
+    PICK_UP = "PICK_UP"
