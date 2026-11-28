@@ -3032,7 +3032,7 @@ export const usePatchApiV1MiningSessionIdClose = <TError = ErrorType<HTTPValidat
     }
 
 /**
- * Record the requested single-unit increment in the owned session draft.
+ * Adjust the owned session draft by the requested single unit.
  * @summary Consume Enhancer
  */
 export const postApiV1MiningSessionIdEnhancersItemIdConsume = (

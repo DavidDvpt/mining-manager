@@ -127,6 +127,7 @@ export const en_EN: TranslationSchema = {
     SOCKET: 'Socket',
     ENHANCER_USED: 'Used',
     ENHANCER_STOCK: 'Stock {stock}',
+    ENHANCER_DECREMENT: 'Remove one used enhancer for {item}',
     ENHANCER_INCREMENT: 'Record one used enhancer for {item}',
     ENHANCER_RECOVERY_NOTICE: 'This session’s counters were lost. Select the equipped enhancers again and enter the app stock minus the quantity remaining in game.',
     ENHANCER_RECOVERY_QUANTITY: 'Select an enhancer and enter a quantity within the available stock.',

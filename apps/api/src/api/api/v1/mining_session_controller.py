@@ -179,13 +179,13 @@ async def close_mining_session(
 async def consume_enhancer(
     session_id: UUID,
     item_id: UUID,
-    _payload: ConsumeEnhancerRequest,
+    payload: ConsumeEnhancerRequest,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> MiningEnhancerUsageResponse:
-    """Record the requested single-unit increment in the owned session draft."""
+    """Adjust the owned session draft by the requested single unit."""
     entry = await get_session_mining_service(session).increment_enhancer(
-        session_id=session_id, user_id=current_user["id"], item_id=item_id
+        session_id=session_id, user_id=current_user["id"], item_id=item_id, delta=payload.quantity
     )
     return _serialize_enhancer_usage(entry)
 

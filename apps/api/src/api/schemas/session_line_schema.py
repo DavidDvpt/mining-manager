@@ -26,9 +26,9 @@ class UpdateProducedSessionLineRequest(BaseModel):
 
 
 class ConsumeEnhancerRequest(BaseModel):
-    """Validate an enhancer counter increment for an open mining session."""
+    """Validate a single-unit enhancer counter adjustment for an open mining session."""
 
-    quantity: Literal[1] = Field(default=1)
+    quantity: Literal[-1, 1] = Field(default=1)
 
 
 class SessionLineResponse(ApiResponseModel):

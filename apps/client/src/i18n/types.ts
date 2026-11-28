@@ -118,6 +118,7 @@ export type TranslationSchema = {
     SOCKET: string;
     ENHANCER_USED: string;
     ENHANCER_STOCK: string;
+    ENHANCER_DECREMENT: string;
     ENHANCER_INCREMENT: string;
     ENHANCER_RECOVERY_NOTICE: string;
     ENHANCER_RECOVERY_QUANTITY: string;

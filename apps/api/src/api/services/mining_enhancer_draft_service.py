@@ -140,18 +140,20 @@ class MiningEnhancerDraftService:
         return quantities
 
     async def increment(
-        self, *, session_id: UUID, user_id: UUID, item_id: UUID
+        self, *, session_id: UUID, user_id: UUID, item_id: UUID, delta: int = 1
     ) -> MiningEnhancerUsage:
-        """Increase a selected enhancer by one within live owned stock and return its usage."""
+        """Adjust selected usage by one, enforcing zero and live stock bounds."""
+        if delta not in (-1, 1):
+            raise UnprocessingError("Invalid enhancer adjustment")
         quantities = await self.require_quantities(session_id)
         if item_id not in quantities:
             raise UnprocessingError("The enhancer is not equipped in this session")
-        quantities[item_id] += 1
+        quantities[item_id] += delta
         [entry] = await self.describe(
             user_id=user_id, quantities={item_id: quantities[item_id]}
         )
-        if entry.used > entry.stock:
-            raise UnprocessingError("Insufficient enhancer quantity available")
+        if entry.used < 0 or (delta > 0 and entry.used > entry.stock):
+            raise UnprocessingError("Invalid enhancer quantity")
         await self._repository.save(session_id, quantities)
         return entry
 

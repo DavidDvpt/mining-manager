@@ -308,13 +308,13 @@ class SessionMiningService:
         return session
 
     async def increment_enhancer(
-        self, *, session_id: UUID, user_id: UUID, item_id: UUID
+        self, *, session_id: UUID, user_id: UUID, item_id: UUID, delta: int = 1
     ) -> MiningEnhancerUsage:
-        """Serialize one increment against recovery and closure of the owned session."""
+        """Serialize a single-unit adjustment against recovery and session closure."""
         async with _transaction_scope(self._session):
             await self._lock_open_session(session_id=session_id, user_id=user_id)
             return await self._enhancer_draft.increment(
-                session_id=session_id, user_id=user_id, item_id=item_id
+                session_id=session_id, user_id=user_id, item_id=item_id, delta=delta
             )
 
     async def recover_enhancers(

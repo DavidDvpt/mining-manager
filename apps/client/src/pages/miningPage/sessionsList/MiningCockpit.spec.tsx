@@ -16,7 +16,7 @@ const hooks = vi.hoisted(() => ({
   recover: vi.fn(),
 }));
 
-vi.mock('../useMiningEnhancerInventory', () => ({
+vi.mock('@/shared/hooks/useMiningEnhancerInventory', () => ({
   useMiningEnhancerInventory: () => ({
     enhancers: [
       {
@@ -106,14 +106,14 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
   expect(within(session).getByText('Finder F-105 T2')).toBeTruthy();
   expect(within(session).getByText('Level 2 Amplifier')).toBeTruthy();
   const finderSockets = within(session).getByRole('list', { name: 'Finder' });
-  const [socket, emptyFinderSocket] =
-    within(finderSockets).getAllByRole('listitem');
+  const [socket] = within(finderSockets).getAllByRole('listitem');
+  expect(within(finderSockets).getAllByRole('listitem')).toHaveLength(1);
   expect(within(socket).getByText('S1')).toBeTruthy();
   expect(
     within(socket).getByRole('img', { name: 'Depth Enhancer' }),
   ).toBeTruthy();
-  expect(within(socket).getByText('0')).toBeTruthy();
-  expect(within(socket).getByText('Stock 7')).toBeTruthy();
+  expect(within(socket).getByText('7 / 0')).toBeTruthy();
+  expect((within(socket).getByRole('button', { name: 'Remove one used enhancer for Depth Enhancer' }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(
     within(socket).getByRole('button', {
       name: 'Record one used enhancer for Depth Enhancer',
@@ -124,28 +124,27 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
     itemId: 'enhancer',
     data: { quantity: 1 },
   });
-  expect(within(emptyFinderSocket).getByText('S2')).toBeTruthy();
-  expect(within(emptyFinderSocket).getByTitle('No enhancer')).toBeTruthy();
-  expect(within(emptyFinderSocket).getByText('0')).toBeTruthy();
 
   const excavatorSockets = within(session).getByRole('list', {
     name: 'Excavators',
   });
   const slots = within(excavatorSockets).getAllByRole('listitem');
-  expect(slots).toHaveLength(3);
-  const excavationSocket = slots[1];
+  expect(slots).toHaveLength(1);
+  const excavationSocket = slots[0];
   expect(within(excavationSocket).getByText('S2')).toBeTruthy();
   expect(
     within(excavationSocket).getByRole('img', { name: 'Speed Enhancer' }),
   ).toBeTruthy();
-  expect(within(excavationSocket).getByText('3')).toBeTruthy();
+  expect(within(excavationSocket).getByText('3 / 3')).toBeTruthy();
+  fireEvent.click(within(excavationSocket).getByRole('button', { name: 'Remove one used enhancer for Speed Enhancer' }));
+  expect(hooks.increment).toHaveBeenCalledWith({ sessionId: 'open', itemId: 'speed-enhancer', data: { quantity: -1 } });
   expect(
-    (within(excavationSocket).getByRole('button') as HTMLButtonElement)
+    (within(excavationSocket).getByRole('button', { name: 'Record one used enhancer for Speed Enhancer' }) as HTMLButtonElement)
       .disabled,
   ).toBe(true);
   expect(session.querySelectorAll('img[alt=""]')).toHaveLength(4);
   expect(session.textContent).toMatch(
-    /150 clicks.*Finder F-105 T2.*S1.*0.*Level 2 Amplifier.*Excavator 1 T1.*Excavator 2 T3.*S2.*3/,
+    /150 clicks.*Finder F-105 T2.*Level 2 Amplifier.*S1.*0.*Excavator 1 T1.*Excavator 2 T3.*S2.*3/,
   );
   expect(within(session).queryByText('Finder', { exact: true })).toBeNull();
   expect(within(session).queryByText('Excavators', { exact: true })).toBeNull();

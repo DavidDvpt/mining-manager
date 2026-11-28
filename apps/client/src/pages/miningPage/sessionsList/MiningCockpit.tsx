@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import {
@@ -14,6 +15,7 @@ import type {
 import { getItemImageUrl } from '@/config/images';
 import { useTranslations } from '@/i18n/useTranslations';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
+import { Tooltip, TooltipProvider } from '@/shared/components/tooltip';
 
 import { MiningEnhancerRecovery } from './MiningEnhancerRecovery';
 import styles from './mining-sessions-list.module.scss';
@@ -23,74 +25,44 @@ type CockpitTab = (typeof tabs)[number];
 
 type SocketGroupProps = {
   label: string;
-  tier: number;
   enhancers: MiningEnhancerUsageResponse[];
-  onConsume: (itemId: string) => void;
+  onAdjust: (itemId: string, delta: -1 | 1) => void;
   disabled: boolean;
 };
 
-/** Show unlocked sockets and any recorded enhancer usage for one tool role. */
-function SocketGroup({
-  label,
-  tier,
-  enhancers,
-  onConsume,
-  disabled,
-}: SocketGroupProps) {
+/** Show selected sockets with their stock, usage and bounded adjustment controls. */
+function SocketGroup({ label, enhancers, onAdjust, disabled }: SocketGroupProps) {
   const { t } = useTranslations();
-  const socketCount = Math.max(tier, ...enhancers.map(({ socket }) => socket));
-  if (socketCount === 0) return null;
+  if (!enhancers.length) return null;
 
   return (
-    <ul className={styles.sockets} aria-label={label}>
-      {Array.from({ length: socketCount }, (_, index) => {
-        const socket = index + 1;
-        const selected = enhancers.filter(
-          (enhancer) => enhancer.socket === socket,
-        );
-
-        return selected.length ? (
-          selected.map(({ item, quantity, stock }) => (
-            <li className={styles.socket} key={item.id}>
-              <span>S{socket}</span>
-              <EntropiaImage
-                url={getItemImageUrl(item.imgId, 'micro')}
-                alt={item.name}
-                size="small"
-              />
-              <span title={t('MINING.ENHANCER_USED')}>
-                <strong>{quantity}</strong>
-              </span>
-              <span>
-                {t('MINING.ENHANCER_STOCK').replace('{stock}', String(stock))}
-              </span>
-              <button
-                type="button"
-                onClick={() => onConsume(item.id)}
-                disabled={disabled || quantity >= stock}
-                aria-label={t('MINING.ENHANCER_INCREMENT').replace(
-                  '{item}',
-                  item.name,
-                )}
-              >
-                +1
-              </button>
-            </li>
-          ))
-        ) : (
-          <li className={styles.socket} key={socket}>
+    <TooltipProvider>
+      <ul className={styles.sockets} aria-label={label}>
+        {enhancers.map(({ socket, item, quantity, stock }) => (
+          <li className={styles.socket} key={item.id}>
             <span>S{socket}</span>
-            <span
-              className={styles.emptySocket}
-              title={t('MINING.NO_ENHANCER')}
-            >
-              —
+            <Tooltip content={item.name}>
+              <span tabIndex={0}>
+                <EntropiaImage url={getItemImageUrl(item.imgId, 'micro')} alt={item.name} size="small" />
+              </span>
+            </Tooltip>
+            <span title={`${t('MINING.ENHANCER_STOCK').replace('{stock}', String(stock))} / ${t('MINING.ENHANCER_USED')}`}>
+              {stock} / {quantity}
             </span>
-            <strong>0</strong>
+            <div className={styles.socketControls}>
+              <button type="button" onClick={() => onAdjust(item.id, -1)} disabled={disabled || quantity <= 0}
+                aria-label={t('MINING.ENHANCER_DECREMENT').replace('{item}', item.name)}>
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              <button type="button" onClick={() => onAdjust(item.id, 1)} disabled={disabled || quantity >= stock}
+                aria-label={t('MINING.ENHANCER_INCREMENT').replace('{item}', item.name)}>
+                <ChevronUp size={16} aria-hidden="true" />
+              </button>
+            </div>
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+    </TooltipProvider>
   );
 }
 
@@ -133,9 +105,9 @@ function SessionOverview({
         }),
     },
   });
-  /** Record a unit of usage for the selected enhancer on the active session. */
-  function consume(itemId: string) {
-    increment.mutate({ sessionId: session.id, itemId, data: { quantity: 1 } });
+  /** Adjust usage of a selected enhancer by one on the active session. */
+  function adjust(itemId: string, delta: -1 | 1) {
+    increment.mutate({ sessionId: session.id, itemId, data: { quantity: delta } });
   }
   const finder = session.finder[0];
   const amplifier = session.finderAmplifiers[0];
@@ -150,26 +122,28 @@ function SessionOverview({
       <strong className={styles.clickCount}>
         {session.clics} {t('MINING.SETUP.CLICKS')}
       </strong>
-      {finder && <EquipmentRow item={finder.item} tier={finderTier} />}
+      <div className={styles.equipmentList}>
+        {finder && <EquipmentRow item={finder.item} tier={finderTier} />}
+        {amplifier && <EquipmentRow item={amplifier.item} />}
+      </div>
       <SocketGroup
         label={t('MINING.FINDER')}
-        tier={finderTier}
         enhancers={session.finderEnhancers}
-        onConsume={consume}
+        onAdjust={adjust}
         disabled={increment.isPending || session.enhancerRecoveryRequired}
       />
-      {amplifier && <EquipmentRow item={amplifier.item} />}
       {(session.excavators.length > 0 ||
         session.excavatorEnhancers.length > 0) && (
         <div className={styles.excavation}>
-          {session.excavators.map(({ id, item, tier }) => (
-            <EquipmentRow key={id} item={item} tier={tier ?? 0} />
-          ))}
+          <div className={styles.equipmentList}>
+            {session.excavators.map(({ id, item, tier }) => (
+              <EquipmentRow key={id} item={item} tier={tier ?? 0} />
+            ))}
+          </div>
           <SocketGroup
             label={t('MINING.SETUP.EXCAVATORS')}
-            tier={excavatorTier}
             enhancers={session.excavatorEnhancers}
-            onConsume={consume}
+            onAdjust={adjust}
             disabled={increment.isPending || session.enhancerRecoveryRequired}
           />
         </div>

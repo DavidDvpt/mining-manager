@@ -11,6 +11,7 @@ export * from './closeMiningSessionRequest.js';
 export * from './closeProducedLineRequest.js';
 export * from './closeToolLineRequest.js';
 export * from './consumeEnhancerRequest.js';
+export * from './consumeEnhancerRequestQuantity.js';
 export * from './createClaimRequest.js';
 export * from './createConsumedMaterialRequest.js';
 export * from './createMiningSessionRequest.js';

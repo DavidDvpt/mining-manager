@@ -1,3 +1,5 @@
+@use '../../../../styles/mixin';
+
 .list {
   display: flex;
   flex-direction: column;
@@ -8,17 +10,8 @@
 }
 
 .row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
+  @include mixin.item-card;
   cursor: pointer;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
 
   &[data-state='checked'] {
     background: var(--border);
