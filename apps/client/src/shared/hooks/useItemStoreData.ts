@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 
 import {
   useGetApiV1ExcavatorsStock,
-  useGetApiV1Enhancers,
   useGetApiV1Excavators,
   useGetApiV1FinderAmplifiers,
   useGetApiV1FinderAmplifiersStock,
@@ -15,6 +14,7 @@ import {
 } from '@/api/generated/miningManagerAPI';
 import { getItemImageUrl } from '@/config/images';
 import { parseNumber } from '@/shared/utils';
+import { useMiningEnhancerInventory } from './useMiningEnhancerInventory';
 import type {
   ItemDetailsByKind,
   ItemCatalogueItem,
@@ -51,7 +51,7 @@ export function useItemStoreData(): {
   const excavators = useGetApiV1Excavators();
   const refiners = useGetApiV1Refiners();
   const finderAmplifiers = useGetApiV1FinderAmplifiers();
-  const enhancers = useGetApiV1Enhancers();
+  const enhancerInventory = useMiningEnhancerInventory();
   const materials = useGetApiV1Materials();
   const materialStock = useGetApiV1StorageMaterialStock();
   const finderStock = useGetApiV1FindersStock();
@@ -86,15 +86,19 @@ export function useItemStoreData(): {
             finderAmplifierStock.data?.[item.id] ?? 0,
           ),
       ),
-      'finder-enhancer': (enhancers.data ?? [])
+      'finder-enhancer': enhancerInventory.enhancers
         .filter((f) => f.details.tool === 'FINDER')
         .map((item): ItemRowFor<'finder-enhancer'> =>
-          toRow(item, 'finder-enhancer'),
+          toRow(item, 'finder-enhancer', enhancerInventory.stock[item.id] ?? 0),
         ),
-      'excavator-enhancer': (enhancers.data ?? [])
+      'excavator-enhancer': enhancerInventory.enhancers
         .filter((f) => f.details.tool === 'EXCAVATOR')
         .map((item): ItemRowFor<'excavator-enhancer'> =>
-          toRow(item, 'excavator-enhancer'),
+          toRow(
+            item,
+            'excavator-enhancer',
+            enhancerInventory.stock[item.id] ?? 0,
+          ),
         ),
       material: (materials.data ?? []).map((item): ItemRowFor<'material'> =>
         toRow(item, 'material', materialStock.data?.[item.id] ?? 0),
@@ -105,7 +109,8 @@ export function useItemStoreData(): {
       excavators.data,
       refiners.data,
       finderAmplifiers.data,
-      enhancers.data,
+      enhancerInventory.enhancers,
+      enhancerInventory.stock,
       materials.data,
       materialStock.data,
       finderStock.data,
@@ -122,7 +127,7 @@ export function useItemStoreData(): {
       excavators,
       refiners,
       finderAmplifiers,
-      enhancers,
+      { isLoading: enhancerInventory.isPending },
       materials,
       materialStock,
       finderStock,
@@ -135,7 +140,7 @@ export function useItemStoreData(): {
       excavators,
       refiners,
       finderAmplifiers,
-      enhancers,
+      { isError: enhancerInventory.isError },
       materials,
       materialStock,
       finderStock,

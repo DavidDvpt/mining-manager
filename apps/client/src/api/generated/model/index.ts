@@ -43,6 +43,7 @@ export * from './finderAmplifierResponse.js';
 export * from './finderDetailsResponse.js';
 export * from './finderLotResponse.js';
 export * from './finderResponse.js';
+export * from './getApiV1EnhancersStock200.js';
 export * from './getApiV1ExcavatorsLots200.js';
 export * from './getApiV1ExcavatorsStock200.js';
 export * from './getApiV1FinderAmplifiersLots200.js';

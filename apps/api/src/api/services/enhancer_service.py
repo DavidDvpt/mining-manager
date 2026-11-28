@@ -45,6 +45,15 @@ class EnhancerService:
         """Return catalogue enhancer items keyed by ID, including unpriced items."""
         return await self._repository.get_items(item_ids)
 
+    async def get_stock(self, *, user_id: UUID) -> dict[UUID, int]:
+        """Return available quantities for the user's enhancer catalogue items."""
+        if self._lot_service is None:
+            raise RuntimeError("LotService is required for enhancer stock queries")
+        enhancers = await self.get_all()
+        return await self._lot_service.get_available_quantities(
+            user_id=user_id, item_ids=[enhancer.id for enhancer in enhancers]
+        )
+
     async def get_stock_by_type_socket(
         self, *, user_id: UUID, enhancer_type: str, socket: int
     ) -> int:

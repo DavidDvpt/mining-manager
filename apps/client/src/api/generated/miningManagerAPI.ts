@@ -38,6 +38,7 @@ import type {
   ExcavatorResponse,
   FinderAmplifierResponse,
   FinderResponse,
+  GetApiV1EnhancersStock200,
   GetApiV1ExcavatorsLots200,
   GetApiV1ExcavatorsStock200,
   GetApiV1FinderAmplifiersLots200,
@@ -1763,6 +1764,76 @@ export function useGetApiV1Enhancers<TData = Awaited<ReturnType<typeof getApiV1E
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetApiV1EnhancersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Return the current user's available enhancer quantities by item ID.
+ * @summary Get Enhancer Stock
+ */
+export const getApiV1EnhancersStock = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<GetApiV1EnhancersStock200>(
+      {url: `/api/v1/enhancers/stock`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetApiV1EnhancersStockQueryKey = () => {
+    return [
+    `/api/v1/enhancers/stock`
+    ] as const;
+    }
+
+
+export const getGetApiV1EnhancersStockQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1EnhancersStock>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1EnhancersStock>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiV1EnhancersStockQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1EnhancersStock>>> = ({ signal }) => getApiV1EnhancersStock(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1EnhancersStock>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApiV1EnhancersStockQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1EnhancersStock>>>
+export type GetApiV1EnhancersStockQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get Enhancer Stock
+ */
+
+export function useGetApiV1EnhancersStock<TData = Awaited<ReturnType<typeof getApiV1EnhancersStock>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1EnhancersStock>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApiV1EnhancersStockQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
