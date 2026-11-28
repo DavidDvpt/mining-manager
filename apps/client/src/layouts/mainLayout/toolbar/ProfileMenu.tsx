@@ -9,7 +9,7 @@ import {
 } from '@/api/generated/miningManagerAPI';
 import { AppIcon, AppIconName } from '@/shared/components/icon';
 import { useTranslations } from '@/i18n/useTranslations';
-import { useDismissOnOutsideInteraction } from '@/shared/hooks/useDismissOnOutsideInteraction';
+import { useDismissOnOutsideInteraction } from '@/shared/hooks';
 import styles from './profile.module.scss';
 
 /** Render the authenticated user's profile trigger and actions menu. */

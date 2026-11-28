@@ -11,7 +11,8 @@ import {
   minimumTier,
   selectUsefulFinders,
 } from './miningSessionCalculation';
-import type { MiningEquipment } from './useMiningEquipment';
+import { MiningEquipment } from '@/shared';
+
 
 /** Build typed catalogue and owned-lot fixtures for session calculation regressions. */
 function fixture(limited = true) {

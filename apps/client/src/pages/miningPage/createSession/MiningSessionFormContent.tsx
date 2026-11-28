@@ -1,11 +1,10 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { FormButtonsSection } from '@/shared/components';
-import type { MiningSessionFormValues } from '@/shared/types/mining';
+import type { MiningEquipment, MiningSessionFormValues } from '@/shared/types/mining';
 import MiningFinderSection from './MiningFinderSection';
 import MiningSessionBaseSection from './MiningSessionBaseSection';
 import { calculateMiningSession } from './miningSessionCalculation';
-import type { MiningEquipment } from './useMiningEquipment';
 import styles from './mining-session-form.module.scss';
 
 /** Render equipment and live TT/TTC estimates, blocking submission until selection rules pass. */

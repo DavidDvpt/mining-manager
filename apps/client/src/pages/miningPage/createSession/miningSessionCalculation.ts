@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@/i18n/types';
-import type { MiningSessionFormValues } from '@/shared/types/mining';
+import type { MiningEquipment, MiningSessionFormValues } from '@/shared/types/mining';
 import { numericValue, parseNumber } from '@/shared/utils';
 import type {
   EconomyResponse,
@@ -11,7 +11,6 @@ import {
   getMiningDecayMultiplier,
   toPositiveNumber,
 } from '../utils';
-import type { MiningEquipment } from './useMiningEquipment';
 
 /** Return the minimum tier among selected owned tools; empty selection has no sockets. */
 export function minimumTier(lots: UnstackableLotResponse[]): number {

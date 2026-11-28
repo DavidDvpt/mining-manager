@@ -1,12 +1,12 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { Section } from '@/shared/components';
-import type { MiningEquipment } from './useMiningEquipment';
 import MiningFindersBlock from './MiningFindersBlock';
 import { MiningExcavatorsBlock } from './MiningExcavatorsBlock';
 import MiningAmplifiersBlock from './MiningAmplifiersBlock';
 import MiningEnhancersBlock from './MiningEnhancersBlock';
 import type { calculateMiningSession } from './miningSessionCalculation';
 import styles from './mining-session-form.module.scss';
+import { MiningEquipment } from '@/shared';
 
 /** Render the equipment section with the socket tier calculated for its tool role. */
 export function MiningFinderSection({

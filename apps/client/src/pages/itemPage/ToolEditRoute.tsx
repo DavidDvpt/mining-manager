@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { ToolEditModal } from '@/shared/components/modal/toolEdit';
 import { TransactionRouteStatus } from './TransactionRouteStatus';
-import { useTransactionItem } from '../../shared/hooks/useTransactionItem';
+import { useTransactionItem } from '@/shared/hooks';
 
 /** Load the URL item and close its edit modal back to the catalogue. */
 function ToolEditRoute(): import('react').JSX.Element {

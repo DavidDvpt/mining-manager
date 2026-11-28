@@ -15,7 +15,7 @@ import {
 } from '@/api/generated/miningManagerAPI';
 import { useOutletContext, useParams } from 'react-router-dom';
 import type { ItemKind, ItemRow } from '@/shared/types/listItem';
-import { toRow } from '@/shared/hooks/useItemStoreData';
+import { toRow } from '@/shared/hooks';
 
 /** Resolve the URL item from its domain query; shared query keys reuse cached data on refresh/navigation. */
 export function useTransactionItem(): {

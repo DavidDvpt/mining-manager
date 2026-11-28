@@ -1,7 +1,7 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { formatDecimalValue } from '@/shared/utils';
 import { MiningToolLots } from './MiningToolLots';
-import type { MiningEquipment } from './useMiningEquipment';
+import { MiningEquipment } from '@/shared';
 
 /** Select any owned excavator lots, across models, with decay recorded at session close. */
 export function MiningExcavatorsBlock({

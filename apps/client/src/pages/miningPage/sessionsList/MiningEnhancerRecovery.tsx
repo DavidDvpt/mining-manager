@@ -12,7 +12,7 @@ import {
   InputRHF,
   SelectRHF,
 } from '@/shared/components';
-import { useMiningEnhancerInventory } from '../../../shared/hooks/useMiningEnhancerInventory';
+import { useMiningEnhancerInventory } from '@/shared/hooks';
 
 type RecoverySocket = {
   id: string;

@@ -16,9 +16,9 @@ import {
   miningSessionFormDefaultValues,
   miningSessionFormSchema,
 } from './miningSessionFormSchema';
-import { useMiningEquipment } from './useMiningEquipment';
 import { calculateMiningSession } from './miningSessionCalculation';
 import styles from './mining-session-form.module.scss';
+import { useMiningEquipment } from '@/shared/hooks';
 
 /** Open creation from its URL and persist a validated owned setup through the existing API. */
 export function MiningSessionForm(): import('react').JSX.Element {

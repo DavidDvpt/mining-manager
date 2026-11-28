@@ -3,9 +3,8 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { SubSection, EntropiaImage } from '@/shared/components';
 import { RadioRHF, RadioRHFItem } from '@/shared/components/form/RadioRHF';
 import { getItemImageUrl } from '@/config/images';
-import type { MiningSessionFormValues } from '@/shared/types/mining';
+import type { MiningEquipment, MiningSessionFormValues } from '@/shared/types/mining';
 import { getAmplifierClicks, getMiningDecayMultiplier } from '../utils';
-import type { MiningEquipment } from './useMiningEquipment';
 import styles from './mining-session-form.module.scss';
 
 /** Show amplifier choices, click capacity, and cost or stock error once a finder is selected. */

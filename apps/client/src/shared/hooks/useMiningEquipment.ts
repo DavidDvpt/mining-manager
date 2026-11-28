@@ -7,23 +7,10 @@ import {
   useGetApiV1FinderAmplifiersLots,
   getGetApiV1FinderAmplifiersLotsQueryKey,
 } from '@/api/generated/miningManagerAPI';
-import type {
-  FinderResponse,
-  ExcavatorResponse,
-  FinderAmplifierResponse,
-  UnstackableLotResponse,
-  EnhancerResponse,
-} from '@/api/generated/model';
 import { useMiningEnhancerInventory } from './useMiningEnhancerInventory';
+import { MiningEquipment } from '../types';
 
-export type MiningEquipment = {
-  finders: FinderResponse[];
-  excavators: ExcavatorResponse[];
-  amplifiers: FinderAmplifierResponse[];
-  enhancers: EnhancerResponse[];
-  lots: UnstackableLotResponse[];
-  enhancerStock: Record<string, number>;
-};
+
 
 /** Load available lots grouped by model for each tool category, along with enhancer stocks. */
 export function useMiningEquipment() {

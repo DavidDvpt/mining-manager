@@ -1,3 +1,5 @@
+import { EnhancerResponse, ExcavatorResponse, FinderAmplifierResponse, FinderResponse, UnstackableLotResponse } from "@/api/generated/model";
+
 /** Supported mining resource search modes. */
 export type MiningSearchType = 'E' | 'O' | 'OE';
 
@@ -12,4 +14,13 @@ export type MiningSessionFormValues = {
   excavatorLotIds: string[];
   excavatorEnhancers: Record<string, string>;
   enhancers: Record<string, string>;
+};
+
+export type MiningEquipment = {
+  finders: FinderResponse[];
+  excavators: ExcavatorResponse[];
+  amplifiers: FinderAmplifierResponse[];
+  enhancers: EnhancerResponse[];
+  lots: UnstackableLotResponse[];
+  enhancerStock: Record<string, number>;
 };
