@@ -35,6 +35,7 @@ function ChoiceButtons({
   const { t } = useTranslations();
   return (
     <FormButtonsSection
+      align="right"
       onCancel={onCancel}
       cancelLabel={t('TOOL_EDIT_MODAL.CANCEL')}
       submitLabel={t('TRANSACTION_MODAL.CONFIRM')}
@@ -90,6 +91,7 @@ export function ItemChoiceModal({
               key={lot.id}
               value={lot.id}
               className={styles.row}
+              card
             >
               <EntropiaImage
                 url={getItemImageUrl(lot.item.imgId)}

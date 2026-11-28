@@ -15,12 +15,18 @@
   cursor: pointer;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface-hover);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
 
-  &:has([data-state='checked']),
-  &:focus-within {
-    border-color: var(--text);
-    outline: 1px solid var(--text);
+  &[data-state='checked'] {
+    background: var(--border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-300);
+    outline-offset: 2px;
   }
 
   span:last-child {

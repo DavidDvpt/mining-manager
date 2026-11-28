@@ -7,21 +7,21 @@ import styles from './radio-group.module.scss';
 /** Render a shared Radix radio-group container. */
 export const RadioGroup = RadioGroupPrimitive.Root;
 
-/** Render a shared Radix radio item with the application radio indicator. */
+/** Render a Radix radio item with an optional standard indicator and styling. */
 export const RadioGroupItem = forwardRef<
   ElementRef<typeof RadioGroupPrimitive.Item>,
-  ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>
+  ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item> & { card?: boolean }
 >(function RadioGroupItem(
-  { className, children, ...props },
+  { className, children, card = false, ...props },
   ref,
 ): import('react').JSX.Element {
   return (
     <RadioGroupPrimitive.Item
       ref={ref}
-      className={[styles.item, className].filter(Boolean).join(' ')}
+      className={[!card && styles.item, className].filter(Boolean).join(' ')}
       {...props}
     >
-      <RadioGroupPrimitive.Indicator className={styles.indicator} />
+      {!card && <RadioGroupPrimitive.Indicator className={styles.indicator} />}
       {children}
     </RadioGroupPrimitive.Item>
   );

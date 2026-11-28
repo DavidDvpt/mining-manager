@@ -280,7 +280,8 @@ describe('transaction routes', () => {
     ).toBe(true);
     fireEvent.click(radios[0]);
     fireEvent.click(radios[1]);
-    expect((radios[0] as HTMLInputElement).checked).toBe(false);
+    expect(radios[0].getAttribute('aria-checked')).toBe('false');
+    expect(radios[1].getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     await screen.findByLabelText('TTC');
     expect(screen.getByTestId('url').textContent).toBe(
@@ -308,6 +309,28 @@ describe('transaction routes', () => {
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it.each(['/items/finders/item-1/sell', '/items/finders/item-1/sell/item-choice'])(
+    'skips the choice at %s when only one lot is available',
+    async (path) => {
+      lots = [firstLot, { ...firstLot, id: 'reserved', reserved: 1 }];
+      renderWorkflow(path);
+      await screen.findByLabelText('TTC');
+      expect(screen.getByTestId('url').textContent).toBe(
+        '/items/finders/item-1/sell?lotId=lot-1',
+      );
+      expect(screen.queryByRole('radio')).toBeNull();
+      expect((screen.getByLabelText('TT') as HTMLInputElement).value).toBe('6.25');
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      await waitFor(() => expect(request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: '/api/v1/transaction/sell/unstackable',
+          data: expect.objectContaining({ lot_id: 'lot-1' }),
+        }),
+        undefined,
+      ));
+    },
+  );
 
   it('resolves a selected lot after refresh without router state or serialized resources', async () => {
     renderWorkflow('/items/finders/item-1/sell?lotId=lot-1');

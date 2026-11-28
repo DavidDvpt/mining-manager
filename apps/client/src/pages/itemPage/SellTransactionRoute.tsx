@@ -23,7 +23,7 @@ import { TransactionRouteStatus } from './TransactionRouteStatus';
 import { ItemChoiceModal } from '@/shared/components/modal/itemChoiceModal/ItemChoiceModal';
 import { isAvailableTransactionLot } from '@/shared/components/modal/transactionModal/transactionModal.utils';
 
-/** Resolve live stock or the explicitly selected equipment lot and submit the existing sell contract. */
+/** Resolve live stock or an available equipment lot and submit the existing sell contract. */
 function SellTransactionRoute({
   isChoosing = false,
 }: {
@@ -137,11 +137,18 @@ function SellTransactionRoute({
       />
     );
   }
+  const availableLots = (lotsQuery.data ?? []).filter((lot): boolean =>
+    isAvailableTransactionLot(lot, itemId),
+  );
+  if ((isChoosing || !requestedLotId) && availableLots.length === 1) {
+    const lotId = encodeURIComponent(availableLots[0].id);
+    return <Navigate to={`${isChoosing ? '..' : ''}?lotId=${lotId}`} replace />;
+  }
   if (isChoosing)
     return (
       <ItemChoiceModal
         item={item}
-        lots={lotsQuery.data ?? []}
+        lots={availableLots}
         onCancel={close}
         onConfirm={(lotId): void =>
           navigate(`..?lotId=${encodeURIComponent(lotId)}`)
