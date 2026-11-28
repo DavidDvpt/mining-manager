@@ -1,22 +1,22 @@
-import { useParams } from 'react-router-dom';
-import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
+import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { MiningLootPanel } from './lootPanel/MiningLootPanel';
 
 /** Mount the loot panel only for the requested current session. */
-export function CurrentMiningLoot() {
-  const current = useGetApiV1MiningCurrent();
-  const { sessionId } = useParams();
-
-  return current.data && (!sessionId || sessionId === current.data.id) ? (
+export function CurrentMiningLoot({
+  session,
+}: {
+  session: CurrentMiningSessionResponse;
+}) {
+  return (
     <MiningLootPanel
-      sessionId={current.data.id}
+      sessionId={session.id}
       searchType={
-        current.data.searchType === 'EO'
+        session.searchType === 'EO'
           ? 'OE'
-          : current.data.searchType === 'O'
+          : session.searchType === 'O'
             ? 'O'
             : 'E'
       }
     />
-  ) : null;
+  );
 }

@@ -1,0 +1,53 @@
+import { Panel, Section } from '@/shared/components';
+import { useTranslations } from '@/i18n/useTranslations';
+import { useLocation, useParams } from 'react-router-dom';
+import {
+  getGetApiV1MiningCurrentQueryKey,
+  useGetApiV1MiningCurrent,
+} from '@/api/generated/miningManagerAPI';
+import type { CurrentMiningSessionResponse } from '@/api/generated/model';
+import { CurrentMiningLoot } from './current/CurrentMiningLoot';
+import { MiningCockpit } from './current/cockpitPanel/MiningCockpit';
+import styles from './sessionsList/mining-sessions-list.module.scss';
+
+/** Display the loot and cockpit for the session identified by the current route. */
+export function MiningSessionCurrent(): import('react').JSX.Element {
+  const { t } = useTranslations();
+  const { sessionId } = useParams();
+  const location = useLocation();
+  const state = location.state as {
+    session?: CurrentMiningSessionResponse;
+  } | null;
+  const initialSession =
+    state?.session && state.session.id === sessionId
+      ? state.session
+      : undefined;
+
+  const current = useGetApiV1MiningCurrent({
+    query: {
+      queryKey: getGetApiV1MiningCurrentQueryKey(),
+      initialData: initialSession,
+      refetchOnMount: initialSession ? false : true,
+    },
+  });
+  const session =
+    current.data && current.data.id === sessionId ? current.data : null;
+
+  return (
+    <Panel className={styles.page}>
+      <Section className={styles.loots} aria-labelledby="mining-title">
+        <h1 id="mining-title">{t('MINING.LOOTS')}</h1>
+        {session && <CurrentMiningLoot session={session} />}
+      </Section>
+      <Section className={styles.cockpit} aria-labelledby="cockpit-title">
+        <h2 id="cockpit-title">{t('MINING.COCKPIT')}</h2>
+        <MiningCockpit
+          session={session}
+          isPending={current.isPending}
+          isError={current.isError}
+        />
+      </Section>
+    </Panel>
+  );
+}
+export default MiningSessionCurrent;

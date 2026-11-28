@@ -9,12 +9,17 @@ export type MiningButtonId =
 type MiningNavigationOptions = {
   hasCurrentSession: boolean;
   currentSessionId?: string;
+  openCurrentSession: () => void;
 };
 
 /** Build mining navigation and disable actions that do not match session state. */
 export const miningButtons = (
   t: Translate,
-  { hasCurrentSession, currentSessionId }: MiningNavigationOptions,
+  {
+    hasCurrentSession,
+    currentSessionId,
+    openCurrentSession,
+  }: MiningNavigationOptions,
 ): SidebarButtonType<MiningButtonId>[] => [
   {
     id: 'create-session',
@@ -27,8 +32,9 @@ export const miningButtons = (
   {
     id: 'current-session',
     linkTo: currentSessionId
-      ? `/mining/${currentSessionId}/running`
-      : '/mining/current',
+      ? `/mining/${currentSessionId}/current`
+      : '/mining/list',
+    onClick: openCurrentSession,
     label: t('MINING.CURRENT_SESSION'),
     disabled: !hasCurrentSession,
     children: [
@@ -36,14 +42,14 @@ export const miningButtons = (
         id: 'close',
         linkTo: currentSessionId
           ? `/mining/${currentSessionId}/close`
-          : '/mining/current/close',
+          : '/mining/list',
         label: t('MINING.CLOSE'),
       },
     ],
   },
   {
     id: 'sessions-list',
-    linkTo: '/mining',
+    linkTo: '/mining/list',
     label: t('MINING.SESSIONS_LIST'),
   },
 ];

@@ -1,0 +1,87 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { MiningSessionCurrent } from './MiningSessionCurrent';
+
+const query = vi.hoisted(() => ({ useCurrent: vi.fn() }));
+vi.mock('@/api/generated/miningManagerAPI', () => ({
+  useGetApiV1MiningCurrent: query.useCurrent,
+  getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
+}));
+vi.mock('./current/CurrentMiningLoot', () => ({
+  CurrentMiningLoot: ({ session }: { session: { id: string } }) => (
+    <div>Loot {session.id}</div>
+  ),
+}));
+vi.mock('./current/cockpitPanel/MiningCockpit', () => ({
+  MiningCockpit: ({ session }: { session: { id: string } | null }) => (
+    <div>Cockpit {session?.id ?? 'unavailable'}</div>
+  ),
+}));
+
+/** Mount the session route with optional navigation state. */
+function renderSession(state?: object) {
+  return render(
+    <MemoryRouter
+      initialEntries={[{ pathname: '/mining/open/current', state }]}
+    >
+      <Routes>
+        <Route
+          path="/mining/:sessionId/current"
+          element={<MiningSessionCurrent />}
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  query.useCurrent.mockReset();
+});
+
+it('uses the matching navigation state without refetching on mount', () => {
+  const session = { id: 'open' };
+  query.useCurrent.mockImplementation(({ query: options }) => ({
+    data: options.initialData,
+    isPending: false,
+    isError: false,
+  }));
+  renderSession({ session });
+  expect(query.useCurrent).toHaveBeenCalledWith({
+    query: {
+      queryKey: ['mining-current'],
+      initialData: session,
+      refetchOnMount: false,
+    },
+  });
+  expect(screen.getByText('Loot open')).toBeTruthy();
+  expect(screen.getByText('Cockpit open')).toBeTruthy();
+});
+
+it('loads the current session when state is absent or belongs to another URL', () => {
+  query.useCurrent.mockReturnValue({
+    data: { id: 'open' },
+    isPending: false,
+    isError: false,
+  });
+  renderSession({ session: { id: 'other' } });
+  expect(query.useCurrent).toHaveBeenCalledWith({
+    query: {
+      queryKey: ['mining-current'],
+      initialData: undefined,
+      refetchOnMount: true,
+    },
+  });
+  expect(screen.getByText('Loot open')).toBeTruthy();
+});
+
+it('does not display a different current session for the requested ID', () => {
+  query.useCurrent.mockReturnValue({
+    data: { id: 'other' },
+    isPending: false,
+    isError: false,
+  });
+  renderSession();
+  expect(screen.queryByText('Loot other')).toBeNull();
+  expect(screen.getByText('Cockpit unavailable')).toBeTruthy();
+});

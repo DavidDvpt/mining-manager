@@ -1,1 +1,1 @@
-export { default } from './MiningSessionForm';
+export { default } from './MiningSessionCreateModal';

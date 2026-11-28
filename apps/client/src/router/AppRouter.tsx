@@ -1,8 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import MiningPage from '@/pages/miningPage/MiningPage';
-import MiningPageContent from '@/pages/miningPage/MiningPageContent';
-import MiningSessionForm from '@/pages/miningPage/createSession';
+import MiningSessionCurrent from '@/pages/miningPage/MiningSessionCurrent';
+import MiningSessionCreateModal from '@/pages/miningPage/createSession';
+import MiningSessionsList from '@/pages/miningPage/sessionsList';
 import HomePage from '@/pages/homePage/HomePage';
 import MainLayout from '@/layouts/mainLayout/MainLayout';
 import SignInPage from '@/pages/signinPage/SignInPage';
@@ -28,13 +29,22 @@ export function AppRouter(): import('react').JSX.Element {
           {itemRoutes(parsed)}
 
           <Route path="/mining" element={<MiningPage />}>
-            <Route element={<MiningPageContent />}>
-              <Route index element={null} />
-              <Route path="create" element={<MiningSessionForm />} />
-              <Route path="current" element={null} />
-              <Route path=":sessionId/running" element={null} />
-              <Route path=":sessionId/close" element={null} />
-            </Route>
+            <Route index element={<Navigate to="list" replace />} />
+            <Route path="list" element={<MiningSessionsList />} />
+            <Route
+              path="create"
+              element={
+                <>
+                  <MiningSessionsList />
+                  <MiningSessionCreateModal />
+                </>
+              }
+            />
+            <Route
+              path=":sessionId/current"
+              element={<MiningSessionCurrent />}
+            />
+            <Route path=":sessionId/close" element={null} />
           </Route>
         </Route>
       </Route>

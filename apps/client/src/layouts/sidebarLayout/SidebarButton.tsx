@@ -37,21 +37,41 @@ function SidebarButton({
         <div className={styles.separator} role="separator" />
       ) : null}
       <div className={styles.item}>
-        <NavLink
-          to={button.linkTo}
-          aria-disabled={button.disabled || undefined}
-          tabIndex={button.disabled ? -1 : undefined}
-          onClick={handleClick}
-          className={[
-            styles.link,
-            isActive ? styles.active : undefined,
-            button.highlighted ? styles.highlighted : undefined,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-        >
-          <span className={styles.label}>{button.label}</span>
-        </NavLink>
+        {button.onClick ? (
+          <button
+            type="button"
+            disabled={button.disabled}
+            onClick={() => {
+              button.onClick?.();
+              if (level === 0) setExpanded(!expanded);
+            }}
+            className={[
+              styles.link,
+              isActive && styles.active,
+              button.highlighted && styles.highlighted,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <span className={styles.label}>{button.label}</span>
+          </button>
+        ) : (
+          <NavLink
+            to={button.linkTo}
+            aria-disabled={button.disabled || undefined}
+            tabIndex={button.disabled ? -1 : undefined}
+            onClick={handleClick}
+            className={[
+              styles.link,
+              isActive && styles.active,
+              button.highlighted && styles.highlighted,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <span className={styles.label}>{button.label}</span>
+          </NavLink>
+        )}
         {hasChildren && expanded ? (
           <div className={styles.submenu}>
             {button.children?.map((child): import('react').JSX.Element => (

@@ -8,6 +8,7 @@ export type SidebarButtonType<Id extends SidebarButtonId = SidebarButtonId> = {
   id: Id;
   label: string;
   linkTo: string;
+  onClick?: () => void;
   icon?: AppIconName;
   children?: SidebarButtonType<Id>[];
   disabled?: boolean;

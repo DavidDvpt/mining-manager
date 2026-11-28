@@ -44,6 +44,8 @@
   padding: 0.5rem 0.625rem;
   border: 1px solid transparent;
   border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
   color: var(--text-muted);
   font: inherit;
   text-align: left;
@@ -120,7 +122,8 @@
   }
 }
 
-.link[aria-disabled='true'] {
+.link[aria-disabled='true'],
+.link:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   background: transparent;

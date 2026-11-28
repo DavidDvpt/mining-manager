@@ -1,26 +1,27 @@
 import { useId, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import {
-  useGetApiV1MiningCurrent,
-} from '@/api/generated/miningManagerAPI';
+import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 
 import { useTranslations } from '@/i18n/useTranslations';
 
 import { SessionOverview } from './SessionOverviewTab';
 import { ValuationsTab } from './ValuationsTab';
 
-
-import styles from './mining-session-cockpit.module.scss'
+import styles from './mining-session-cockpit.module.scss';
 
 type CockpitTab = (typeof tabs)[number];
 const tabs = ['tools', 'valuations', 'claims'] as const;
 
-
 /** Show the tools summary and the valuation and claim tabs for the current session. */
-export function MiningCockpit() {
+export function MiningCockpit({
+  session,
+  isPending,
+  isError,
+}: {
+  session: CurrentMiningSessionResponse | null;
+  isPending: boolean;
+  isError: boolean;
+}) {
   const { t } = useTranslations();
-  const { sessionId } = useParams();
-  const current = useGetApiV1MiningCurrent();
   const id = useId();
   const [activeTab, setActiveTab] = useState<CockpitTab>('tools');
   const labels = {
@@ -28,8 +29,6 @@ export function MiningCockpit() {
     valuations: t('MINING.COCKPIT_VALUATIONS'),
     claims: t('MINING.COCKPIT_CLAIMS'),
   };
-  const session =
-    !sessionId || current.data?.id === sessionId ? current.data : null;
 
   return (
     <>
@@ -62,9 +61,9 @@ export function MiningCockpit() {
       >
         {session ? (
           <SessionOverview session={session} />
-        ) : current.isPending ? (
+        ) : isPending ? (
           <p role="status">{t('MINING.CURRENT_LOADING')}</p>
-        ) : current.isError ? (
+        ) : isError ? (
           <p role="alert">{t('MINING.CURRENT_LOAD_ERROR')}</p>
         ) : (
           <p>{t('MINING.CURRENT_UNAVAILABLE')}</p>

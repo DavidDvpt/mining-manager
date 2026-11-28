@@ -9,7 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import MiningSessionForm from './MiningSessionForm';
+import MiningSessionCreateModal from './MiningSessionCreateModal';
 import styles from './mining-session-form.module.scss';
 
 /** Supply browser resize observation for Radix controls in JSDOM. */
@@ -183,7 +183,7 @@ function renderCreation() {
     >
       <MemoryRouter initialEntries={['/mining/create']}>
         <Routes>
-          <Route path="/mining/create" element={<MiningSessionForm />} />
+          <Route path="/mining/create" element={<MiningSessionCreateModal />} />
           <Route path="*" element={<p>Mining</p>} />
         </Routes>
         <LocationProbe />
@@ -259,7 +259,7 @@ describe('mining creation route', () => {
     );
     await waitFor(() =>
       expect(screen.getByTestId('location').textContent).toBe(
-        '/mining/created/running',
+        '/mining/created/current',
       ),
     );
   });
@@ -542,11 +542,19 @@ describe('mining creation route', () => {
     selectTool('Sélectionner un finder', /Finder \(L\).*T4/);
     const message = 'Le TT cumulé des finders L doit couvrir le decay prévu.';
     expect(screen.getAllByText(message)).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un finder compatible' }));
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Finder \(L\).*T0/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ajouter un finder compatible' }),
+    );
+    fireEvent.click(
+      within(screen.getByRole('listbox')).getByRole('option', {
+        name: /Finder \(L\).*T0/,
+      }),
+    );
     expect(screen.queryByText(message)).toBeNull();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Retirer Finder (L) · T0' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Retirer Finder (L) · T0' }),
+      );
     });
     await waitFor(() => expect(screen.getAllByText(message)).toHaveLength(1));
   });
@@ -645,13 +653,13 @@ describe('mining creation route', () => {
   it('cancels to mining and refuses direct creation when a session is already open', () => {
     const view = renderCreation();
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(screen.getByTestId('location').textContent).toBe('/mining');
+    expect(screen.getByTestId('location').textContent).toBe('/mining/list');
     view.unmount();
     mocks.current.data = { id: 'open' };
     renderCreation();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('location').textContent).toBe(
-      '/mining/open/running',
+      '/mining/open/current',
     );
   });
 });

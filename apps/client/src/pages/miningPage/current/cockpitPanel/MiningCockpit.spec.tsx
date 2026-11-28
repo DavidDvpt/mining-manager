@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import MiningPageContent from '../../MiningPageContent';
+import MiningSessionCurrent from '../../MiningSessionCurrent';
 
 const hooks = vi.hoisted(() => ({
   missing: false,
@@ -96,10 +96,10 @@ function renderCockpit() {
   const client = new QueryClient();
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/mining/open/running']}>
+      <MemoryRouter initialEntries={['/mining/open/current']}>
         <Routes>
-          <Route path="/mining" element={<MiningPageContent />}>
-            <Route path=":sessionId/running" element={null} />
+          <Route path="/mining" element={<MiningSessionCurrent />}>
+            <Route path=":sessionId/current" element={null} />
           </Route>
         </Routes>
       </MemoryRouter>

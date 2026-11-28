@@ -21,7 +21,7 @@ import styles from './mining-session-form.module.scss';
 import { useMiningEquipment } from '@/shared/hooks';
 
 /** Open creation from its URL and persist a validated owned setup through the existing API. */
-export function MiningSessionForm(): import('react').JSX.Element {
+export function MiningSessionCreateModal(): import('react').JSX.Element {
   const { t } = useTranslations();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -33,7 +33,7 @@ export function MiningSessionForm(): import('react').JSX.Element {
   const [zoneError, setZoneError] = useState(false);
   /** Close the route-controlled modal when no request is being persisted. */
   const close = (): void => {
-    if (!isSaving) navigate('/mining');
+    if (!isSaving) navigate('/mining/list');
   };
 
   /** Resolve the optional zone for the submitted planet, creating it only when its name is new. */
@@ -106,7 +106,7 @@ export function MiningSessionForm(): import('react').JSX.Element {
       await client.invalidateQueries({
         queryKey: getGetApiV1MiningCurrentQueryKey(),
       });
-      navigate(`/mining/${created.sessionId}/running`);
+      navigate(`/mining/${created.sessionId}/current`);
     } catch {
       // React Query exposes the server error below; retain the configuration for correction.
       await client.invalidateQueries({
@@ -117,7 +117,7 @@ export function MiningSessionForm(): import('react').JSX.Element {
     }
   };
   if (current.data)
-    return <Navigate to={`/mining/${current.data.id}/running`} replace />;
+    return <Navigate to={`/mining/${current.data.id}/current`} replace />;
   return (
     <Modal
       open
@@ -167,4 +167,4 @@ export function MiningSessionForm(): import('react').JSX.Element {
     </Modal>
   );
 }
-export default MiningSessionForm;
+export default MiningSessionCreateModal;
