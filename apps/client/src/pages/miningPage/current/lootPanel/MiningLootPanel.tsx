@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button/button';
-import { AppIconName } from '@/shared/components/icon';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetApiV1MiningSessionIdLinesQueryKey,
+  getGetApiV1ValuationsMiningSessionIdLotsQueryKey,
   useGetApiV1LootMining,
   useGetApiV1MiningSessionIdLines,
   usePostApiV1MiningSessionIdLines,
   usePutApiV1MiningSessionIdLinesSessionLineId,
-  useDeleteApiV1MiningSessionIdLinesSessionLineId,
 } from '@/api/generated/miningManagerAPI';
 import type {
   SessionLootResponse,
@@ -17,12 +15,13 @@ import type {
 import { getItemImageUrl } from '@/config/images';
 import { useTranslations } from '@/i18n/useTranslations';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
-import { Tooltip, TooltipProvider } from '@/shared/components/tooltip';
 import { SubSection } from '@/shared/components/containers';
 import { Autocomplete } from '@/shared/components/form/Autocomplete';
 import { MiningLootQuantityModal } from './MiningLootQuantityModal';
 import type { MiningSearchType } from '@/shared/types/mining';
-import styles from './mining-sessions-list.module.scss';
+
+import styles from './mining-loot-panel.module.scss';
+import LootCard from './LootCard';
 
 type Editing = { itemId: string; name: string; line?: SessionLineResponse };
 
@@ -58,12 +57,17 @@ export function MiningLootPanel({
   const catalogue = useGetApiV1LootMining({ search_type: searchType });
   const lines = useGetApiV1MiningSessionIdLines(sessionId);
   const refresh = () =>
-    client.invalidateQueries({
-      queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
-    });
+    Promise.all([
+      client.invalidateQueries({
+        queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
+      }),
+      client.invalidateQueries({
+        queryKey: getGetApiV1ValuationsMiningSessionIdLotsQueryKey(sessionId),
+      }),
+    ]);
   const create = usePostApiV1MiningSessionIdLines();
   const update = usePutApiV1MiningSessionIdLinesSessionLineId();
-  const remove = useDeleteApiV1MiningSessionIdLinesSessionLineId();
+  const [deleteError, setDeleteError] = useState(false);
   const entries = lines.data ?? [];
   const candidates = (catalogue.data ?? [])
     .filter((item) => !entries.some((line) => line.itemId === item.id))
@@ -139,7 +143,7 @@ export function MiningLootPanel({
         lines.isError ||
         create.isError ||
         update.isError ||
-        remove.isError) && <p role="alert">{t('MINING.LOOT_ERROR')}</p>}
+        deleteError) && <p role="alert">{t('MINING.LOOT_ERROR')}</p>}
       {(catalogue.isPending || lines.isPending) && (
         <p role="status">{t('MINING.LOOT_LOADING')}</p>
       )}
@@ -160,95 +164,15 @@ export function MiningLootPanel({
                 <h3>{labels[type]}</h3>
                 <div className={styles.lootCards}>
                   {selected.map((line) => (
-                    <div className={styles.lootCard} key={line.id}>
-                      <EntropiaImage
-                        url={getItemImageUrl(line.item?.imgId ?? null)}
-                        alt={line.item?.name ?? ''}
-                        size="small"
-                      />
-                      <div className={styles.lootDetails}>
-                        <strong>{line.item?.name}</strong>
-                        <div className={styles.lootValues}>
-                          <span
-                            aria-label={`${t('MINING.LOOT_QUANTITY')}: ${line.qty ?? 0}`}
-                          >
-                            {line.qty ?? 0}
-                          </span>
-                          <span
-                            aria-label={`TT: ${line.unitTt == null ? '—' : (Number(line.unitTt) * (line.qty ?? 0)).toFixed(2)}`}
-                          >
-                            {line.unitTt == null
-                              ? '—'
-                              : (Number(line.unitTt) * (line.qty ?? 0)).toFixed(
-                                  2,
-                                )}
-                          </span>
-                        </div>
-                      </div>
-                      <TooltipProvider>
-                        <div className={styles.lootActions}>
-                          <Tooltip content={t('MINING.LOOT_EDIT')}>
-                            <Button
-                              type="button"
-                              size="small"
-                              icon={AppIconName.Pencil}
-                              className={styles.lootEdit}
-                              iconOnly
-                              aria-label={`${t('MINING.LOOT_EDIT')} ${line.item?.name}`}
-                              onClick={() =>
-                                line.itemId &&
-                                setEditing({
-                                  itemId: line.itemId,
-                                  name: line.item?.name ?? '',
-                                  line,
-                                })
-                              }
-                            />
-                          </Tooltip>
-                          <Tooltip
-                            content={t('MINING.LOOT_REFINE_UNAVAILABLE')}
-                          >
-                            <span tabIndex={0}>
-                              <Button
-                                type="button"
-                                size="small"
-                                icon={AppIconName.FlaskConical}
-                                iconOnly
-                                aria-label={`${t('MINING.LOOT_REFINE')} ${line.item?.name}`}
-                                disabled
-                              />
-                            </span>
-                          </Tooltip>
-                          <Tooltip content={t('MINING.LOOT_DELETE')}>
-                            <span>
-                              <Button
-                                type="button"
-                                size="small"
-                                icon={AppIconName.Trash2}
-                                className={styles.lootDelete}
-                                iconOnly
-                                aria-label={`${t('MINING.LOOT_DELETE')} ${line.item?.name}`}
-                                disabled={remove.isPending}
-                                onClick={() => {
-                                  if (
-                                    window.confirm(
-                                      t('MINING.LOOT_DELETE_CONFIRM').replace(
-                                        '{item}',
-                                        line.item?.name ?? '',
-                                      ),
-                                    )
-                                  )
-                                    remove.mutate(
-                                      { sessionId, sessionLineId: line.id },
-                                      { onSuccess: refresh },
-                                    );
-                                }}
-                              />
-                            </span>
-                          </Tooltip>
-                        </div>
-                      </TooltipProvider>
-                    </div>
+                    <LootCard
+                      key={line.id}
+                      line={line}
+                      sessionId={sessionId}
+                      onEdit={(selected) => {
+                        if (selected.itemId) setEditing({ itemId: selected.itemId, name: selected.item?.name ?? '', line: selected });
+                      }}
+                      onError={() => setDeleteError(true)}
+                    />
                   ))}
                 </div>
               </SubSection>

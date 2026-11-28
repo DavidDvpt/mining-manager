@@ -8,6 +8,7 @@
  */
 export interface LotValuationResponse {
   lotId: string;
+  originLineId: string;
   originSessionId: string;
   originSessionType: string;
   originTt: string;

@@ -111,6 +111,11 @@ export type TranslationSchema = {
     LOOT_SAVE: string;
     COCKPIT_TOOLS: string;
     COCKPIT_VALUATIONS: string;
+    VALUATION_COST: string;
+    VALUATION_EARNED: string;
+    VALUATION_TYPE: string;
+    VALUATION_RESULT: string;
+    VALUATION_RETURN: string;
     COCKPIT_CLAIMS: string;
     CURRENT_LOADING: string;
     CURRENT_LOAD_ERROR: string;

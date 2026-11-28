@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import MiningPageContent from '../MiningPageContent';
+import MiningPageContent from '../../MiningPageContent';
 
 const hooks = vi.hoisted(() => ({
   missing: false,
@@ -31,7 +31,7 @@ vi.mock('@/shared/hooks/useMiningEnhancerInventory', () => ({
   }),
 }));
 
-vi.mock('./CurrentMiningLoot', () => ({ CurrentMiningLoot: () => null }));
+vi.mock('../CurrentMiningLoot', () => ({ CurrentMiningLoot: () => null }));
 
 vi.mock('@/api/generated/miningManagerAPI', () => ({
   getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
@@ -39,9 +39,17 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
     mutate: hooks.increment,
   }),
   usePutApiV1MiningSessionIdEnhancersRecover: () => ({ mutate: hooks.recover }),
+  useGetApiV1MiningSessionIdLines: () => ({
+    data: [{ id: 'line', materialType: 'Refined Ore', qty: 10, unitTt: '2' }],
+  }),
+  useGetApiV1ValuationsMiningSessionIdLots: () => ({
+    data: { lots: [{ originLineId: 'line', generatedSellProfit: '3' }] },
+  }),
   useGetApiV1MiningCurrent: () => ({
     data: {
       id: 'open',
+      cost: { tt: '10', ttc: '12' },
+      searchType: 'EO',
       enhancerRecoveryRequired: hooks.missing,
       clics: 150,
       finder: [{ item: { name: 'Finder F-105', imgId: 23 }, tier: 4 }],
@@ -115,7 +123,13 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
     within(socket).getByRole('img', { name: 'Depth Enhancer' }),
   ).toBeTruthy();
   expect(within(socket).getByText('7 / 0')).toBeTruthy();
-  expect((within(socket).getByRole('button', { name: 'Remove one used enhancer for Depth Enhancer' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(
+    (
+      within(socket).getByRole('button', {
+        name: 'Remove one used enhancer for Depth Enhancer',
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
   fireEvent.click(
     within(socket).getByRole('button', {
       name: 'Record one used enhancer for Depth Enhancer',
@@ -138,11 +152,22 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
     within(excavationSocket).getByRole('img', { name: 'Speed Enhancer' }),
   ).toBeTruthy();
   expect(within(excavationSocket).getByText('3 / 3')).toBeTruthy();
-  fireEvent.click(within(excavationSocket).getByRole('button', { name: 'Remove one used enhancer for Speed Enhancer' }));
-  expect(hooks.increment).toHaveBeenCalledWith({ sessionId: 'open', itemId: 'speed-enhancer', data: { quantity: -1 } });
+  fireEvent.click(
+    within(excavationSocket).getByRole('button', {
+      name: 'Remove one used enhancer for Speed Enhancer',
+    }),
+  );
+  expect(hooks.increment).toHaveBeenCalledWith({
+    sessionId: 'open',
+    itemId: 'speed-enhancer',
+    data: { quantity: -1 },
+  });
   expect(
-    (within(excavationSocket).getByRole('button', { name: 'Record one used enhancer for Speed Enhancer' }) as HTMLButtonElement)
-      .disabled,
+    (
+      within(excavationSocket).getByRole('button', {
+        name: 'Record one used enhancer for Speed Enhancer',
+      }) as HTMLButtonElement
+    ).disabled,
   ).toBe(true);
   expect(session.querySelectorAll('img[alt=""]')).toHaveLength(4);
   expect(session.textContent).toMatch(
@@ -154,10 +179,24 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Tools' }), {
     key: 'ArrowRight',
   });
-  expect(screen.getByRole('tab', { name: 'Valuations' })).toBe(document.activeElement);
-  expect(screen.getByRole('tabpanel', { name: 'Valuations' }).textContent).toBe('');
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Valuations' }), { key: 'ArrowRight' });
-  expect(screen.getByRole('tab', { name: 'Claims' })).toBe(document.activeElement);
+  expect(screen.getByRole('tab', { name: 'Valuations' })).toBe(
+    document.activeElement,
+  );
+  const valuations = screen.getByRole('tabpanel', { name: 'Valuations' });
+  expect(valuations.textContent).toMatch(
+    /Cost.*10.00.*12.00.*Earned.*20.00.*23.00/,
+  );
+  expect(valuations.textContent).toMatch(/Ore.*100.00%.*20.00.*23.00/);
+  expect(within(valuations).getByText('Enmatter')).toBeTruthy();
+  expect(within(valuations).queryByText('Treasure')).toBeNull();
+  expect(within(valuations).queryByText('Others')).toBeNull();
+  expect(valuations.textContent).toMatch(/TT result.*\+8.00.*Return.*166.67%/);
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Valuations' }), {
+    key: 'ArrowRight',
+  });
+  expect(screen.getByRole('tab', { name: 'Claims' })).toBe(
+    document.activeElement,
+  );
   expect(screen.getByRole('tabpanel', { name: 'Claims' })).toBeTruthy();
   expect(screen.queryByRole('tabpanel', { name: 'Tools' })).toBeNull();
 });

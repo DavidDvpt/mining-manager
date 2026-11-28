@@ -4,7 +4,7 @@ import { GenericForm } from '@/shared/components/form/GenericForm';
 import { InputRHF } from '@/shared/components/form/InputRHF';
 import { FormButtonsSection } from '@/shared/components/form/FormButtonsSection';
 import { Modal } from '@/shared/components/modal';
-import styles from './mining-sessions-list.module.scss';
+import styles from './mining-loot-panel.module.scss';
 
 const quantitySchema = z.object({ quantity: z.number().int().min(0) });
 

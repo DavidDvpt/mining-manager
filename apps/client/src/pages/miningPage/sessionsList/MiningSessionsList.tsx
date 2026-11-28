@@ -1,8 +1,8 @@
 import { Panel, Section } from '@/shared/components';
 import { useTranslations } from '@/i18n/useTranslations';
 
-import { CurrentMiningLoot } from './CurrentMiningLoot';
-import { MiningCockpit } from './MiningCockpit';
+import { CurrentMiningLoot } from '../current/CurrentMiningLoot';
+import { MiningCockpit } from '../current/cockpitPanel/MiningCockpit';
 import styles from './mining-sessions-list.module.scss';
 
 type MiningSessionsListProps = {

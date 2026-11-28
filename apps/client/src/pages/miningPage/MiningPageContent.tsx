@@ -5,6 +5,7 @@ import MiningSessionsList from './sessionsList';
 export function MiningPageContent(): import('react').JSX.Element {
   const running = useMatch('/mining/:sessionId/running');
   const current = useMatch('/mining/current');
+
   const isCurrentView = Boolean(running || current);
   return (
     <>

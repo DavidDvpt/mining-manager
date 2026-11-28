@@ -29,6 +29,7 @@ class LotValuationResponse(ApiResponseModel):
     """Purchase origin and realized profit attributed to one owned lot."""
 
     lot_id: UUID
+    origin_line_id: UUID
     origin_session_id: UUID
     origin_session_type: str
     origin_tt: Decimal
