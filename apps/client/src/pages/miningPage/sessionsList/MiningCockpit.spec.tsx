@@ -101,7 +101,7 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
   hooks.missing = false;
   renderCockpit();
 
-  const session = screen.getByRole('tabpanel', { name: 'Session' });
+  const session = screen.getByRole('tabpanel', { name: 'Tools' });
   expect(within(session).getByText('150 clicks')).toBeTruthy();
   expect(within(session).getByText('Finder F-105 T2')).toBeTruthy();
   expect(within(session).getByText('Level 2 Amplifier')).toBeTruthy();
@@ -149,14 +149,15 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
   expect(within(session).queryByText('Finder', { exact: true })).toBeNull();
   expect(within(session).queryByText('Excavators', { exact: true })).toBeNull();
 
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Session' }), {
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Tools' }), {
     key: 'ArrowRight',
   });
-  expect(screen.getByRole('tab', { name: 'Claims' })).toBe(
-    document.activeElement,
-  );
+  expect(screen.getByRole('tab', { name: 'Valuations' })).toBe(document.activeElement);
+  expect(screen.getByRole('tabpanel', { name: 'Valuations' }).textContent).toBe('');
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Valuations' }), { key: 'ArrowRight' });
+  expect(screen.getByRole('tab', { name: 'Claims' })).toBe(document.activeElement);
   expect(screen.getByRole('tabpanel', { name: 'Claims' })).toBeTruthy();
-  expect(screen.queryByRole('tabpanel', { name: 'Session' })).toBeNull();
+  expect(screen.queryByRole('tabpanel', { name: 'Tools' })).toBeNull();
 });
 
 it('asks for confirmation and restores selected enhancers with their absolute usage', async () => {

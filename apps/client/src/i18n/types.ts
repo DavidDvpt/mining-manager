@@ -91,7 +91,8 @@ export type TranslationSchema = {
     SIDEBAR_LABEL: string;
     LOOTS: string;
     COCKPIT: string;
-    COCKPIT_SESSION: string;
+    COCKPIT_TOOLS: string;
+    COCKPIT_VALUATIONS: string;
     COCKPIT_CLAIMS: string;
     CURRENT_LOADING: string;
     CURRENT_LOAD_ERROR: string;

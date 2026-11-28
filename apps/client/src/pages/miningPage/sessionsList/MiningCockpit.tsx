@@ -20,7 +20,7 @@ import { Tooltip, TooltipProvider } from '@/shared/components/tooltip';
 import { MiningEnhancerRecovery } from './MiningEnhancerRecovery';
 import styles from './mining-sessions-list.module.scss';
 
-const tabs = ['session', 'claims'] as const;
+const tabs = ['tools', 'valuations', 'claims'] as const;
 type CockpitTab = (typeof tabs)[number];
 
 type SocketGroupProps = {
@@ -164,15 +164,16 @@ function SessionOverview({
   );
 }
 
-/** Show the current session summary alongside the claims tab. */
+/** Show the tools summary and the valuation and claim tabs for the current session. */
 export function MiningCockpit() {
   const { t } = useTranslations();
   const { sessionId } = useParams();
   const current = useGetApiV1MiningCurrent();
   const id = useId();
-  const [activeTab, setActiveTab] = useState<CockpitTab>('session');
+  const [activeTab, setActiveTab] = useState<CockpitTab>('tools');
   const labels = {
-    session: t('MINING.COCKPIT_SESSION'),
+    tools: t('MINING.COCKPIT_TOOLS'),
+    valuations: t('MINING.COCKPIT_VALUATIONS'),
     claims: t('MINING.COCKPIT_CLAIMS'),
   };
   const session =
@@ -186,15 +187,17 @@ export function MiningCockpit() {
     let nextTab: CockpitTab;
     switch (event.key) {
       case 'Home':
-        nextTab = 'session';
+        nextTab = 'tools';
         break;
       case 'End':
         nextTab = 'claims';
         break;
       case 'ArrowLeft':
-      case 'ArrowRight':
-        nextTab = tab === 'session' ? 'claims' : 'session';
+      case 'ArrowRight': {
+        const direction = event.key === 'ArrowRight' ? 1 : -1;
+        nextTab = tabs[(tabs.indexOf(tab) + direction + tabs.length) % tabs.length];
         break;
+      }
       default:
         return;
     }
@@ -230,9 +233,9 @@ export function MiningCockpit() {
       </div>
       <div
         role="tabpanel"
-        id={`${id}-session`}
-        aria-labelledby={`${id}-tab-session`}
-        hidden={activeTab !== 'session'}
+        id={`${id}-tools`}
+        aria-labelledby={`${id}-tab-tools`}
+        hidden={activeTab !== 'tools'}
         tabIndex={0}
       >
         {session ? (
@@ -245,6 +248,13 @@ export function MiningCockpit() {
           <p>{t('MINING.CURRENT_UNAVAILABLE')}</p>
         )}
       </div>
+      <div
+        role="tabpanel"
+        id={`${id}-valuations`}
+        aria-labelledby={`${id}-tab-valuations`}
+        hidden={activeTab !== 'valuations'}
+        tabIndex={0}
+      />
       <div
         role="tabpanel"
         id={`${id}-claims`}
