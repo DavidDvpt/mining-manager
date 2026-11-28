@@ -197,16 +197,28 @@ export function calculateMiningSession(
         return [lot.id, decay];
       }),
   );
-  const finderAmmoByLot = Object.fromEntries(
-    finderLots.map((lot) => [
-      lot.id,
-      finderDecay > 0 ? ammo * (finderDecayByLot[lot.id] / finderDecay) : 0,
-    ]),
+  const finderTtcByLot = Object.fromEntries(
+    finderLots.map((lot) => {
+      const purchase = equipment.finderPurchasePrices?.[lot.id];
+      const multiplier = finder?.details.isLimited && purchase && purchase.tt > 0 && Number.isFinite(purchase.ttc)
+        ? purchase.ttc / purchase.tt
+        : 1;
+      return [lot.id, finderDecayByLot[lot.id] * multiplier];
+    }),
   );
-  const finderTtc = miningCostTtc(
-    finderDecay,
-    finder?.details.isLimited ?? false,
-    finder?.economy,
+  const finderTtc = Object.values(finderTtcByLot).reduce((sum, value) => sum + value, 0) + remainingDecay;
+  let remainingFinderClicks = values.clicks;
+  const decayPerClick = count * toPositiveNumber(finder?.economy.decay);
+  const finderAmmoByLot = Object.fromEntries(
+    [...finderLots]
+      .sort((first, second) => toPositiveNumber(first.tt) - toPositiveNumber(second.tt))
+      .map((lot) => {
+        const rawClicks = decayPerClick > 0 ? finderDecayByLot[lot.id] / decayPerClick : 0;
+        const tolerance = Number.EPSILON * Math.max(1, rawClicks) * 4;
+        const usedClicks = Math.min(remainingFinderClicks, Math.ceil(rawClicks - tolerance));
+        remainingFinderClicks -= usedClicks;
+        return [lot.id, usedClicks * (finder?.details.ammoBurn ?? 0) * getMiningAmmoMultiplier(values.searchType)];
+      }),
   );
   let remainingAmpClicks = values.clicks;
   const amplifierTtc = amplifierLots.reduce((total, lot) => {
@@ -239,6 +251,7 @@ export function calculateMiningSession(
     amplifierLots,
     finderDecay,
     finderDecayByLot,
+    finderTtcByLot,
     finderAmmoByLot,
     needsMoreFinderTt,
     ammo,

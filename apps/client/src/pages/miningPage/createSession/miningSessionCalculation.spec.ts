@@ -93,7 +93,7 @@ describe('mining session calculations', () => {
       );
       expect(estimate.ammo).toBe(ammo);
       expect(estimate.finderDecay).toBe(decay);
-      expect(estimate.finderAmmoByLot.f1).toBe(ammo);
+      expect(estimate.finderAmmoByLot.f1).toBe(ammo / 0.05);
     },
   );
 
@@ -132,13 +132,24 @@ describe('mining session calculations', () => {
     expect(estimate.finderLots.map((lot) => lot.id)).toEqual(['f1', 'f2']);
     expect(estimate.finderDecayByLot.f1).toBeCloseTo(0.2);
     expect(estimate.finderDecayByLot.f2).toBe(0.8);
-    expect(estimate.finderAmmoByLot.f1).toBeCloseTo(1);
-    expect(estimate.finderAmmoByLot.f2).toBeCloseTo(4);
+    expect(estimate.finderAmmoByLot.f1).toBe(20);
+    expect(estimate.finderAmmoByLot.f2).toBe(80);
+  });
+
+  it('allocates whole clicks and integer ammunition when a lot runs out mid-click', () => {
+    const { equipment, values } = fixture();
+    equipment.lots[0].tt = '0.65';
+    equipment.lots[1].tt = '1';
+    equipment.finderPurchasePrices = { f1: { tt: 1, ttc: 1.5 }, f2: { tt: 1, ttc: 2 } };
+    const estimate = calculateMiningSession(values, equipment);
+    expect(estimate.finderAmmoByLot).toEqual({ f1: 70, f2: 30 });
+    expect(estimate.finderTtcByLot.f1).toBeCloseTo(0.975);
+    expect(estimate.finderTtcByLot.f2).toBeCloseTo(0.7);
   });
 
   it('estimates TTC using markup only on L tools and leaves ammunition at TT', () => {
     const { equipment, values } = fixture();
-    equipment.finders[0].economy.avgMuPercent = '150';
+    equipment.finderPurchasePrices = { f1: { tt: 1, ttc: 1.5 }, f2: { tt: 1, ttc: 1.5 } };
     equipment.amplifiers[0].economy.avgMuPercent = '125';
     const estimate = calculateMiningSession(
       { ...values, amplifierItemId: 'amp' },

@@ -21,6 +21,7 @@ export function MiningSessionFormContent({
   const { control, formState } = useFormContext<MiningSessionFormValues>();
   const values = useWatch({ control }) as MiningSessionFormValues;
   const estimate = calculateMiningSession(values, equipment);
+  const estimateMessages = new Set(estimate.issues.map((issue) => t(issue.message)));
   return (
     <>
       <MiningSessionBaseSection />
@@ -54,7 +55,7 @@ export function MiningSessionFormContent({
         ))}
         {Object.entries(formState.errors).map(
           ([key, error]) =>
-            error?.message && (
+            error?.message && !estimateMessages.has(String(error.message)) && (
               <p key={key} role="alert" className={styles.error}>
                 {String(error.message)}
               </p>

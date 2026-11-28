@@ -71,7 +71,8 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
   }),
   usePostApiV1PlanetPlanetIdZone: () => ({ mutateAsync: mocks.createZone }),
 }));
-vi.mock('./useMiningEquipment', () => ({
+vi.mock('@/shared/hooks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/hooks')>()),
   useMiningEquipment: () => ({
     isPending: false,
     isError: false,
@@ -533,6 +534,23 @@ describe('mining creation route', () => {
     );
   });
 
+  it('shows the finder capacity error only once after removing an added finder', async () => {
+    renderCreation();
+    fireEvent.change(screen.getByLabelText('Nombre de clics'), {
+      target: { value: '150' },
+    });
+    selectTool('Sélectionner un finder', /Finder \(L\).*T4/);
+    const message = 'Le TT cumulé des finders L doit couvrir le decay prévu.';
+    expect(screen.getAllByText(message)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un finder compatible' }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Finder \(L\).*T0/ }));
+    expect(screen.queryByText(message)).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Retirer Finder (L) · T0' }));
+    });
+    await waitFor(() => expect(screen.getAllByText(message)).toHaveLength(1));
+  });
+
   it('adds only same-model lots when needed and displays the allocated costs per lot', async () => {
     renderCreation();
     expect(
@@ -562,10 +580,10 @@ describe('mining creation route', () => {
     expect(
       screen.queryByRole('combobox', { name: 'Ajouter un finder compatible' }),
     ).toBeNull();
-    expect(screen.getByText('Decay · 10,00 PED')).toBeTruthy();
-    expect(screen.getByText('Decay · 5,00 PED')).toBeTruthy();
-    expect(screen.getByText('Munitions · 50,00 PED')).toBeTruthy();
-    expect(screen.getByText('Munitions · 25,00 PED')).toBeTruthy();
+    expect(screen.getByText('Decay · TT: 10,00 / TTC: 10,00')).toBeTruthy();
+    expect(screen.getByText('Decay · TT: 5,00 / TTC: 5,00')).toBeTruthy();
+    expect(screen.getByText('Munitions · 50,00')).toBeTruthy();
+    expect(screen.getByText('Munitions · 25,00')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Nombre de clics'), {
       target: { value: '250' },
@@ -581,7 +599,7 @@ describe('mining creation route', () => {
     expect(
       screen.getAllByRole('button', { name: /Retirer Finder/ }),
     ).toHaveLength(3);
-    expect(screen.getByText('Munitions · 25,00 PED')).toBeTruthy();
+    expect(screen.getByText('Munitions · 25,00')).toBeTruthy();
 
     await act(async () => {
       fireEvent.click(
@@ -613,15 +631,15 @@ describe('mining creation route', () => {
     fireEvent.change(screen.getByLabelText('Nombre de clics'), {
       target: { value: '1' },
     });
-    expect(screen.getByText('Decay · 0,0022 PED')).toBeTruthy();
+    expect(screen.getByText('Decay · TT: 0,0022 / TTC: 0,0022')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Nombre de clics'), {
       target: { value: '200' },
     });
     expect(
       screen.queryByRole('button', { name: 'Ajouter un finder compatible' }),
     ).toBeNull();
-    expect(screen.getByText('Decay · 0,44 PED')).toBeTruthy();
-    expect(screen.getByText('Munitions · 100,00 PED')).toBeTruthy();
+    expect(screen.getByText('Decay · TT: 0,44 / TTC: 0,44')).toBeTruthy();
+    expect(screen.getByText('Munitions · 100,00')).toBeTruthy();
   });
 
   it('cancels to mining and refuses direct creation when a session is already open', () => {

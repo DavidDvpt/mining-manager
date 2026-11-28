@@ -95,12 +95,13 @@ export function MiningFindersBlock({
               details: (
                 <>
                   <div>
-                    {t('MINING.SETUP.FINDER_DECAY')} ·{' '}
-                    {formatFinderCost(estimate.finderDecayByLot[lot.id])} PED
+                    {t('MINING.SETUP.FINDER_DECAY')} · TT: {' '}
+                    {formatFinderCost(estimate.finderDecayByLot[lot.id])} / TTC: {' '}
+                    {formatFinderCost(estimate.finderTtcByLot[lot.id])}
                   </div>
                   <div>
                     {t('MINING.SETUP.AMMO')} ·{' '}
-                    {formatFinderCost(estimate.finderAmmoByLot[lot.id])} PED
+                    {formatFinderCost(estimate.finderAmmoByLot[lot.id] * 0.05)}
                   </div>
                 </>
               ),

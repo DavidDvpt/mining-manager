@@ -3,6 +3,7 @@ import {
   getGetApiV1LotsItemIdQueryKey,
   getGetApiV1LotsUnstackableItemItemIdQueryKey,
   getGetApiV1ExcavatorsStockQueryKey,
+  getGetApiV1EnhancersStockQueryKey,
   getGetApiV1FinderAmplifiersStockQueryKey,
   getGetApiV1FindersStockQueryKey,
   getGetApiV1RefinersStockQueryKey,
@@ -74,6 +75,7 @@ function BuyTransactionRoute(): import('react').JSX.Element | null {
       getGetApiV1LotsItemIdQueryKey(item.id),
       getGetApiV1LotsUnstackableItemItemIdQueryKey(item.id),
     );
+    if (kind === 'enhancer') queryKeys.push(getGetApiV1EnhancersStockQueryKey());
     await Promise.all(
       queryKeys.map((queryKey): Promise<void> =>
         queryClient.invalidateQueries({ queryKey }),

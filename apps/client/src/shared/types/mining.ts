@@ -23,4 +23,5 @@ export type MiningEquipment = {
   enhancers: EnhancerResponse[];
   lots: UnstackableLotResponse[];
   enhancerStock: Record<string, number>;
+  finderPurchasePrices?: Record<string, { tt: number; ttc: number }>;
 };

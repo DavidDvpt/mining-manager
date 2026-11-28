@@ -21,6 +21,7 @@ import type {
   UnstackableLotResponse,
 } from '@/api/generated/model';
 import itemModalRoutes from '@/router/ItemModalRoutes';
+import { getGetApiV1EnhancersStockQueryKey } from '@/api/generated/miningManagerAPI';
 
 /** Supply the browser resize API required by the shared Radix checkbox in jsdom. */
 class TestResizeObserver {
@@ -93,8 +94,10 @@ let stock: number;
 /** Expose the current URL and the same item-kind outlet context as the catalogue page. */
 function Catalogue({
   stackable,
+  enhancer = false,
 }: {
   stackable: boolean;
+  enhancer?: boolean;
 }): import('react').JSX.Element {
   const location = useLocation();
   return (
@@ -103,7 +106,7 @@ function Catalogue({
         {location.pathname}
         {location.search}
       </output>
-      <Outlet context={{ kind: stackable ? 'material' : 'finder' }} />
+      <Outlet context={{ kind: enhancer ? 'finder-enhancer' : stackable ? 'material' : 'finder' }} />
     </>
   );
 }
@@ -118,6 +121,9 @@ function renderWorkflow(path: string, stackable = false): QueryClient {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="items/materials/ore" element={<Catalogue stackable />}>
+            {itemModalRoutes()}
+          </Route>
+          <Route path="items/finder-enhancers" element={<Catalogue stackable enhancer />}>
             {itemModalRoutes()}
           </Route>
           <Route
@@ -143,6 +149,7 @@ beforeEach(() => {
       if (method === 'POST') return { session_id: 'session-1' };
       if (url === '/api/v1/finders/item-1') return equipment;
       if (url === '/api/v1/materials/item-1') return material;
+      if (url === '/api/v1/enhancers/item-1') return { ...material, name: 'Enhancer' };
       if (url === '/api/v1/lots/unstackable/item/item-1') return lots;
       if (url === '/api/v1/lots/item-1')
         return { item: summary, lots: [], totalQuantity: stock };
@@ -154,7 +161,7 @@ afterEach(cleanup);
 
 describe('transaction routes', () => {
   it('opens edit by URL with current lot values, saves, and returns to the catalogue', async () => {
-    renderWorkflow('/items/finders/item-1/edit');
+    renderWorkflow('/items/finders/item-1/edit?lotId=lot-1');
     const tt = await screen.findByLabelText(/^TT/);
     const tier = screen.getByLabelText(/^Tier/);
     expect((tt as HTMLInputElement).value).toBe('6.25');
@@ -175,6 +182,54 @@ describe('transaction routes', () => {
     await waitFor(() =>
       expect(screen.getByTestId('url').textContent).toBe('/items/finders'),
     );
+  });
+
+  it('chooses the equipment instance to edit and updates that lot', async () => {
+    renderWorkflow('/items/finders/item-1/edit');
+    const choices = await screen.findAllByRole('radio');
+    expect(screen.getByTestId('url').textContent).toBe('/items/finders/item-1/edit/item-choice');
+    fireEvent.click(choices[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    const tt = await screen.findByLabelText(/^TT/);
+    expect(screen.getByTestId('url').textContent).toBe('/items/finders/item-1/edit?lotId=lot-2');
+    expect((tt as HTMLInputElement).value).toBe('8.5');
+    expect((screen.getByLabelText(/^Tier/) as HTMLInputElement).value).toBe('3');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith(expect.objectContaining({
+      url: '/api/v1/lots/unstackable/lot-2', method: 'PUT',
+      data: { tt: 8.5, tier: 3 },
+    }), undefined));
+  });
+
+  it('opens a single available lot directly for editing', async () => {
+    lots = [firstLot, { ...firstLot, id: 'reserved', reserved: 1 }];
+    renderWorkflow('/items/finders/item-1/edit');
+    await screen.findByLabelText(/^TT/);
+    expect(screen.getByTestId('url').textContent).toBe('/items/finders/item-1/edit?lotId=lot-1');
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('refuses a lot that becomes reserved before saving', async () => {
+    renderWorkflow('/items/finders/item-1/edit?lotId=lot-2');
+    await screen.findByLabelText(/^TT/);
+    lots = [firstLot, { ...firstLot, id: 'lot-2', reserved: 1 }];
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('alert');
+    expect(request.mock.calls.some(([config]) => config.method === 'PUT')).toBe(false);
+  });
+
+  it('rejects an unavailable lot selected by URL', async () => {
+    lots = [firstLot, { ...firstLot, id: 'lot-2', reserved: 1 }];
+    renderWorkflow('/items/finders/item-1/edit?lotId=lot-2');
+    await screen.findByRole('alert');
+    expect(screen.queryByLabelText(/^TT/)).toBeNull();
+  });
+
+  it('returns to the catalogue when cancelling edit selection', async () => {
+    renderWorkflow('/items/finders/item-1/edit/item-choice');
+    await screen.findAllByRole('radio');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByTestId('url').textContent).toBe('/items/finders');
   });
 
   it('defaults a missing tier to zero and rejects tiers above ten', async () => {
@@ -242,6 +297,19 @@ describe('transaction routes', () => {
       expect(screen.getByTestId('url').textContent).toBe(
         '/items/materials/ore',
       ),
+    );
+  });
+
+  it.each(['buy', 'sell'])('invalidates cached enhancer stock after %s', async (action) => {
+    const client = renderWorkflow(`/items/finder-enhancers/item-1/${action}`);
+    const stockKey = getGetApiV1EnhancersStockQueryKey();
+    client.setQueryData(stockKey, { 'item-1': 4 });
+    await screen.findByLabelText('Quantity');
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(client.getQueryState(stockKey)?.isInvalidated).toBe(true));
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({ url: `/api/v1/transaction/${action}/stackable` }),
+      undefined,
     );
   });
 

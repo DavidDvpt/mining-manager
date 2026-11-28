@@ -6,7 +6,9 @@ import {
   getGetApiV1ExcavatorsLotsQueryKey,
   useGetApiV1FinderAmplifiersLots,
   getGetApiV1FinderAmplifiersLotsQueryKey,
+  getGetApiV1ValuationsFinderFinderIdLotsQueryOptions,
 } from '@/api/generated/miningManagerAPI';
+import { useQueries } from '@tanstack/react-query';
 import { useMiningEnhancerInventory } from './useMiningEnhancerInventory';
 import { MiningEquipment } from '../types';
 
@@ -28,6 +30,10 @@ export function useMiningEquipment() {
   });
   const enhancerInventory = useMiningEnhancerInventory();
   const finderGroups = Object.values(finderInventory.data ?? {});
+  const finderIds = finderGroups.flatMap((group) => group[0] ? [group[0].item.id] : []);
+  const finderValuations = useQueries({
+    queries: finderIds.map((id) => getGetApiV1ValuationsFinderFinderIdLotsQueryOptions(id)),
+  });
   const excavatorGroups = Object.values(excavatorInventory.data ?? {});
   const amplifierGroups = Object.values(amplifierInventory.data ?? {});
   const queries = [
@@ -35,6 +41,7 @@ export function useMiningEquipment() {
     excavatorInventory,
     amplifierInventory,
     enhancerInventory,
+    ...finderValuations,
   ];
   const equipment: MiningEquipment = {
     finders: finderGroups.flatMap((group) => (group[0] ? [group[0].item] : [])),
@@ -51,6 +58,12 @@ export function useMiningEquipment() {
       ...excavatorGroups.flat(),
     ].filter((lot) => lot.isActive && lot.qty > lot.reserved),
     enhancerStock: enhancerInventory.stock,
+    finderPurchasePrices: Object.fromEntries(
+      finderValuations.flatMap((query) => (query.data?.lots ?? []).map((lot) => [
+        lot.lotId,
+        { tt: Number(lot.originTt), ttc: Number(lot.originTtc) },
+      ])),
+    ),
   };
   return {
     equipment,

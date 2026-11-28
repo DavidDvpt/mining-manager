@@ -5,6 +5,7 @@ import {
   getGetApiV1StorageMaterialMaterialIdStockQueryKey,
   getGetApiV1FindersStockQueryKey,
   getGetApiV1ExcavatorsStockQueryKey,
+  getGetApiV1EnhancersStockQueryKey,
   getGetApiV1RefinersStockQueryKey,
   getGetApiV1FinderAmplifiersStockQueryKey,
   getGetApiV1TransactionRunningQueryKey,
@@ -111,6 +112,7 @@ function SellTransactionRoute({
         getGetApiV1RefinersStockQueryKey(),
         getGetApiV1FinderAmplifiersStockQueryKey(),
         getGetApiV1TransactionRunningQueryKey(),
+        ...(item.kind.includes('enhancer') ? [getGetApiV1EnhancersStockQueryKey()] : []),
       ].map((queryKey): Promise<void> =>
         queryClient.invalidateQueries({ queryKey }),
       ),

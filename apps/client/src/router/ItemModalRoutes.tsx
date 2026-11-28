@@ -4,7 +4,7 @@ import ToolEditRoute from '@/pages/itemPage/ToolEditRoute';
 import { Route } from 'react-router-dom';
 import { JSX } from 'react/jsx-runtime';
 
-/** Declare resource action routes, including the intermediate equipment sale selection. */
+/** Declare resource action routes, including equipment selection for sale and editing. */
 function itemModalRoutes(): JSX.Element {
   return (
     <>
@@ -19,7 +19,10 @@ function itemModalRoutes(): JSX.Element {
             element={<SellTransactionRoute isChoosing />}
           />
         </Route>
-        <Route path="edit" element={<ToolEditRoute />} />
+        <Route path="edit">
+          <Route index element={<ToolEditRoute />} />
+          <Route path="item-choice" element={<ToolEditRoute isChoosing />} />
+        </Route>
       </Route>
     </>
   );

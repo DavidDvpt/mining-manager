@@ -23,6 +23,7 @@ import { isAvailableTransactionLot } from '../transactionModal/transactionModal.
 
 type ToolEditModalProps = {
   item: ItemRow | null;
+  lotId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -30,6 +31,7 @@ type ToolEditModalProps = {
 /** Show current TT and tier, enable supported edits, validate input, and persist the owned tool lot. */
 export function ToolEditModal({
   item,
+  lotId,
   open,
   onOpenChange,
 }: ToolEditModalProps): import('react').JSX.Element | null {
@@ -47,7 +49,7 @@ export function ToolEditModal({
   });
   const lot =
     lotsQuery.data?.find((candidate): boolean =>
-      isAvailableTransactionLot(candidate, item?.id ?? ''),
+      candidate.id === lotId && isAvailableTransactionLot(candidate, item?.id ?? ''),
     ) ?? null;
   const canEditTier = shouldShowTier(item);
   const canEditTt = shouldShowTt(item);
@@ -97,6 +99,10 @@ export function ToolEditModal({
     setPending(true);
     setError(null);
     try {
+      const freshLots = await lotsQuery.refetch();
+      if (freshLots.isError || !freshLots.data?.some((candidate) => candidate.id === lotId && isAvailableTransactionLot(candidate, item.id))) {
+        throw new Error(t('TRANSACTION_MODAL.UNAVAILABLE'));
+      }
       await updateLot.mutateAsync({
         lotId: lot.id,
         data: {
