@@ -116,6 +116,13 @@ export type TranslationSchema = {
     NO_AMPLIFIERS: string;
     ENHANCERS: string;
     SOCKET: string;
+    ENHANCER_USED: string;
+    ENHANCER_STOCK: string;
+    ENHANCER_INCREMENT: string;
+    ENHANCER_RECOVERY_NOTICE: string;
+    ENHANCER_RECOVERY_QUANTITY: string;
+    ENHANCER_RECOVERY_CONFIRM: string;
+    ENHANCER_SAVE_ERROR: string;
     NO_ENHANCER: string;
     NO_ENHANCERS: string;
     CLOSE: string;

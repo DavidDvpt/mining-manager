@@ -49,6 +49,7 @@ services:
       APP_ENV: production
       DEBUG: 'false'
       PORT: '8040'
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       DB_SCHEME: ${DB_SCHEME:-postgresql+asyncpg}
       DB_HOST: ${DB_HOST:?DB_HOST is required}
       DB_PORT: ${DB_PORT:-5432}

@@ -490,7 +490,12 @@ async def test_consume_finder_decay_only_decreases_limited_tt(session, limited, 
 
     repository = AsyncMock()
     item = SimpleNamespace(name="Finder (L)" if limited else "Finder")
-    lot = SimpleNamespace(origin=SimpleNamespace(item=item), tool_lot=SimpleNamespace(tt=Decimal(tt), tier=0))
+    lot = SimpleNamespace(
+        origin=SimpleNamespace(item=item),
+        tool_lot=SimpleNamespace(tt=Decimal(tt), tier=0),
+        is_active=True, qty=1, reserved=0,
+    )
+    repository.update_tool_lot.return_value = lot
     service = lot_service.LotService(session, repository, AsyncMock(), AsyncMock())
     service.get_unstackable_lot = AsyncMock(return_value=lot)
     result = await service.consume_tool_decay(user_id=uuid4(), lot_id=uuid4(), decay=Decimal(decay))

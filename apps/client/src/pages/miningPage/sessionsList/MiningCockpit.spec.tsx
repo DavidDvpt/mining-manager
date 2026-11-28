@@ -1,12 +1,46 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import MiningPageContent from '../MiningPageContent';
 
+const hooks = vi.hoisted(() => ({
+  missing: false,
+  increment: vi.fn(),
+  recover: vi.fn(),
+}));
+
+vi.mock('../useMiningEnhancerInventory', () => ({
+  useMiningEnhancerInventory: () => ({
+    enhancers: [
+      {
+        id: 'enhancer',
+        name: 'Depth Enhancer',
+        details: { tool: 'FINDER', socket: 1 },
+      },
+    ],
+    stock: { enhancer: 7 },
+    isPending: false,
+    isError: false,
+  }),
+}));
+
 vi.mock('@/api/generated/miningManagerAPI', () => ({
+  getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
+  usePostApiV1MiningSessionIdEnhancersItemIdConsume: () => ({
+    mutate: hooks.increment,
+  }),
+  usePutApiV1MiningSessionIdEnhancersRecover: () => ({ mutate: hooks.recover }),
   useGetApiV1MiningCurrent: () => ({
     data: {
       id: 'open',
+      enhancerRecoveryRequired: hooks.missing,
       clics: 150,
       finder: [{ item: { name: 'Finder F-105', imgId: 23 }, tier: 4 }],
       finderTier: 2,
@@ -23,34 +57,49 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
           tier: 3,
         },
       ],
-      finderEnhancers: [
-        {
-          socket: 1,
-          item: { id: 'enhancer', name: 'Depth Enhancer', imgId: 42 },
-          quantity: 0,
-        },
-      ],
-      excavatorEnhancers: [
-        {
-          socket: 2,
-          item: { id: 'speed-enhancer', name: 'Speed Enhancer', imgId: 43 },
-          quantity: 3,
-        },
-      ],
+      finderEnhancers: hooks.missing
+        ? []
+        : [
+            {
+              socket: 1,
+              item: { id: 'enhancer', name: 'Depth Enhancer', imgId: 42 },
+              quantity: 0,
+              stock: 7,
+            },
+          ],
+      excavatorEnhancers: hooks.missing
+        ? []
+        : [
+            {
+              socket: 2,
+              item: { id: 'speed-enhancer', name: 'Speed Enhancer', imgId: 43 },
+              quantity: 3,
+              stock: 3,
+            },
+          ],
     },
   }),
 }));
 
-it('shows session equipment and socket quantities, and switches to Claims', () => {
+/** Render the cockpit with an isolated client cache and the mocked open session. */
+function renderCockpit() {
+  const client = new QueryClient();
   render(
-    <MemoryRouter initialEntries={['/mining/open/running']}>
-      <Routes>
-        <Route path="/mining" element={<MiningPageContent />}>
-          <Route path=":sessionId/running" element={null} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/mining/open/running']}>
+        <Routes>
+          <Route path="/mining" element={<MiningPageContent />}>
+            <Route path=":sessionId/running" element={null} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
+}
+
+it('shows stock and usage, records one use, and switches to Claims', () => {
+  hooks.missing = false;
+  renderCockpit();
 
   const session = screen.getByRole('tabpanel', { name: 'Session' });
   expect(within(session).getByText('150 clicks')).toBeTruthy();
@@ -64,6 +113,17 @@ it('shows session equipment and socket quantities, and switches to Claims', () =
     within(socket).getByRole('img', { name: 'Depth Enhancer' }),
   ).toBeTruthy();
   expect(within(socket).getByText('0')).toBeTruthy();
+  expect(within(socket).getByText('Stock 7')).toBeTruthy();
+  fireEvent.click(
+    within(socket).getByRole('button', {
+      name: 'Record one used enhancer for Depth Enhancer',
+    }),
+  );
+  expect(hooks.increment).toHaveBeenCalledWith({
+    sessionId: 'open',
+    itemId: 'enhancer',
+    data: { quantity: 1 },
+  });
   expect(within(emptyFinderSocket).getByText('S2')).toBeTruthy();
   expect(within(emptyFinderSocket).getByTitle('No enhancer')).toBeTruthy();
   expect(within(emptyFinderSocket).getByText('0')).toBeTruthy();
@@ -79,6 +139,10 @@ it('shows session equipment and socket quantities, and switches to Claims', () =
     within(excavationSocket).getByRole('img', { name: 'Speed Enhancer' }),
   ).toBeTruthy();
   expect(within(excavationSocket).getByText('3')).toBeTruthy();
+  expect(
+    (within(excavationSocket).getByRole('button') as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
   expect(session.querySelectorAll('img[alt=""]')).toHaveLength(4);
   expect(session.textContent).toMatch(
     /150 clicks.*Finder F-105 T2.*S1.*0.*Level 2 Amplifier.*Excavator 1 T1.*Excavator 2 T3.*S2.*3/,
@@ -94,4 +158,28 @@ it('shows session equipment and socket quantities, and switches to Claims', () =
   );
   expect(screen.getByRole('tabpanel', { name: 'Claims' })).toBeTruthy();
   expect(screen.queryByRole('tabpanel', { name: 'Session' })).toBeNull();
+});
+
+it('asks for confirmation and restores selected enhancers with their absolute usage', async () => {
+  hooks.missing = true;
+  renderCockpit();
+
+  expect(screen.getByText(/counters were lost/)).toBeTruthy();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Socket 1' }), {
+    target: { value: 'enhancer' },
+  });
+  fireEvent.change(
+    screen.getByRole('spinbutton', { name: 'Socket 1 · Used' }),
+    { target: { value: '2' } },
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Confirm quantities used' }),
+  );
+
+  await waitFor(() =>
+    expect(hooks.recover).toHaveBeenCalledWith({
+      sessionId: 'open',
+      data: { quantities: { enhancer: 2 } },
+    }),
+  );
 });

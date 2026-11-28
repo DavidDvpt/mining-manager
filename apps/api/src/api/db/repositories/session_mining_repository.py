@@ -1,10 +1,9 @@
 """Persistence operations for mining sessions and their cost lines."""
 
 from datetime import date
-from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager, joinedload, selectinload
 
@@ -13,7 +12,6 @@ from api.db.models import (
     Lot,
     Session,
     SessionLine,
-    SessionLineDecay,
     SessionLineType,
     SessionMining,
     SessionMiningSearchType,
@@ -106,31 +104,10 @@ class SessionMiningRepository:
                 Session.id == session_id,
                 Session.user_id == user_id,
             )
-            .with_for_update()
+            .with_for_update(of=Session)
+            .execution_options(populate_existing=True)
         )
         return await self._session.scalar(statement)
-
-    async def update_line_quantity(
-        self, *, line: SessionLine, quantity: int, mode: str
-    ) -> None:
-        """Persist a line quantity under the database transition guard."""
-
-        await self._session.execute(
-            text(f"SET LOCAL app.session_line_update_mode = '{mode}'")
-        )
-        line.quantity = quantity
-        await self._session.flush()
-
-    async def update_session_line_decay(
-        self, *, line: SessionLine, decay: Decimal
-    ) -> None:
-        """Create or update an excavator decay value for a session line."""
-
-        if line.decay is None:
-            line.decay = SessionLineDecay(decay_ttc=decay)
-        else:
-            line.decay.decay_ttc = decay
-        await self._session.flush()
 
     async def close_session(self, *, session: Session) -> Session:
         """Set the session end date after all closing invariants are met."""
@@ -146,10 +123,8 @@ class SessionMiningRepository:
         clic: int,
         zone_id: UUID | None,
         search_type: SessionMiningSearchType,
-        tool_lines: list[dict[str, object]],
-        enhancer_lines: list[UUID],
     ) -> Session:
-        """Persist a mining session and its validated cost lines atomically."""
+        """Persist a mining session with its click count, zone and search type."""
 
         mining_session = Session(user_id=user_id)
         mining_session.mining = SessionMining(
@@ -157,16 +132,6 @@ class SessionMiningRepository:
             session_zone_id=zone_id,
             search_type=search_type,
         )
-
-        for values in tool_lines:
-            line = SessionLine(
-                type=SessionLineType.CONSUMED,
-                lot_id=values["lot_id"],
-            )
-            decay = values.get("decay")
-            if isinstance(decay, Decimal):
-                line.decay = SessionLineDecay(decay_ttc=decay)
-            mining_session.lines.append(line)
 
         self._session.add(mining_session)
         await self._session.flush()

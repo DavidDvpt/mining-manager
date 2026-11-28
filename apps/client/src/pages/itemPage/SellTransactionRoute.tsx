@@ -18,7 +18,7 @@ import type { TransactionFormValues } from '@/shared/types/modal';
 import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslations } from '@/i18n/useTranslations';
-import { useTransactionItem } from './useTransactionItem';
+import { useTransactionItem } from '../../shared/hooks/useTransactionItem';
 import { TransactionRouteStatus } from './TransactionRouteStatus';
 import { ItemChoiceModal } from '@/shared/components/modal/itemChoiceModal/ItemChoiceModal';
 import { isAvailableTransactionLot } from '@/shared/components/modal/transactionModal/transactionModal.utils';

@@ -123,16 +123,16 @@ describe('mining session calculations', () => {
     expect(selectUsefulFinders([first, second], 1, false)).toEqual([first]);
   });
 
-  it('allocates decay and ammo in selection order even when the second finder could cover the session alone', () => {
+  it('allocates decay and ammo starting with the lowest-TT finder', () => {
     const { equipment, values } = fixture();
-    equipment.lots[0].tt = '0.8';
-    equipment.lots[1].tt = '1';
+    equipment.lots[0].tt = '1';
+    equipment.lots[1].tt = '0.8';
     const estimate = calculateMiningSession(values, equipment);
     expect(estimate.finderLots.map((lot) => lot.id)).toEqual(['f1', 'f2']);
-    expect(estimate.finderDecayByLot.f1).toBe(0.8);
-    expect(estimate.finderDecayByLot.f2).toBeCloseTo(0.2);
-    expect(estimate.finderAmmoByLot.f1).toBeCloseTo(4);
-    expect(estimate.finderAmmoByLot.f2).toBeCloseTo(1);
+    expect(estimate.finderDecayByLot.f1).toBeCloseTo(0.2);
+    expect(estimate.finderDecayByLot.f2).toBe(0.8);
+    expect(estimate.finderAmmoByLot.f1).toBeCloseTo(1);
+    expect(estimate.finderAmmoByLot.f2).toBeCloseTo(4);
   });
 
   it('estimates TTC using markup only on L tools and leaves ammunition at TT', () => {

@@ -1,16 +1,15 @@
 """Business operations for session lines."""
 
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError, UnprocessingError
-from api.db.models import Item, SessionLine, SessionLineType
+from api.db.models import Session, SessionLine, SessionLineType
 from api.db.repositories import SessionLineRepository
-from api.db.repositories.enhancer_repository import EnhancerRepository
-from api.services.enhancer_service import EnhancerService
 from api.services.mining_loot_service import (
     MiningLootService,
     get_mining_loot_service,
@@ -38,7 +37,6 @@ class SessionLineService:
         repository: SessionLineRepository,
         session_service: SessionService | None = None,
         mining_loot_service: MiningLootService | None = None,
-        enhancer_service: "EnhancerService | None" = None,
         lot_service: "LotService | None" = None,
     ) -> None:
         self._repository = repository
@@ -47,9 +45,6 @@ class SessionLineService:
         )
         self._mining_loot_service = mining_loot_service or get_mining_loot_service(
             repository.session
-        )
-        self._enhancer_service = enhancer_service or EnhancerService(
-            EnhancerRepository(repository.session)
         )
         self._lot_service = lot_service
 
@@ -193,144 +188,76 @@ class SessionLineService:
             user_id=user_id,
         )
 
-    async def prepare_mining_enhancers(
-        self, *, session_id: UUID, user_id: UUID, item_ids: list[UUID],
-        tool: str, max_socket: int,
-    ) -> list[tuple[Item, int]]:
-        """Validate sockets against the supplied maximum and stock, then create zero-use FIFO lines."""
+    async def create_mining_tool_lines(
+        self, *, session: Session, tool_lines: dict[UUID, Decimal]
+    ) -> None:
+        """Store planned decay for each tool lot in the session creation transaction."""
 
-        if not item_ids:
-            return []
-        session = await self._session_service.get_mining_session_for_user(
-            session_id=session_id, user_id=user_id
+        await self._repository.create_mining_tool_lines(
+            session=session, tool_lines=tool_lines
         )
-        if session.ended_at is not None:
-            raise UnprocessingError("The mining session is closed")
+
+    async def set_mining_tool_decay(self, *, line: SessionLine, decay: Decimal) -> None:
+        """Validate and record final excavator decay in the closing transaction."""
+
+        if decay < 0:
+            raise UnprocessingError("Tool decay cannot be negative")
+        await self._repository.update_session_line_decay(line=line, decay=decay)
+
+    async def set_final_produced_quantity(self, *, line: SessionLine, quantity: int) -> None:
+        """Save the confirmed produced quantity before creating its inventory lot."""
+
+        if quantity < 0:
+            raise UnprocessingError("Produced quantity cannot be negative")
+        if line.quantity != quantity:
+            await self._repository.update_quantity(line=line, quantity=quantity)
+
+    def _inventory(self) -> "LotService":
+        """Return the inventory service on the same transaction as the session lines."""
+
         from api.services.lot_service import get_lot_service
 
-        lot_service = self._lot_service or get_lot_service(self._repository.session)
-        result = []
-        sockets = set()
-        for item_id in item_ids:
-            item, lots, stock = await lot_service.get_fifo_lots(
-                user_id=user_id, item_id=item_id
-            )
-            self._enhancer_service.validate_item(item)
-            enhancer = item.enhancer
-            if enhancer.tool.value != tool or enhancer.socket > max_socket:
-                raise UnprocessingError("Enhancer is incompatible with the selected tool tiers")
-            if enhancer.socket in sockets:
-                raise UnprocessingError("Only one enhancer may be selected per socket")
-            if stock < 1:
-                raise UnprocessingError("The selected enhancer is out of stock")
-            sockets.add(enhancer.socket)
-            for lot in lots:
-                if lot.qty > lot.reserved:
-                    await self._repository.create_consumed_enhancer_line(
-                        session=session, lot=lot, quantity=0
-                    )
-            result.append((item, stock))
-        return result
+        return self._lot_service or get_lot_service(self._repository.session)
 
     @staticmethod
-    def get_mining_enhancer_quantities(
-        lines: list[SessionLine],
-    ) -> list[tuple[Item, int]]:
-        """Sum consumed enhancer units across FIFO lots, ordered by tool and socket."""
+    def get_legacy_mining_enhancer_lines(lines: list[SessionLine]) -> list[SessionLine]:
+        """Identify provisional lot-backed enhancer lines from sessions opened before Redis."""
+        return [
+            line
+            for line in lines
+            if line.type is SessionLineType.CONSUMED
+            and line.lot is not None
+            and line.lot.origin is not None
+            and line.lot.origin.item is not None
+            and line.lot.origin.item.enhancer is not None
+        ]
 
-        totals: dict[UUID, tuple[Item, int]] = {}
-        for line in lines:
-            if line.type is not SessionLineType.CONSUMED or line.lot is None:
-                continue
-            origin = line.lot.origin
-            item = origin.item if origin is not None else None
-            if item is None or item.enhancer is None:
-                continue
-            _, quantity = totals.get(item.id, (item, 0))
-            totals[item.id] = (item, quantity + (line.quantity or 0))
-
-        return sorted(
-            totals.values(),
-            key=lambda entry: (
-                entry[0].enhancer.tool.value,
-                entry[0].enhancer.socket,
-                entry[0].name,
-            ),
-        )
-
-    async def consume_enhancer(
+    async def finalize_mining_enhancers(
         self,
         *,
-        session_id: UUID,
-        item_id: UUID,
-        quantity: int,
+        session: Session,
         user_id: UUID,
-    ) -> list[SessionLine]:
-        """Consume enhancer units into direct lot-backed session lines.
+        lines: list[SessionLine],
+        quantities: dict[UUID, int],
+    ) -> None:
+        """Persist and debit FIFO allocations for positive usage in the closing transaction."""
 
-        Existing lines are filled in FIFO order while their originating lots
-        have capacity. Additional lines are created only when another lot is
-        required. The operation locks the session and lots so concurrent
-        counter increments cannot over-consume inventory.
-        """
+        for line in self.get_legacy_mining_enhancer_lines(lines):
+            await self._repository.delete_line(line=line)
 
-        if quantity != 1:
-            raise UnprocessingError("Enhancer counters can only be incremented by 1")
-
-        async with _transaction_scope(self._repository.session):
-            session = await self._session_service.get_mining_session_for_user(
-                session_id=session_id, user_id=user_id
-            )
-            if session.ended_at is not None:
-                raise UnprocessingError("The mining session is closed")
-
-            lot_service = self._lot_service
-            if lot_service is None:
-                from api.services.lot_service import get_lot_service
-
-                lot_service = get_lot_service(self._repository.session)
-            item, lots, _stock = await lot_service.get_fifo_lots(
-                user_id=user_id,
-                item_id=item_id,
-            )
-            self._enhancer_service.validate_item(item)
-            lines = await self._repository.get_consumed_lot_lines(
-                session_id=session_id
-            )
-
-            usage_by_lot = {
-                line.lot_id: line
-                for line in lines
-                if line.lot_id is not None
-            }
-            remaining = quantity
-            changed: list[SessionLine] = []
-            for lot in lots:
-                if remaining == 0:
-                    break
-                line = usage_by_lot.get(lot.id)
-                already_used = line.quantity if line is not None and line.quantity else 0
-                capacity = lot.qty - lot.reserved - already_used
-                if capacity <= 0:
-                    continue
-                allocated = min(remaining, capacity)
-                if line is None:
-                    line = await self._repository.create_consumed_enhancer_line(
-                        session=session, lot=lot, quantity=allocated
-                    )
-                    usage_by_lot[lot.id] = line
-                else:
-                    line = await self._repository.update_enhancer_quantity(
-                        line=line, quantity=already_used + allocated
-                    )
-                changed.append(line)
-                remaining -= allocated
-
-            if remaining:
-                raise UnprocessingError(
-                    "Insufficient enhancer quantity available"
+        lot_service = self._inventory()
+        for item_id, quantity in sorted(quantities.items()):
+            if quantity == 0:
+                continue
+            _, lots, stock = await lot_service.get_fifo_lots(user_id=user_id, item_id=item_id)
+            if quantity > stock:
+                raise UnprocessingError("Insufficient enhancer quantity available")
+            allocations = await lot_service.allocate_fifo_quantity(lots=lots, quantity=quantity)
+            for lot, allocated in allocations:
+                await self._repository.create_consumed_enhancer_line(
+                    session=session, lot=lot, quantity=allocated
                 )
-            return changed
+            await lot_service.consume_for_consumption(lots=allocations)
 
 
 def get_session_line_service(session: AsyncSession) -> SessionLineService:

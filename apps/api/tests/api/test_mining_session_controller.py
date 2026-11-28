@@ -26,7 +26,6 @@ def test_close_mining_session_maps_payload_to_service(monkeypatch):
     finder_line_id = uuid4()
     excavator_line_id = uuid4()
     amplifier_line_id = uuid4()
-    enhancer_line_id = uuid4()
     produced_line_id = uuid4()
     calls = {}
 
@@ -69,7 +68,6 @@ def test_close_mining_session_maps_payload_to_service(monkeypatch):
                 "tt": "12.50",
             }
         ],
-        "enhancers": [{"lineId": str(enhancer_line_id), "quantity": 4}],
         "produced": [{"lineId": str(produced_line_id), "quantity": 7}],
     }
     try:
@@ -96,7 +94,6 @@ def test_close_mining_session_maps_payload_to_service(monkeypatch):
             amplifier_line_id: Decimal("0.30"),
         },
         "amplifier_tts": {amplifier_line_id: Decimal("12.50")},
-        "enhancer_quantities": {enhancer_line_id: 4},
         "produced_quantities": {produced_line_id: 7},
     }
 

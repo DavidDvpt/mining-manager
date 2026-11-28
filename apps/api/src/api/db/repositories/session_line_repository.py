@@ -1,5 +1,6 @@
 """Persistence operations for session lines."""
 
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select, text
@@ -11,6 +12,7 @@ from api.db.models import (
     Lot,
     Session,
     SessionLine,
+    SessionLineDecay,
     SessionLineType,
 )
 
@@ -56,17 +58,31 @@ class SessionLineRepository:
         await self._session.flush()
         return line
 
-    async def update_enhancer_quantity(
-        self, *, line: SessionLine, quantity: int
-    ) -> SessionLine:
-        """Persist one validated enhancer consumption increment."""
+    async def create_mining_tool_lines(
+        self, *, session: Session, tool_lines: dict[UUID, Decimal]
+    ) -> None:
+        """Insert each consumed tool line and its planned decay in one flush."""
 
-        await self._session.execute(
-            text("SET LOCAL app.session_line_update_mode = 'enhancer_qty'")
+        self._session.add_all(
+            SessionLine(
+                session=session,
+                type=SessionLineType.CONSUMED,
+                lot_id=lot_id,
+                decay=SessionLineDecay(decay_ttc=decay),
+            )
+            for lot_id, decay in tool_lines.items()
         )
-        line.quantity = quantity
         await self._session.flush()
-        return line
+
+    async def update_session_line_decay(self, *, line: SessionLine, decay: Decimal) -> None:
+        """Persist an excavator's closing decay, including lines created without decay."""
+
+        await self._session.execute(text("SET LOCAL app.session_line_update_mode = 'close'"))
+        if line.decay is None:
+            line.decay = SessionLineDecay(decay_ttc=decay)
+        else:
+            line.decay.decay_ttc = decay
+        await self._session.flush()
 
     async def create_consumed_enhancer_line(
         self, *, session: Session, lot: Lot, quantity: int
@@ -84,25 +100,6 @@ class SessionLineRepository:
         self._session.add(line)
         await self._session.flush()
         return line
-
-    async def get_consumed_lot_lines(
-        self, *, session_id: UUID
-    ) -> list[SessionLine]:
-        """Lock consumed lot-backed lines belonging to a session."""
-
-        return list(
-            (
-                await self._session.scalars(
-                    select(SessionLine)
-                    .where(
-                        SessionLine.session_id == session_id,
-                        SessionLine.type == SessionLineType.CONSUMED,
-                        SessionLine.lot_id.is_not(None),
-                    )
-                    .with_for_update()
-                )
-            ).all()
-        )
 
     async def has_origin_lot(self, *, session_line_id: UUID) -> bool:
         """Return whether a lot was created from the supplied session line."""

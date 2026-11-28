@@ -1,6 +1,5 @@
 """HTTP endpoint for mining session creation."""
 
-from collections.abc import Mapping
 from typing import Annotated
 from uuid import UUID
 
@@ -9,9 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.api.deps import CurrentUser
 from api.db import get_session
-from api.db.models import Item, Lot
+from api.db.models import Lot, Tool
 from api.schemas import (
     CloseMiningSessionRequest,
+    ConsumeEnhancerRequest,
     CreateMiningSessionRequest,
     CreateMiningSessionResponse,
     CurrentMiningSessionResponse,
@@ -20,18 +20,14 @@ from api.schemas import (
     MiningEnhancerResponse,
     MiningEnhancerUsageResponse,
     MiningSessionCostResponse,
+    RecoverMiningEnhancersRequest,
     SessionResponse,
     UnstackableLotResponse,
 )
 from api.services import MiningSessionCreation, get_session_mining_service
+from api.services.mining_enhancer_draft_service import MiningEnhancerUsage
 
 router = APIRouter(tags=["mining sessions"])
-
-
-def _enhancer_lines(enhancers: Mapping[str, UUID]) -> list[UUID]:
-    """Convert socket-keyed enhancer input into item-only line values."""
-
-    return list(enhancers.values())
 
 
 def _serialize_tool_lot(lot: Lot) -> UnstackableLotResponse:
@@ -55,29 +51,24 @@ def _serialize_tool_lot(lot: Lot) -> UnstackableLotResponse:
     )
 
 
-def _serialize_enhancer(item: Item, stock: int) -> MiningEnhancerResponse:
-    """Serialize an enhancer item with its socket, stock, and current usage."""
-
-    if item.enhancer is None:
-        raise RuntimeError("Created mining enhancer is missing catalog details")
+def _serialize_enhancer(entry: MiningEnhancerUsage) -> MiningEnhancerResponse:
+    """Serialize one selected enhancer with its catalogue details and stock."""
     return MiningEnhancerResponse(
-        socket=item.enhancer.socket,
-        item=ItemSummaryResponse.model_validate(item),
-        enhancer=EnhancerDetailsResponse.model_validate(item.enhancer),
-        stock=stock,
-        used=0,
+        socket=entry.item.enhancer.socket,
+        item=ItemSummaryResponse.model_validate(entry.item),
+        enhancer=EnhancerDetailsResponse.model_validate(entry.item.enhancer),
+        stock=entry.stock,
+        used=entry.used,
     )
 
 
-def _serialize_enhancer_usage(item: Item, quantity: int) -> MiningEnhancerUsageResponse:
-    """Serialize the catalogue item and its aggregated usage for a socket."""
-
-    if item.enhancer is None:
-        raise RuntimeError("Mining enhancer is missing catalog details")
+def _serialize_enhancer_usage(entry: MiningEnhancerUsage) -> MiningEnhancerUsageResponse:
+    """Serialize a selected socket with its item, live stock and usage counter."""
     return MiningEnhancerUsageResponse(
-        socket=item.enhancer.socket,
-        item=ItemSummaryResponse.model_validate(item),
-        quantity=quantity,
+        socket=entry.item.enhancer.socket,
+        item=ItemSummaryResponse.model_validate(entry.item),
+        quantity=entry.used,
+        stock=entry.stock,
     )
 
 
@@ -86,7 +77,7 @@ async def get_current_mining_session(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> CurrentMiningSessionResponse | None:
-    """Return the authenticated user's open mining session with its equipment and costs."""
+    """Return open equipment, excavator line IDs and costs for the authenticated user."""
 
     current = await get_session_mining_service(session).get_open_session(
         user_id=current_user["id"]
@@ -99,15 +90,15 @@ async def get_current_mining_session(
         finder=[_serialize_tool_lot(lot) for lot in current.finders],
         finder_tier=current.finder_tier,
         excavators=[_serialize_tool_lot(lot) for lot in current.excavators],
+        excavator_line_ids=current.excavator_line_ids,
         finder_amplifiers=[_serialize_tool_lot(lot) for lot in current.finder_amplifiers],
         finder_enhancers=[
-            _serialize_enhancer_usage(item, quantity)
-            for item, quantity in current.finder_enhancers
+            _serialize_enhancer_usage(entry) for entry in current.finder_enhancers
         ],
         excavator_enhancers=[
-            _serialize_enhancer_usage(item, quantity)
-            for item, quantity in current.excavator_enhancers
+            _serialize_enhancer_usage(entry) for entry in current.excavator_enhancers
         ],
+        enhancer_recovery_required=current.enhancer_recovery_required,
         cost=MiningSessionCostResponse(tt=current.total_tt, ttc=current.total_ttc),
     )
 
@@ -128,8 +119,8 @@ async def create_mining_session(
         finders=payload.finder,
         excavators=payload.excavators,
         finder_amplifiers=payload.finder_amplifiers,
-        finder_enhancers=_enhancer_lines(payload.finder_enhancers),
-        excavator_enhancers=_enhancer_lines(payload.excavator_enhancers),
+        finder_enhancers=payload.finder_enhancers,
+        excavator_enhancers=payload.excavator_enhancers,
     )
     return CreateMiningSessionResponse(
         session_id=creation.session.id,
@@ -139,12 +130,12 @@ async def create_mining_session(
             _serialize_tool_lot(lot) for lot in creation.finder_amplifiers
         ],
         finderEnhancers=[
-            _serialize_enhancer(item, stock)
-            for item, stock in creation.enhancers[: len(payload.finder_enhancers)]
+            _serialize_enhancer(entry) for entry in creation.enhancers
+            if entry.item.enhancer.tool is Tool.FINDER
         ],
         excavatorEnhancers=[
-            _serialize_enhancer(item, stock)
-            for item, stock in creation.enhancers[len(payload.finder_enhancers) :]
+            _serialize_enhancer(entry) for entry in creation.enhancers
+            if entry.item.enhancer.tool is Tool.EXCAVATOR
         ],
         cost=MiningSessionCostResponse(
             tt=creation.total_tt,
@@ -160,7 +151,7 @@ async def close_mining_session(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> SessionResponse:
-    """Finalize all mining lines and close an owned mining session."""
+    """Settle recorded mining usage, final excavator decay and produced quantities."""
 
     tool_lines = payload.finders + payload.excavators + payload.amplifiers
     mining_session = await get_session_mining_service(session).close(
@@ -172,11 +163,41 @@ async def close_mining_session(
             for line in payload.amplifiers
             if line.tt is not None
         },
-        enhancer_quantities={
-            line.line_id: line.quantity for line in payload.enhancers
-        },
         produced_quantities={
             line.line_id: line.quantity for line in payload.produced
         },
     )
     return SessionResponse.model_validate(mining_session)
+
+
+
+@router.post(
+    "/{session_id}/enhancers/{item_id}/consume",
+    response_model=MiningEnhancerUsageResponse,
+    status_code=201,
+)
+async def consume_enhancer(
+    session_id: UUID,
+    item_id: UUID,
+    _payload: ConsumeEnhancerRequest,
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> MiningEnhancerUsageResponse:
+    """Record the requested single-unit increment in the owned session draft."""
+    entry = await get_session_mining_service(session).increment_enhancer(
+        session_id=session_id, user_id=current_user["id"], item_id=item_id
+    )
+    return _serialize_enhancer_usage(entry)
+
+
+@router.put("/{session_id}/enhancers/recover", status_code=204)
+async def recover_mining_enhancers(
+    session_id: UUID,
+    payload: RecoverMiningEnhancersRequest,
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> None:
+    """Restore an owned open session's missing draft from confirmed usage values."""
+    await get_session_mining_service(session).recover_enhancers(
+        session_id=session_id, user_id=current_user["id"], quantities=payload.quantities
+    )

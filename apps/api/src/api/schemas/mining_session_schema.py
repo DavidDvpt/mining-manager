@@ -1,6 +1,7 @@
 """Request and response schemas for mining session creation."""
 
 from decimal import Decimal
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -76,11 +77,10 @@ class CloseToolLineRequest(BaseModel):
     tt: Decimal | None = Field(default=None, ge=0)
 
 
-class CloseEnhancerLineRequest(BaseModel):
-    """Validate the confirmed quantity of one enhancer line."""
+class RecoverMiningEnhancersRequest(BaseModel):
+    """Accept explicitly confirmed usage, keyed by selected enhancer item IDs."""
 
-    line_id: UUID = Field(alias="lineId")
-    quantity: int = Field(ge=0)
+    quantities: dict[UUID, Annotated[int, Field(ge=0)]] = Field(max_length=20)
 
 
 class CloseProducedLineRequest(BaseModel):
@@ -91,12 +91,11 @@ class CloseProducedLineRequest(BaseModel):
 
 
 class CloseMiningSessionRequest(BaseModel):
-    """Validate every final value displayed by the session confirmation form."""
+    """Validate final excavator and produced values and any optional usage confirmations."""
 
     finders: list[CloseToolLineRequest] = Field(default_factory=list)
     excavators: list[CloseToolLineRequest] = Field(default_factory=list)
     amplifiers: list[CloseToolLineRequest] = Field(default_factory=list)
-    enhancers: list[CloseEnhancerLineRequest] = Field(default_factory=list)
     produced: list[CloseProducedLineRequest] = Field(default_factory=list)
 
 
@@ -123,6 +122,7 @@ class MiningEnhancerUsageResponse(ApiResponseModel):
     socket: int
     item: ItemSummaryResponse
     quantity: int
+    stock: int
 
 
 class CurrentMiningSessionResponse(SessionResponse):
@@ -132,7 +132,11 @@ class CurrentMiningSessionResponse(SessionResponse):
     finder: list[UnstackableLotResponse]
     finder_tier: int | None
     excavators: list[UnstackableLotResponse]
+    excavator_line_ids: dict[UUID, UUID] = Field(
+        default_factory=dict, description="Session line ID keyed by excavator lot ID."
+    )
     finder_amplifiers: list[UnstackableLotResponse]
     finder_enhancers: list[MiningEnhancerUsageResponse]
     excavator_enhancers: list[MiningEnhancerUsageResponse]
+    enhancer_recovery_required: bool
     cost: MiningSessionCostResponse

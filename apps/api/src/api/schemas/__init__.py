@@ -22,7 +22,6 @@ from .lot_schema import (
 from .material_schema import MaterialDetailsResponse, MaterialResponse
 from .material_type_schema import MaterialTypeResponse
 from .mining_session_schema import (
-    CloseEnhancerLineRequest,
     CloseMiningSessionRequest,
     CloseProducedLineRequest,
     CloseToolLineRequest,
@@ -32,6 +31,7 @@ from .mining_session_schema import (
     MiningEnhancerResponse,
     MiningEnhancerUsageResponse,
     MiningSessionCostResponse,
+    RecoverMiningEnhancersRequest,
 )
 from .planet_schema import CreateZoneRequest, PlanetResponse, ZoneResponse
 from .refinage_recipe_schema import RefinageRecipeResponse
@@ -67,7 +67,6 @@ __all__ = [
     "ClaimRequest",
     "ClaimResponse",
     "ClaimResultResponse",
-    "CloseEnhancerLineRequest",
     "CloseMiningSessionRequest",
     "CloseProducedLineRequest",
     "CloseToolLineRequest",
@@ -101,6 +100,7 @@ __all__ = [
     "MiningEnhancerResponse",
     "MiningEnhancerUsageResponse",
     "MiningSessionCostResponse",
+    "RecoverMiningEnhancersRequest",
     "PlanetResponse",
     "RefinageRecipeResponse",
     "RefinerResponse",

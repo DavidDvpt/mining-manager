@@ -75,12 +75,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     env_file:
       - .env
     environment:
       APP_ENV: development
       DEBUG: 'true'
       PORT: '8040'
+      REDIS_URL: redis://redis:6379/0
       DATABASE_URL: postgresql+asyncpg://mining_manager:mining_manager@postgres:5432/mining_manager
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       API_V1_PREFIX: ${API_V1_PREFIX:-/api/v1}

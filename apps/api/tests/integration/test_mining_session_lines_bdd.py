@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -15,6 +15,7 @@ from api.db.models import (
     EnhancerType,
     Excavator,
     Finder,
+    FinderAmplifier,
     Item,
     Lot,
     LotType,
@@ -22,6 +23,7 @@ from api.db.models import (
     MiningLootType,
     Session,
     SessionLine,
+    SessionLineDecay,
     SessionLineType,
     SessionMining,
     SessionMiningSearchType,
@@ -31,6 +33,7 @@ from api.db.models import (
 )
 from api.main import app
 from api.services.session_line_service import get_session_line_service
+from redis.asyncio import Redis
 from sqlalchemy import select
 
 
@@ -54,23 +57,29 @@ async def _mining_context(test_db_session):
     return user, item, mining_session
 
 
-async def test_bdd_current_session_returns_selected_enhancers_by_tool(
+async def test_bdd_mining_defers_inventory_changes_until_close(
     test_db_session,
     monkeypatch,
 ):
-    """Create one line per selected FIFO lot and reload the totals by socket and tool."""
+    """Plan tool lines and aggregate enhancer counters, then settle stock and FIFO lines."""
 
     user = User(pseudo=f"bdd-enhancers-{uuid4().hex[:10]}", password_hash="hash")
     stock_session = Session(user=user, ended_at=date.today())
     finder = Item(
-        name=f"Finder {uuid4()}",
+        name=f"Finder {uuid4()} (L)",
         finder=Finder(ammo_burn=10),
         economy=Economy(decay=Decimal("0.1")),
     )
-    excavator = Item(name=f"Excavator {uuid4()}", excavator=Excavator())
+    excavator = Item(name=f"Excavator {uuid4()} (L)", excavator=Excavator())
+    amplifier = Item(
+        name=f"Amplifier {uuid4()} (L)",
+        finder_amplifier=FinderAmplifier(),
+        economy=Economy(decay=Decimal(4)),
+    )
     finder_enhancer = Item(
         name=f"Finder enhancer {uuid4()}",
         img_id=42,
+        economy=Economy(tt=Decimal("0.5")),
         enhancer=Enhancer(
             tool=Tool.FINDER, type=EnhancerType.DEPTH, socket=1, bonus=Decimal(1)
         ),
@@ -78,17 +87,23 @@ async def test_bdd_current_session_returns_selected_enhancers_by_tool(
     excavator_enhancer = Item(
         name=f"Excavator enhancer {uuid4()}",
         img_id=43,
+        economy=Economy(tt=Decimal("0.5")),
         enhancer=Enhancer(
             tool=Tool.EXCAVATOR, type=EnhancerType.SPEED, socket=1, bonus=Decimal(1)
         ),
     )
+    tool_tts = [Decimal(10), Decimal("0.4"), Decimal(10), Decimal(63), Decimal(63), Decimal(63)]
     origins = [
         SessionLine(
             session=stock_session, item=item, type=SessionLineType.PRODUCED, quantity=1
         )
         for item in (
             finder,
+            finder,
             excavator,
+            amplifier,
+            amplifier,
+            amplifier,
             finder_enhancer,
             finder_enhancer,
             excavator_enhancer,
@@ -96,23 +111,27 @@ async def test_bdd_current_session_returns_selected_enhancers_by_tool(
     ]
     test_db_session.add_all(origins)
     await test_db_session.flush()
+    created_at = datetime.now(timezone.utc)
     lots = [
         Lot(
             user_id=user.id,
             type=LotType.TRANSACTION,
             origin_id=str(origin.id),
             qty=1,
-            tool_lot=ToolLot(tier=1, tt=Decimal(10)) if index < 2 else None,
-            enhancer_lot=EnhancerLot() if index >= 2 else None,
+            created_at=created_at + timedelta(seconds=index),
+            tool_lot=ToolLot(tier=1, tt=tool_tts[index]) if index < len(tool_tts) else None,
+            enhancer_lot=EnhancerLot() if index >= len(tool_tts) else None,
         )
         for index, origin in enumerate(origins)
     ]
     test_db_session.add_all(lots)
     await test_db_session.flush()
 
-    user_id = user.id
+    user_id, pseudo = user.id, user.pseudo
     finder_enhancer_id = finder_enhancer.id
-    enhancer_lot_ids = {lot.id for lot in lots[2:]}
+    excavator_enhancer_id = excavator_enhancer.id
+    tool_ids = [lot.id for lot in lots[:len(tool_tts)]]
+    enhancer_lot_ids = [lot.id for lot in lots[len(tool_tts):]]
 
     async def override_session():
         """Provide the integration transaction to each HTTP request."""
@@ -122,7 +141,7 @@ async def test_bdd_current_session_returns_selected_enhancers_by_tool(
     async def owner():
         """Authenticate the fixture's inventory owner."""
 
-        return {"id": user_id, "role": "USER", "pseudo": user.pseudo}
+        return {"id": user_id, "role": "USER", "pseudo": pseudo}
 
     monkeypatch.setitem(app.dependency_overrides, get_session, override_session)
     monkeypatch.setitem(app.dependency_overrides, get_current_user, owner)
@@ -132,12 +151,13 @@ async def test_bdd_current_session_returns_selected_enhancers_by_tool(
         created = await client.post(
             f"{prefix}/mining/create",
             json={
-                "clics": 10,
+                "clics": 16,
                 "searchType": "E",
-                "finder": [str(lots[0].id)],
-                "excavators": [str(lots[1].id)],
+                "finder": [str(lot_id) for lot_id in tool_ids[:2]],
+                "excavators": [str(tool_ids[2])],
+                "finderAmplifiers": [str(lot_id) for lot_id in tool_ids[3:]],
                 "finderEnhancers": {"s1": str(finder_enhancer_id)},
-                "excavatorEnhancers": {"s1": str(excavator_enhancer.id)},
+                "excavatorEnhancers": {"s1": str(excavator_enhancer_id)},
             },
         )
         assert created.status_code == 201, created.text
@@ -149,22 +169,113 @@ async def test_bdd_current_session_returns_selected_enhancers_by_tool(
                 SessionLine.lot_id.in_(enhancer_lot_ids),
             )
         )
-        assert sorted(persisted.all()) == [
-            (lot_id, 0) for lot_id in sorted(enhancer_lot_ids)
+        assert persisted.all() == []
+        assert [entry["id"] for entry in created.json()["finderAmplifiers"]] == [
+            str(lot_id) for lot_id in tool_ids[3:5]
         ]
 
-        service = get_session_line_service(test_db_session)
-        for _ in range(2):
-            await service.consume_enhancer(
-                session_id=session_id,
-                user_id=user_id,
-                item_id=finder_enhancer_id,
-                quantity=1,
-            )
-        test_db_session.expunge_all()
-        current = await client.get(f"{prefix}/mining/current")
+        tool_lines = (await test_db_session.execute(
+            select(SessionLine.lot_id, SessionLine.id, SessionLineDecay.decay_ttc)
+            .join(SessionLine.decay)
+            .where(SessionLine.session_id == session_id)
+        )).all()
+        assert {lot_id: decay for lot_id, _, decay in tool_lines} == dict(
+            zip(tool_ids, map(Decimal, ["1.2", "0.4", "0", "60", "4"]), strict=False)
+        )
 
-    assert current.status_code == 200, current.text
+        consume_url = f"{prefix}/mining/{session_id}/enhancers/{finder_enhancer_id}/consume"
+        for expected in (1, 2):
+            increment = await client.post(consume_url, json={"quantity": 1})
+            assert increment.status_code == 201, increment.text
+            assert increment.json()["quantity"] == expected
+            assert increment.json()["stock"] == 2
+        assert (await client.post(consume_url, json={"quantity": 1})).status_code == 409
+        assert [lot.tool_lot.tt for lot in lots[:len(tool_tts)]] == tool_tts
+        assert [lot.qty for lot in lots[len(tool_tts):]] == [1, 1, 1]
+
+        # New stock is visible even though usage only lives in Redis.
+        lots[len(tool_tts) + 1].qty = 2
+        await test_db_session.flush()
+        current_url = f"{prefix}/mining/current"
+        current = await client.get(current_url)
+        assert current.status_code == 200, current.text
+        assert not current.json()["enhancerRecoveryRequired"]
+        assert current.json()["finderEnhancers"][0]["stock"] == 3
+
+        # Removing the key simulates a Redis restart with in-memory drafts.
+        async with Redis.from_url(get_settings().redis_url) as redis:
+            key = f"mining:session:{session_id}:enhancers"
+            assert await redis.ttl(key) == -1
+            assert await redis.delete(key) == 1
+
+        lost = await client.get(current_url)
+        assert lost.json()["enhancerRecoveryRequired"]
+        assert lost.json()["finderEnhancers"] == []
+
+        # A pre-Redis open session can still offer its recorded quantities for confirmation.
+        test_db_session.add(
+            SessionLine(
+                session_id=session_id, type=SessionLineType.CONSUMED,
+                lot_id=enhancer_lot_ids[1], quantity=1,
+            )
+        )
+        await test_db_session.flush()
+        test_db_session.expunge_all()
+        legacy = await client.get(current_url)
+        assert legacy.json()["enhancerRecoveryRequired"]
+        assert legacy.json()["finderEnhancers"][0]["quantity"] == 1
+        close_url = f"{prefix}/mining/{session_id}/close"
+        assert (await client.patch(close_url, json={})).status_code == 409
+
+        recover_url = f"{prefix}/mining/{session_id}/enhancers/recover"
+        assert (await client.put(
+            recover_url, json={"quantities": {str(finder_enhancer_id): 4}}
+        )).status_code == 409
+        draft = {"quantities": {str(finder_enhancer_id): 2, str(excavator_enhancer_id): 0}}
+        restored = await client.put(recover_url, json=draft)
+        assert restored.status_code == 204, restored.text
+        assert (await client.put(recover_url, json=draft)).status_code == 409
+        current = await client.get(current_url)
+        assert current.status_code == 200, current.text
+        assert not current.json()["enhancerRecoveryRequired"]
+        excavator_line_id = current.json()["excavatorLineIds"][str(tool_ids[2])]
+        close_url = f"{prefix}/mining/{session_id}/close"
+        rejected = await client.patch(
+            close_url, json={"excavators": [{"lineId": excavator_line_id, "decay": "11"}]},
+        )
+        assert rejected.status_code == 409, rejected.text
+        enhancer_stock = await test_db_session.scalars(
+            select(Lot.qty).where(Lot.id.in_(enhancer_lot_ids))
+        )
+        assert sorted(enhancer_stock.all()) == [1, 1, 2]
+        await test_db_session.commit()
+        closed = await client.patch(
+            close_url, json={"excavators": [{"lineId": excavator_line_id, "decay": "2"}]},
+        )
+        assert closed.status_code == 200, closed.text
+
+        balances = await test_db_session.execute(
+            select(ToolLot.lot_id, ToolLot.tt).where(ToolLot.lot_id.in_(tool_ids))
+        )
+        assert dict(balances.all()) == dict(
+            zip(tool_ids, map(Decimal, ["8.8", "0", "8", "3", "59", "63"]), strict=True)
+        )
+        settled = await test_db_session.execute(
+            select(SessionLine.lot_id, SessionLine.id, SessionLine.quantity, Lot.qty)
+            .join(SessionLine.lot)
+            .where(
+                SessionLine.session_id == session_id,
+                SessionLine.lot_id.in_(enhancer_lot_ids),
+            )
+        )
+        by_lot = {lot_id: (quantity, stock) for lot_id, _, quantity, stock in settled}
+        assert by_lot == {
+            enhancer_lot_ids[0]: (1, 0),
+            enhancer_lot_ids[1]: (1, 1),
+        }
+        async with Redis.from_url(get_settings().redis_url) as redis:
+            assert await redis.get(key) is None
+
     data = current.json()
     assert [
         (entry["socket"], entry["item"]["imgId"], entry["quantity"])

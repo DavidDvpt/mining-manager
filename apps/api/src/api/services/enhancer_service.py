@@ -1,6 +1,7 @@
 """Business operations for enhancer catalogue data."""
 
 import logging
+from collections.abc import Collection
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -39,6 +40,10 @@ class EnhancerService:
         item = await self._repository.get_by_id(item_id)
         logger.debug("enhancer.get_by_id.%s item_id=%s", "success" if item else "not_found", item_id)
         return item
+
+    async def get_items(self, item_ids: Collection[UUID]) -> dict[UUID, Item]:
+        """Return catalogue enhancer items keyed by ID, including unpriced items."""
+        return await self._repository.get_items(item_ids)
 
     async def get_stock_by_type_socket(
         self, *, user_id: UUID, enhancer_type: str, socket: int

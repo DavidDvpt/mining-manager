@@ -1,5 +1,6 @@
 """Persistence queries for enhancer items."""
 
+from collections.abc import Collection
 from uuid import UUID
 
 from sqlalchemy import select
@@ -30,6 +31,17 @@ class EnhancerRepository:
         result = await self._session.scalars(self._query().where(Item.id == item_id))
         item = result.first()
         return build_item_entity(item, item.enhancer) if item is not None else None
+
+    async def get_items(self, item_ids: Collection[UUID]) -> dict[UUID, Item]:
+        """Load selected enhancer items with their roles and any available economy data."""
+        if not item_ids:
+            return {}
+        statement = (
+            select(Item)
+            .options(joinedload(Item.enhancer, innerjoin=True), joinedload(Item.economy))
+            .where(Item.id.in_(item_ids))
+        )
+        return {item.id: item for item in await self._session.scalars(statement)}
 
     async def get_item_ids_by_type_socket(
         self, *, enhancer_type: str, socket: int

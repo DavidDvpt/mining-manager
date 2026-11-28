@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query';
+
 import {
   useGetApiV1FindersLots,
   getGetApiV1FindersLotsQueryKey,
@@ -6,8 +6,6 @@ import {
   getGetApiV1ExcavatorsLotsQueryKey,
   useGetApiV1FinderAmplifiersLots,
   getGetApiV1FinderAmplifiersLotsQueryKey,
-  useGetApiV1Enhancers,
-  getGetApiV1LotsItemIdQueryOptions,
 } from '@/api/generated/miningManagerAPI';
 import type {
   FinderResponse,
@@ -16,6 +14,7 @@ import type {
   UnstackableLotResponse,
   EnhancerResponse,
 } from '@/api/generated/model';
+import { useMiningEnhancerInventory } from './useMiningEnhancerInventory';
 
 export type MiningEquipment = {
   finders: FinderResponse[];
@@ -35,23 +34,20 @@ export function useMiningEquipment() {
     query: { queryKey: getGetApiV1ExcavatorsLotsQueryKey(), staleTime: 0 },
   });
   const amplifierInventory = useGetApiV1FinderAmplifiersLots({
-    query: { queryKey: getGetApiV1FinderAmplifiersLotsQueryKey(), staleTime: 0 },
+    query: {
+      queryKey: getGetApiV1FinderAmplifiersLotsQueryKey(),
+      staleTime: 0,
+    },
   });
-  const enhancers = useGetApiV1Enhancers();
+  const enhancerInventory = useMiningEnhancerInventory();
   const finderGroups = Object.values(finderInventory.data ?? {});
   const excavatorGroups = Object.values(excavatorInventory.data ?? {});
   const amplifierGroups = Object.values(amplifierInventory.data ?? {});
-  const stock = useQueries({
-    queries: (enhancers.data ?? []).map((item) =>
-      getGetApiV1LotsItemIdQueryOptions(item.id),
-    ),
-  });
   const queries = [
     finderInventory,
     excavatorInventory,
     amplifierInventory,
-    enhancers,
-    ...stock,
+    enhancerInventory,
   ];
   const equipment: MiningEquipment = {
     finders: finderGroups.flatMap((group) => (group[0] ? [group[0].item] : [])),
@@ -61,18 +57,13 @@ export function useMiningEquipment() {
     amplifiers: amplifierGroups.flatMap((group) =>
       group[0] ? [group[0].item] : [],
     ),
-    enhancers: enhancers.data ?? [],
+    enhancers: enhancerInventory.enhancers,
     lots: [
       ...finderGroups.flat(),
       ...amplifierGroups.flat(),
       ...excavatorGroups.flat(),
     ].filter((lot) => lot.isActive && lot.qty > lot.reserved),
-    enhancerStock: Object.fromEntries(
-      (enhancers.data ?? []).map((item, index) => [
-        item.id,
-        stock[index]?.data?.totalQuantity ?? 0,
-      ]),
-    ),
+    enhancerStock: enhancerInventory.stock,
   };
   return {
     equipment,

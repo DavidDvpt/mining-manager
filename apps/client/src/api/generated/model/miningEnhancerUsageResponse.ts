@@ -11,4 +11,5 @@ export interface MiningEnhancerUsageResponse {
   socket: number;
   item: ItemSummaryResponse;
   quantity: number;
+  stock: number;
 }

@@ -15,7 +15,7 @@ import type { TransactionFormValues } from '@/shared/types/modal';
 import { TransactionModal } from '@/shared';
 import { getTransactionKind } from '@/shared/components/modal/transactionModal/transactionModal.utils';
 import { useNavigate } from 'react-router-dom';
-import { useTransactionItem } from './useTransactionItem';
+import { useTransactionItem } from '../../shared/hooks/useTransactionItem';
 import { TransactionRouteStatus } from './TransactionRouteStatus';
 
 /** Prepare the selected item and submit purchases through the shared modal. */

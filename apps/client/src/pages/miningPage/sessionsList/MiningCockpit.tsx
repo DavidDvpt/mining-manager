@@ -1,6 +1,11 @@
 import { useId, useState, type KeyboardEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
-import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
+import {
+  getGetApiV1MiningCurrentQueryKey,
+  useGetApiV1MiningCurrent,
+  usePostApiV1MiningSessionIdEnhancersItemIdConsume,
+} from '@/api/generated/miningManagerAPI';
 import type {
   CurrentMiningSessionResponse,
   ItemSummaryResponse,
@@ -10,6 +15,7 @@ import { getItemImageUrl } from '@/config/images';
 import { useTranslations } from '@/i18n/useTranslations';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 
+import { MiningEnhancerRecovery } from './MiningEnhancerRecovery';
 import styles from './mining-sessions-list.module.scss';
 
 const tabs = ['session', 'claims'] as const;
@@ -19,10 +25,18 @@ type SocketGroupProps = {
   label: string;
   tier: number;
   enhancers: MiningEnhancerUsageResponse[];
+  onConsume: (itemId: string) => void;
+  disabled: boolean;
 };
 
 /** Show unlocked sockets and any recorded enhancer usage for one tool role. */
-function SocketGroup({ label, tier, enhancers }: SocketGroupProps) {
+function SocketGroup({
+  label,
+  tier,
+  enhancers,
+  onConsume,
+  disabled,
+}: SocketGroupProps) {
   const { t } = useTranslations();
   const socketCount = Math.max(tier, ...enhancers.map(({ socket }) => socket));
   if (socketCount === 0) return null;
@@ -36,7 +50,7 @@ function SocketGroup({ label, tier, enhancers }: SocketGroupProps) {
         );
 
         return selected.length ? (
-          selected.map(({ item, quantity }) => (
+          selected.map(({ item, quantity, stock }) => (
             <li className={styles.socket} key={item.id}>
               <span>S{socket}</span>
               <EntropiaImage
@@ -44,7 +58,23 @@ function SocketGroup({ label, tier, enhancers }: SocketGroupProps) {
                 alt={item.name}
                 size="small"
               />
-              <strong>{quantity}</strong>
+              <span title={t('MINING.ENHANCER_USED')}>
+                <strong>{quantity}</strong>
+              </span>
+              <span>
+                {t('MINING.ENHANCER_STOCK').replace('{stock}', String(stock))}
+              </span>
+              <button
+                type="button"
+                onClick={() => onConsume(item.id)}
+                disabled={disabled || quantity >= stock}
+                aria-label={t('MINING.ENHANCER_INCREMENT').replace(
+                  '{item}',
+                  item.name,
+                )}
+              >
+                +1
+              </button>
             </li>
           ))
         ) : (
@@ -94,6 +124,19 @@ function SessionOverview({
   session: CurrentMiningSessionResponse;
 }) {
   const { t } = useTranslations();
+  const client = useQueryClient();
+  const increment = usePostApiV1MiningSessionIdEnhancersItemIdConsume({
+    mutation: {
+      onSettled: () =>
+        client.invalidateQueries({
+          queryKey: getGetApiV1MiningCurrentQueryKey(),
+        }),
+    },
+  });
+  /** Record a unit of usage for the selected enhancer on the active session. */
+  function consume(itemId: string) {
+    increment.mutate({ sessionId: session.id, itemId, data: { quantity: 1 } });
+  }
   const finder = session.finder[0];
   const amplifier = session.finderAmplifiers[0];
   const finderTier = session.finderTier ?? 0;
@@ -112,6 +155,8 @@ function SessionOverview({
         label={t('MINING.FINDER')}
         tier={finderTier}
         enhancers={session.finderEnhancers}
+        onConsume={consume}
+        disabled={increment.isPending || session.enhancerRecoveryRequired}
       />
       {amplifier && <EquipmentRow item={amplifier.item} />}
       {(session.excavators.length > 0 ||
@@ -124,8 +169,22 @@ function SessionOverview({
             label={t('MINING.SETUP.EXCAVATORS')}
             tier={excavatorTier}
             enhancers={session.excavatorEnhancers}
+            onConsume={consume}
+            disabled={increment.isPending || session.enhancerRecoveryRequired}
           />
         </div>
+      )}
+      {increment.isError && !session.enhancerRecoveryRequired && (
+        <p role="alert">{t('MINING.ENHANCER_SAVE_ERROR')}</p>
+      )}
+      {session.enhancerRecoveryRequired && (
+        <MiningEnhancerRecovery
+          sessionId={session.id}
+          finderTier={finderTier}
+          excavatorTier={excavatorTier}
+          finderEnhancers={session.finderEnhancers}
+          excavatorEnhancers={session.excavatorEnhancers}
+        />
       )}
     </div>
   );

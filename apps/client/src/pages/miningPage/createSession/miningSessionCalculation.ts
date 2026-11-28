@@ -184,14 +184,19 @@ export function calculateMiningSession(
     baseDepth === null ? null : baseDepth * (1 + depthBonusPercent / 100);
   let remainingDecay = finderDecay;
   const finderDecayByLot = Object.fromEntries(
-    finderLots.map((lot) => {
-      const decay = Math.min(
-        remainingDecay,
-        finder?.details.isLimited ? toPositiveNumber(lot.tt) : remainingDecay,
-      );
-      remainingDecay = Math.max(0, remainingDecay - decay);
-      return [lot.id, decay];
-    }),
+    [...finderLots]
+      .sort(
+        (first, second) =>
+          toPositiveNumber(first.tt) - toPositiveNumber(second.tt),
+      )
+      .map((lot) => {
+        const decay = Math.min(
+          remainingDecay,
+          finder?.details.isLimited ? toPositiveNumber(lot.tt) : remainingDecay,
+        );
+        remainingDecay = Math.max(0, remainingDecay - decay);
+        return [lot.id, decay];
+      }),
   );
   const finderAmmoByLot = Object.fromEntries(
     finderLots.map((lot) => [

@@ -17,6 +17,7 @@ dependencies = [
     "pydantic-settings>=2.16.1",
     "sqlalchemy[asyncio]>=2.1.5",
     "uvicorn[standard]>=0.54.0",
+    "redis>=5",
 ]
 
 [project.scripts]

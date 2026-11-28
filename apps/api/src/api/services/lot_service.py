@@ -211,22 +211,36 @@ class LotService:
             await self._repository.set_default_tool_lot(lot=lot)
             return lot
 
-    async def consume_tool_decay(self, *, user_id: UUID, lot_id: UUID, decay: Decimal) -> Lot:
-        """Return an owned tool after consuming its allocated L decay; leave UL TT unchanged."""
+    async def consume_tool_decay(
+        self, *, user_id: UUID, lot_id: UUID, decay: Decimal,
+        confirmed_tt: Decimal | None = None,
+    ) -> Lot:
+        """Debit an available L tool; accept optional confirmed TT for a repairable UL tool."""
 
-        if decay < 0:
-            raise UnprocessingError("Tool decay cannot be negative")
+        if decay < 0 or (confirmed_tt is not None and confirmed_tt < 0):
+            raise UnprocessingError("Tool decay and TT cannot be negative")
         lot = await self.get_unstackable_lot(user_id=user_id, lot_id=lot_id)
-        if not is_limited_item(lot.origin.item):
+        if decay == 0 and confirmed_tt is None:
             return lot
+        if not lot.is_active or lot.qty - lot.reserved < 1:
+            raise UnprocessingError("The selected tool is no longer available")
+
         tt = lot.tool_lot.tt
-        if tt is None or decay > tt:
-            raise UnprocessingError("Tool decay exceeds the available TT")
-        remaining = tt - decay
-        await self._repository.update_tool_lot(
-            lot=lot, tier=lot.tool_lot.tier, tt=remaining, is_active=remaining > 0,
+        if is_limited_item(lot.origin.item):
+            if tt is None or decay > tt:
+                raise UnprocessingError("Tool decay exceeds the available TT")
+            remaining = tt - decay
+            if confirmed_tt is not None and confirmed_tt != remaining:
+                raise UnprocessingError("Amplifier TT must match its remaining stock")
+            return await self._repository.update_tool_lot(
+                lot=lot, tier=lot.tool_lot.tier, tt=remaining, is_active=remaining > 0,
+            )
+
+        if confirmed_tt is None:
+            return lot
+        return await self._repository.update_tool_lot(
+            lot=lot, tier=lot.tool_lot.tier, tt=confirmed_tt, is_active=lot.is_active,
         )
-        return lot
 
     async def update_unstackable_lot(
         self,

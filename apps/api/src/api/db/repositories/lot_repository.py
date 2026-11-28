@@ -89,7 +89,7 @@ class LotRepository:
     async def get_unstackable_lot(
         self, *, user_id: UUID, lot_id: UUID
     ) -> Lot | None:
-        """Lock an owned tool lot with catalogue roles and economy ready for async consumers."""
+        """Lock and refresh an owned tool lot with its catalogue roles and economy."""
 
         statement = (
             select(Lot)
@@ -116,6 +116,7 @@ class LotRepository:
             )
             .where(Lot.id == lot_id, Lot.user_id == user_id)
             .with_for_update(of=Lot)
+            .execution_options(populate_existing=True)
         )
         return await self._session.scalar(statement)
 
@@ -222,7 +223,7 @@ class LotRepository:
     async def get_fifo_lots_for_item(
         self, *, user_id: UUID, item_id: UUID
     ) -> tuple[Item | None, list[Lot], int]:
-        """Lock FIFO stock and load its item with enhancer details/economy for async validation."""
+        """Lock and refresh FIFO stock and load its item with enhancer details and economy."""
 
         item = await self._session.scalar(
             select(Item)
@@ -232,14 +233,16 @@ class LotRepository:
         if item is None:
             return None, [], 0
 
+        origin_item = joinedload(Lot.origin).joinedload(SessionLine.item)
         statement = (
             self._available_lots_statement(user_id=user_id, item_id=item_id)
             .options(
                 joinedload(Lot.origin).joinedload(SessionLine.session),
-                joinedload(Lot.origin).joinedload(SessionLine.item),
+                origin_item.options(joinedload(Item.enhancer), joinedload(Item.economy)),
             )
             .order_by(Lot.created_at.asc(), Lot.id.asc())
             .with_for_update(of=Lot)
+            .execution_options(populate_existing=True)
         )
         result = await self._session.scalars(statement)
         lots = list(result.unique().all())

@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "production"] = "development"
     debug: bool
     database_url: str = ""
+    redis_url: str = "redis://127.0.0.1:6340/0"
     db_scheme: str = "postgresql+asyncpg"
     db_host: str = ""
     db_port: int = 5432
