@@ -45,6 +45,7 @@ class CreateStackableSellRequest(BaseModel):
     quantity: int = Field(ge=1)
     item_id: UUID
     tt: Decimal = Field(ge=0)
+    fee: Decimal | None = Field(default=None, ge=0)
     ttc: Decimal = Field(ge=0)
 
 
@@ -61,6 +62,7 @@ class CreateUnstackableSellRequest(BaseModel):
     quantity: Literal[1] = 1
     lot_id: UUID
     tt: Decimal = Field(ge=0)
+    fee: Decimal | None = Field(default=None, ge=0)
     ttc: Decimal = Field(ge=0)
 
 
@@ -89,6 +91,7 @@ class RunningTransactionResponse(ApiResponseModel):
     lots: list[RunningTransactionLotResponse]
     created_at: date
     tt: Decimal
+    fee: Decimal | None
     ttc: Decimal
 
 

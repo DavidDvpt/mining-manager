@@ -10,5 +10,6 @@ export interface CreateUnstackableSellRequest {
   quantity?: 1;
   lot_id: string;
   tt: number | string;
+  fee?: number | string | null;
   ttc: number | string;
 }

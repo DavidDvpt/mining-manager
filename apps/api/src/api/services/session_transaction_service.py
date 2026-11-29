@@ -146,6 +146,7 @@ class SessionTransactionService:
         quantity: int,
         tt: Decimal,
         ttc: Decimal,
+        fee: Decimal | None = None,
     ) -> Session:
         """Create a stackable SELL from active owned lots in FIFO order.
 
@@ -183,7 +184,7 @@ class SessionTransactionService:
                 )
             await self._lot_service.reserve_for_sale(lots=allocations)
             transaction_session, _lines = await self._repository.create_sell(
-                user_id=user_id, lines=lines, tt=tt, fee=None, ttc=ttc
+                user_id=user_id, lines=lines, tt=tt, fee=fee, ttc=ttc
             )
             return transaction_session
 
@@ -194,6 +195,7 @@ class SessionTransactionService:
         lot_id: UUID,
         tt: Decimal,
         ttc: Decimal,
+        fee: Decimal | None = None,
     ) -> Session:
         """Create a SELL for one owned active unstackable lot.
 
@@ -225,7 +227,7 @@ class SessionTransactionService:
                 user_id=user_id,
                 lines=[{"lot_id": lot_id, "quantity": 1}],
                 tt=tt,
-                fee=None,
+                fee=fee,
                 ttc=ttc,
             )
             return transaction_session
@@ -334,6 +336,7 @@ class SessionTransactionService:
                     ],
                     created_at=transaction.session.started_at,
                     tt=transaction.tt,
+                    fee=transaction.fee,
                     ttc=transaction.ttc,
                 )
             )

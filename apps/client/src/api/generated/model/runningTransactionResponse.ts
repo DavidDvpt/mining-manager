@@ -20,5 +20,6 @@ export interface RunningTransactionResponse {
   lots: RunningTransactionLotResponse[];
   createdAt: string;
   tt: string;
+  fee: string | null;
   ttc: string;
 }

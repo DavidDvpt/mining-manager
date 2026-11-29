@@ -67,6 +67,7 @@ export type ItemColumn<TRow extends object = ItemRow> = {
   render: (row: TRow) => ReactNode;
   selectOptions?: Array<{ label: string; value: string }>;
   selectValue?: (row: TRow) => string;
+  selectDisabled?: (row: TRow) => boolean;
   onSelectChange?: (row: TRow, value: string) => void;
   onClick?: (row: TRow) => void;
 };

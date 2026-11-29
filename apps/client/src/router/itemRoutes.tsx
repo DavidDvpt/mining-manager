@@ -1,5 +1,6 @@
 import ItemPageContent from '@/pages/itemPage/ItemPageContent';
 import ItemPageLayout from '@/pages/itemPage/ItemPageLayout';
+import RunningTransactionsPage from '@/pages/itemPage/RunningTransactionsPage';
 import { ITEM_ROUTES, ITEM_SUB_ROUTES } from '@/router/constants';
 import itemModalRoutes from '@/router/ItemModalRoutes';
 import { Navigate, Route } from 'react-router-dom';
@@ -32,7 +33,7 @@ function ItemRoutes(props: string[]): JSX.Element {
         </Route>
       ))}
 
-      {/* Transactions en cours */}
+      <Route path="running-transactions" element={<RunningTransactionsPage />} />
     </Route>
   );
 }

@@ -30,9 +30,9 @@ def equipment_lot(*, role="finder", limited=True, tt="183", decay="2", tier=0, i
     )
 
 
-@pytest.mark.parametrize("search_type,ammo", [(SessionMiningSearchType.E, "5"), (SessionMiningSearchType.O, "5"), (SessionMiningSearchType.T, "5"), (SessionMiningSearchType.EO, "10"), (SessionMiningSearchType.ET, "10"), (SessionMiningSearchType.OT, "10"), (SessionMiningSearchType.EOT, "15")])
+@pytest.mark.parametrize("search_type,ammo", [(SessionMiningSearchType.E, "5"), (SessionMiningSearchType.O, "10"), (SessionMiningSearchType.T, "5"), (SessionMiningSearchType.EO, "15"), (SessionMiningSearchType.ET, "10"), (SessionMiningSearchType.OT, "15"), (SessionMiningSearchType.EOT, "20")])
 def test_mining_ammo_and_finder_decay(search_type, ammo):
-    """Apply one probe burn per selected resource and include finder decay."""
+    """Charge twice the base probe burn for ore while retaining resource-based decay."""
 
     finder = equipment_lot(decay="0.1")
     count = Decimal(len(search_type.value))
@@ -43,6 +43,15 @@ def test_mining_ammo_and_finder_decay(search_type, ammo):
     )
     assert tt == Decimal(ammo) + count
     assert ttc == tt
+
+
+def test_ore_100_clicks_costs_100_ped_in_probes():
+    """Charge 100 PED for 100 ore clicks with a ten-probe finder."""
+
+    finder = equipment_lot()
+    assert SessionMiningService._session_probe_cost(
+        finder.origin.item, 100, SessionMiningSearchType.O
+    ) == Decimal("100")
 
 
 def test_finders_pool_tt_across_different_tiers():
@@ -85,7 +94,7 @@ def test_unlimited_tools_can_be_repaired():
         finder_lots=[finder], amplifier_lots=[amplifier],
         probe_tt=SessionMiningService._session_probe_cost(finder.origin.item, 100, SessionMiningSearchType.EO), tool_lines=planned,
     )
-    assert tt == Decimal("900")
+    assert tt == Decimal("950")
 
 
 def test_tool_lines_do_not_multiply_session_decay_by_number_of_tools():

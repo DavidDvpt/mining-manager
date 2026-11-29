@@ -214,6 +214,27 @@ class LotRepository:
         await self._session.flush()
         return lot
 
+    async def get_produced_valuations_by_session(
+        self, *, user_id: UUID, session_ids: Collection[UUID]
+    ) -> dict[UUID, Decimal]:
+        """Sum owned lots' final valuations by the session that produced them."""
+
+        if not session_ids:
+            return {}
+        statement = (
+            select(SessionLine.session_id, func.sum(Lot.final_valuation))
+            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(Session, Session.id == SessionLine.session_id)
+            .where(
+                Lot.user_id == user_id,
+                Session.user_id == user_id,
+                SessionLine.type == SessionLineType.PRODUCED,
+                SessionLine.session_id.in_(session_ids),
+            )
+            .group_by(SessionLine.session_id)
+        )
+        return dict((await self._session.execute(statement)).all())
+
     async def get_refinement_inputs(
         self, *, user_id: UUID, session_id: UUID
     ) -> list[tuple[Lot, int | None]]:

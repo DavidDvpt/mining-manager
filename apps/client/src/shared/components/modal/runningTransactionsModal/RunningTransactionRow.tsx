@@ -85,6 +85,13 @@ export function createRunningTransactionColumns(
       render: (row): string => formatDecimalValue(row.tt),
     },
     {
+      key: 'fee',
+      label: t('TRANSACTION_MODAL.FEE'),
+      flex: '0 1 6rem',
+      align: 'right',
+      render: (row): string => formatDecimalValue(row.fee),
+    },
+    {
       key: 'ttc',
       label: 'TTC',
       flex: '0 1 6rem',

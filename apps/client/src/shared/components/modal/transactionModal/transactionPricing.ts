@@ -37,6 +37,9 @@ export class TransactionPricing {
       fee: 0,
       ttc: Math.ceil(tt),
     };
+    if (action === 'sell') {
+      this.values.fee = this.feeFromMarkup(this.values.ttc - tt);
+    }
   }
 
   /** Summarize form prices, scaling identical purchases while preserving per-instance API amounts. */
@@ -138,7 +141,7 @@ export class TransactionPricing {
         : { ...this.values, [field]: value };
 
     return field === 'ttc'
-      ? nextValues
+      ? { ...nextValues, fee: autoCompute ? this.feeFromMarkup(nextValues.ttc - nextValues.tt) : nextValues.fee }
       : this.ensureTtcCoversAmount(nextValues, autoCompute);
   }
 
@@ -174,7 +177,7 @@ export class TransactionPricing {
     ttc: number,
     autoCompute: boolean,
   ): number {
-    if (this.action === 'buy' || !autoCompute || fee !== 0) return fee;
+    if (this.action === 'buy' || !autoCompute) return fee;
     return this.feeFromMarkup(ttc - tt);
   }
 

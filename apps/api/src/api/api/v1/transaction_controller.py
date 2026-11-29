@@ -127,6 +127,7 @@ async def create_sell_stackable(
         item_id=payload.item_id,
         quantity=payload.quantity,
         tt=payload.tt,
+        fee=payload.fee,
         ttc=payload.ttc,
     )
     transaction = transaction_session.transaction
@@ -151,6 +152,7 @@ async def create_sell_unstackable(
         user_id=current_user["id"],
         lot_id=payload.lot_id,
         tt=payload.tt,
+        fee=payload.fee,
         ttc=payload.ttc,
     )
     transaction = transaction_session.transaction

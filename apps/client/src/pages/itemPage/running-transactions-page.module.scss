@@ -1,0 +1,23 @@
+@use '../../styles/mixin';
+
+.page {
+  min-height: 100%;
+}
+
+.content {
+  margin: 0;
+}
+
+.list {
+  overflow-x: auto;
+
+  > div {
+    min-width: 850px;
+  }
+}
+
+.row {
+  @include mixin.item-card;
+  padding: 0;
+  margin: 0.375rem;
+}

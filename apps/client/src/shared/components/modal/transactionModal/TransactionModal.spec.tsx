@@ -194,6 +194,16 @@ describe('TransactionModal', () => {
     update.mockRestore();
   });
 
+  it('updates the automatic sale fee when TTC changes', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<TransactionModal item={item} action="sell" onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect((screen.getByLabelText('Fee') as HTMLInputElement).value).toBe('0.5');
+    fireEvent.change(screen.getByLabelText('TTC'), { target: { value: '110' } });
+    await waitFor(() => expect((screen.getByLabelText('Fee') as HTMLInputElement).value).toBe('5.23'));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ fee: 5.23, ttc: 110 })));
+  });
+
   it('prevents duplicate submission while pending and displays a failure for retry', async () => {
     let rejectSubmission: (error: Error) => void = (): void => undefined;
     const onSubmit = vi.fn(

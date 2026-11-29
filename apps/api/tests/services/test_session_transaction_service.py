@@ -227,7 +227,7 @@ async def test_create_sell_stackable_allocates_fifo_lots(service):
 
     result = await service.create_sell_stackable(
         user_id=user_id, item_id=item_id, quantity=6,
-        tt=Decimal("12"), ttc=Decimal("13"),
+        tt=Decimal("12"), fee=Decimal("0.54"), ttc=Decimal("13"),
     )
 
     assert result is expected
@@ -240,7 +240,7 @@ async def test_create_sell_stackable_allocates_fifo_lots(service):
                 {"lot_id": first.id, "quantity": 3},
                 {"lot_id": second.id, "quantity": 3},
         ],
-            tt=Decimal("12"), fee=None, ttc=Decimal("13"),
+            tt=Decimal("12"), fee=Decimal("0.54"), ttc=Decimal("13"),
     )
 
 
@@ -301,7 +301,7 @@ async def test_create_sell_unstackable_reserves_lot(service):
     service._repository.create_sell.return_value = (expected, [])
 
     result = await service.create_sell_unstackable(
-        user_id=user_id, lot_id=lot_id, tt=Decimal("2"), ttc=Decimal("3")
+        user_id=user_id, lot_id=lot_id, tt=Decimal("2"), fee=Decimal("0.54"), ttc=Decimal("3")
     )
 
     assert result is expected
@@ -309,7 +309,7 @@ async def test_create_sell_unstackable_reserves_lot(service):
     service._repository.create_sell.assert_awaited_once_with(
         user_id=user_id,
         lines=[{"lot_id": lot_id, "quantity": 1}],
-        tt=Decimal("2"), fee=None, ttc=Decimal("3"),
+        tt=Decimal("2"), fee=Decimal("0.54"), ttc=Decimal("3"),
     )
 
 
@@ -549,6 +549,7 @@ async def test_get_running_transactions_exposes_reserved_lots(service):
         type=SessionTransactionType.SELL,
         status=SessionTransactionStatus.RUNNING,
         tt=Decimal("10"),
+        fee=Decimal("0.1"),
         ttc=Decimal("12"),
         session=SimpleNamespace(started_at=date(2026, 1, 2), lines=[line]),
     )
@@ -559,5 +560,6 @@ async def test_get_running_transactions_exposes_reserved_lots(service):
     assert result[0].session_id == session_id
     assert result[0].kind == "tool"
     assert result[0].quantity == 2
+    assert result[0].fee == Decimal("0.1")
     assert result[0].lots[0].lot_id == lot_id
     assert result[0].lots[0].quantity == 2

@@ -39,6 +39,15 @@ class LotService:
         self._item_service = item_service
         self._session_line_service = session_line_service
 
+    async def get_produced_valuations_by_session(
+        self, *, user_id: UUID, session_ids: Collection[UUID]
+    ) -> dict[UUID, Decimal]:
+        """Return final valuations of owned produced lots grouped by session."""
+
+        return await self._repository.get_produced_valuations_by_session(
+            user_id=user_id, session_ids=session_ids
+        )
+
     async def create_lot(
         self,
         *,

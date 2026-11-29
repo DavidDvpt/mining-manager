@@ -11,5 +11,6 @@ export interface CreateStackableSellRequest {
   quantity: number;
   item_id: string;
   tt: number | string;
+  fee?: number | string | null;
   ttc: number | string;
 }

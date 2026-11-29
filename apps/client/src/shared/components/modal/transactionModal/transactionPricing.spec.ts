@@ -31,8 +31,8 @@ describe('TransactionPricing', () => {
   it('keeps a temporarily low TTC while editing a sale', async () => {
     const pricing = new TransactionPricing('sell', item);
 
-    const afterFee = await pricing.update('fee', 3);
-    const values = await pricing.update('ttc', 11);
+    const afterFee = await pricing.update('fee', 3, false);
+    const values = await pricing.update('ttc', 11, false);
 
     expect(values).toMatchObject({ tt: 10, fee: afterFee.fee, ttc: 11 });
   });
@@ -59,7 +59,7 @@ describe('transaction pricing invariants', () => {
     expect(pricing.getValues()).toEqual({
       quantity: 1,
       tt: 6.25,
-      fee: 0,
+      fee: 0.53,
       ttc: 7,
     });
     expect(await pricing.update('quantity', 5)).toEqual(pricing.getValues());
@@ -68,6 +68,7 @@ describe('transaction pricing invariants', () => {
   it('uses automatic auction fees while preserving manually entered fees', async () => {
     const automatic = new TransactionPricing('sell', item);
     const manual = new TransactionPricing('sell', item);
+    await manual.update('fee', 0, false);
     const autoValues = await automatic.update('quantity', 2, true);
     const manualValues = await manual.update('quantity', 2, false);
     expect(autoValues).toEqual({ quantity: 2, tt: 20, fee: 0.54, ttc: 21 });
@@ -78,6 +79,15 @@ describe('transaction pricing invariants', () => {
       fee: 3,
       ttc: 23,
     });
+  });
+
+  it('recalculates fees when TTC changes and automatic pricing is re-enabled', async () => {
+    const pricing = new TransactionPricing('sell', item);
+    expect(pricing.getValues().fee).toBe(0.5);
+    expect((await pricing.update('ttc', 110, true)).fee).toBe(5.23);
+    expect((await pricing.update('fee', 3, false)).fee).toBe(3);
+    expect((await pricing.update('ttc', 210, false)).fee).toBe(3);
+    expect((await pricing.update('fee', 3, true)).fee).toBe(9.54);
   });
 
   it('scales equipment purchase summaries without altering per-instance payload prices', () => {

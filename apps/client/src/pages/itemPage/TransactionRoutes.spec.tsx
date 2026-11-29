@@ -288,7 +288,7 @@ describe('transaction routes', () => {
       expect(request).toHaveBeenCalledWith(
         expect.objectContaining({
           url: '/api/v1/transaction/sell/stackable',
-          data: { item_id: 'item-1', quantity: 1, tt: 10, ttc: 10 },
+          data: { item_id: 'item-1', quantity: 1, tt: 10, fee: 0.5, ttc: 10 },
         }),
         undefined,
       ),
@@ -361,7 +361,7 @@ describe('transaction routes', () => {
       expect(request).toHaveBeenCalledWith(
         expect.objectContaining({
           url: '/api/v1/transaction/sell/unstackable',
-          data: { quantity: 1, lot_id: 'lot-2', tt: 8.5, ttc: 9 },
+          data: { quantity: 1, lot_id: 'lot-2', tt: 8.5, fee: 0.52, ttc: 9 },
         }),
         undefined,
       ),

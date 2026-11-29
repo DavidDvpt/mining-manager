@@ -74,6 +74,7 @@ function SellTransactionRoute({
           quantity: values.quantity,
           item_id: item.id,
           tt: values.tt,
+          fee: values.fee,
           ttc: values.ttc,
         },
       });
@@ -97,6 +98,7 @@ function SellTransactionRoute({
           quantity: 1,
           lot_id: selectedLot.id,
           tt: values.tt,
+          fee: values.fee,
           ttc: values.ttc,
         },
       });
@@ -112,7 +114,9 @@ function SellTransactionRoute({
         getGetApiV1RefinersStockQueryKey(),
         getGetApiV1FinderAmplifiersStockQueryKey(),
         getGetApiV1TransactionRunningQueryKey(),
-        ...(item.kind.includes('enhancer') ? [getGetApiV1EnhancersStockQueryKey()] : []),
+        ...(item.kind.includes('enhancer')
+          ? [getGetApiV1EnhancersStockQueryKey()]
+          : []),
       ].map((queryKey): Promise<void> =>
         queryClient.invalidateQueries({ queryKey }),
       ),

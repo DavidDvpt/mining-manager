@@ -187,13 +187,14 @@ class SessionMiningService:
         )
 
     async def list_sessions(self, *, user_id: UUID) -> list[dict]:
-        """Summarize owned sessions using current equipment costs and realized lot profit."""
-        from .valuation_service import get_valuation_service
-        from api.schemas.valuation_schema import ValuationSessionType
+        """Summarize costs and produced lot valuations for owned mining sessions."""
 
         sessions = await self._repository.list_for_user(user_id=user_id)
         current = await self.get_open_session(user_id=user_id)
-        valuation = get_valuation_service(self._session)
+        valuations = await self._lot_service.get_produced_valuations_by_session(
+            user_id=user_id,
+            session_ids=[session.id for session in sessions if session.ended_at is not None],
+        )
         summaries = []
         for session in sessions:
             cost_tt = cost_ttc = session.mining.probe_cost_tt
@@ -227,12 +228,10 @@ class SessionMiningService:
                 finder_name = current.finders[0].origin.item.name if current.finders else None
                 amplifier = bool(current.finder_amplifiers)
                 finder_enhancer = bool(current.finder_enhancers)
-            result = await valuation.get_item_lot_valuation(user_id=user_id, item_id=None,
-                session_type=ValuationSessionType.MINING, origin_session_id=session.id)
-            profit = sum((lot["generated_sell_profit"] for lot in result["lots"]), Decimal(0)) if result else Decimal(0)
+            gain_ttc = gain_tt if session.ended_at is None else valuations.get(session.id, Decimal(0))
             summaries.append(dict(session=session, finder_name=finder_name, amplifier=amplifier,
                 finder_enhancer=finder_enhancer, clics=session.mining.clic, cost_tt=cost_tt,
-                cost_ttc=cost_ttc, gain_tt=gain_tt, gain_ttc=gain_tt + profit))
+                cost_ttc=cost_ttc, gain_tt=gain_tt, gain_ttc=gain_ttc))
         return summaries
 
     async def create(
@@ -628,9 +627,9 @@ class SessionMiningService:
     def _session_probe_cost(
         cls, item: Item, clic: int, search_type: SessionMiningSearchType
     ) -> Decimal:
-        """Price the session's probe burn using clicks and the selected search resources."""
+        """Price probe burn by clicks, charging ore twice the enmatter or treasure cost."""
 
-        ammo_multiplier = len(search_type.value)
+        ammo_multiplier = len(search_type.value) + int("O" in search_type.value)
         return Decimal(clic) * cls._finder_probe_cost(item) * ammo_multiplier
 
     @classmethod

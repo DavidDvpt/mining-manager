@@ -73,6 +73,8 @@ export function AppList<TRow extends { id: string }>({
                     <select
                       className={styles.select}
                       value={column.selectValue?.(row) ?? ''}
+                      disabled={column.selectDisabled?.(row)}
+                      aria-label={column.label}
                       onChange={(event): void | undefined =>
                         handleSelectChange(column, row, event)
                       }
