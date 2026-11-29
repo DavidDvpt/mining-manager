@@ -26,6 +26,7 @@ export function ItemList({
   onBuy,
   onSell,
   onEdit,
+  onRefine,
 }: ItemListProps): JSX.Element {
   const { t } = useTranslations();
   const columns = useMemo<ItemColumn[]>((): ItemColumn[] => {
@@ -74,9 +75,9 @@ export function ItemList({
       createSellColumn(t, onSell),
       createSummaryColumn(t),
       createBuyColumn(t, onBuy),
-      ...(kind === 'material' ? [createRefineColumn(t)] : []),
+      ...(kind === 'material' ? [createRefineColumn(t, onRefine)] : []),
     ];
-  }, [kind, onBuy, onEdit, onSell, showMaterialType, t]);
+  }, [kind, onBuy, onEdit, onRefine, onSell, showMaterialType, t]);
 
   return (
     <AppList

@@ -137,7 +137,10 @@ export const createSummaryColumn = (t: Translate): ItemColumn =>
   });
 
 /** Create the refining action for material rows with a known recipe. */
-export const createRefineColumn = (t: Translate): ItemColumn =>
+export const createRefineColumn = (
+  t: Translate,
+  onRefine?: (row: ItemRow) => void,
+): ItemColumn =>
   createIconColumn({
     key: 'refine',
     icon: AppIconName.FlaskConical,
@@ -145,7 +148,9 @@ export const createRefineColumn = (t: Translate): ItemColumn =>
     ariaLabel: t('MINING.LOOT_REFINE'),
     title: t('MINING.LOOT_REFINE'),
     className: styles.refineButton,
-    isDisabled: (row): boolean => row.kind !== 'material' || !row.refinable,
+    isDisabled: (row): boolean =>
+      row.kind !== 'material' || !row.refinable || (row.stock ?? 0) <= 0,
+    onClick: onRefine,
   });
 
 /** Return columns specific to finder catalogue rows. */

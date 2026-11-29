@@ -74,7 +74,7 @@ function LootCard({ line, sessionId, onEdit, onError }: LootCardProps) {
             size="small"
             icon={AppIconName.FlaskConical}
             aria-label={`${t('MINING.LOOT_REFINE')} ${line.item?.name}`}
-            disabled
+            disabled={(line.qty ?? 0) <= 0}
           />
           <IconButton
             tooltip={t('MINING.LOOT_DELETE')}

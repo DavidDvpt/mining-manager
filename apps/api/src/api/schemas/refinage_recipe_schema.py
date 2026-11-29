@@ -4,6 +4,14 @@ from uuid import UUID
 
 from .base import ApiResponseModel
 from .item_schema import ItemSummaryResponse
+from pydantic import Field
+
+
+class RefinageRecipeRequirementResponse(ApiResponseModel):
+    """Serialize one input row for the produced material."""
+
+    item_id: UUID = Field(validation_alias="origin")
+    quantity: int
 
 
 class RefinageRecipeResponse(ApiResponseModel):
@@ -14,3 +22,4 @@ class RefinageRecipeResponse(ApiResponseModel):
     origin: UUID
     quantity: int
     result_item: ItemSummaryResponse
+    requirements: list[RefinageRecipeRequirementResponse] = Field(default_factory=list, validation_alias="result_requirements")

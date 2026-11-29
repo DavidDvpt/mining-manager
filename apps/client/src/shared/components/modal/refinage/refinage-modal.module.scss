@@ -1,0 +1,28 @@
+.list {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+.card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+}
+.refinerOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 1rem;
+}
+.refinerCost {
+  color: var(--text-muted);
+}
+.recipe:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.actions {
+  margin-top: 1rem;
+}

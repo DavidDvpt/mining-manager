@@ -62,6 +62,10 @@
 .item[data-highlighted] {
   background: var(--surface-hover);
 }
+.richItemContent {
+  flex: 1;
+  min-width: 0;
+}
 .item[data-disabled] {
   pointer-events: none;
   opacity: 0.5;

@@ -15,6 +15,7 @@ type RadioRHFItemProps = {
   children: ReactNode;
   className?: string;
   card?: boolean;
+  disabled?: boolean;
 };
 
 /** Bind a Radix radio group to one field in the shared form context. */
@@ -46,13 +47,14 @@ export function RadioRHFItem({
   children,
   className,
   card = false,
+  disabled = false,
 }: RadioRHFItemProps): import('react').JSX.Element {
   if (card) {
-    return <RadioGroupItem value={value} card className={className}>{children}</RadioGroupItem>;
+    return <RadioGroupItem value={value} card className={className} disabled={disabled}>{children}</RadioGroupItem>;
   }
   return (
     <label className={className}>
-      <RadioGroupItem value={value} />
+      <RadioGroupItem value={value} disabled={disabled} />
       {children}
     </label>
   );

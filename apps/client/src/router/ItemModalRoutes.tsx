@@ -1,6 +1,7 @@
 import BuyTransactionRoute from '@/pages/itemPage/BuyTransactionRoute';
 import SellTransactionRoute from '@/pages/itemPage/SellTransactionRoute';
 import ToolEditRoute from '@/pages/itemPage/ToolEditRoute';
+import RefinageRoute from '@/pages/itemPage/RefinageRoute';
 import { Route } from 'react-router-dom';
 import { JSX } from 'react/jsx-runtime';
 
@@ -23,6 +24,7 @@ function itemModalRoutes(): JSX.Element {
           <Route index element={<ToolEditRoute />} />
           <Route path="item-choice" element={<ToolEditRoute isChoosing />} />
         </Route>
+        <Route path="refinage" element={<RefinageRoute />} />
       </Route>
     </>
   );

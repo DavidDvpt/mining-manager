@@ -60,6 +60,7 @@ def test_get_recipes_by_origin_returns_recipe_collection(monkeypatch):
                 "isRare": None, "isActive": True, "nexusUrl": None,
                 "description": None, "createdAt": None, "updatedAt": None,
             },
+                "requirements": [],
         }
     ]
     assert calls == {"origin_id": origin_id}

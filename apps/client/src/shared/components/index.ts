@@ -6,6 +6,7 @@ export * from './form/InputRHF';
 export * from './form/CheckboxRHF';
 export * from './form/ComboboxRHF';
 export * from './form/SelectRHF';
+export * from './form/RadioRHF';
 export * from './icon';
 export * from './modal';
 export * from './tooltip';

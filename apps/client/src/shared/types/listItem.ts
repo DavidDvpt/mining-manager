@@ -81,6 +81,7 @@ export type ItemListProps = {
   onBuy?: (row: ItemRow) => void;
   onSell?: (row: ItemRow) => void;
   onEdit?: (row: ItemRow) => void;
+  onRefine?: (row: ItemRow) => void;
 };
 
 /** Common shape required from each generated catalogue response. */
@@ -93,5 +94,6 @@ export type ItemCatalogueItem<
   isRare: boolean | null;
   isUntradeable: boolean | null;
   economy: { tt: string | null; decay: string | null };
+  refinable?: boolean;
   details: TDetails;
 };

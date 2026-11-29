@@ -22,11 +22,20 @@ class RefinageRecipeRepository:
 
         result = await self._session.scalars(
             select(RefinageRecipe)
-            .options(joinedload(RefinageRecipe.result_material).joinedload(Material.item))
+            .options(
+                joinedload(RefinageRecipe.result_material).joinedload(Material.item),
+            )
             .where(RefinageRecipe.origin == origin_id)
             .order_by(RefinageRecipe.result)
         )
-        return list(result.all())
+        recipes = list(result.all())
+        if recipes:
+            requirements = list((await self._session.scalars(
+                select(RefinageRecipe).where(RefinageRecipe.result.in_([recipe.result for recipe in recipes]))
+            )).all())
+            for recipe in recipes:
+                recipe.result_requirements = [row for row in requirements if row.result == recipe.result]
+        return recipes
 
     async def exists_by_origin(self, origin_id: UUID) -> bool:
         """Return whether at least one recipe consumes the given material."""

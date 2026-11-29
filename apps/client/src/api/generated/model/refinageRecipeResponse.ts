@@ -3,6 +3,7 @@
  * Do not edit manually.
  */
 import type { ItemSummaryResponse } from './itemSummaryResponse.js';
+import type { RefinageRecipeRequirementResponse } from './refinageRecipeRequirementResponse.js';
 
 /**
  * Serialize one material transformation recipe.
@@ -13,4 +14,5 @@ export interface RefinageRecipeResponse {
   origin: string;
   quantity: number;
   resultItem: ItemSummaryResponse;
+  requirements?: RefinageRecipeRequirementResponse[];
 }

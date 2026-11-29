@@ -27,6 +27,8 @@ import type {
   CreateMiningSessionRequest,
   CreateMiningSessionResponse,
   CreateProducedSessionLineRequest,
+  CreateRefinageRequest,
+  CreateRefinageResponse,
   CreateStackableBuyRequest,
   CreateStackableSellRequest,
   CreateUnstackableBuyRequest,
@@ -3873,6 +3875,75 @@ export function useGetApiV1RefinageRecipeOriginId<TData = Awaited<ReturnType<typ
 
 
 
+
+/**
+ * Create one stock refinement for the authenticated user.
+ * @summary Create Refinement
+ */
+export const postApiV1RefinageRefine = (
+    createRefinageRequest: BodyType<CreateRefinageRequest>,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CreateRefinageResponse>(
+      {url: `/api/v1/refinage/refine`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createRefinageRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPostApiV1RefinageRefineMutationKey = () => ['postApiV1RefinageRefine'] as const;
+
+export const getPostApiV1RefinageRefineMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1RefinageRefine>>, TError,PostApiV1RefinageRefineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiV1RefinageRefine>>, TError,PostApiV1RefinageRefineMutationVariables, TContext> => {
+
+const mutationKey = getPostApiV1RefinageRefineMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1RefinageRefine>>, PostApiV1RefinageRefineMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiV1RefinageRefine(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiV1RefinageRefineMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1RefinageRefine>>>
+    export type PostApiV1RefinageRefineMutationBody = BodyType<CreateRefinageRequest>
+    export type PostApiV1RefinageRefineMutationError = ErrorType<HTTPValidationError>
+    export type PostApiV1RefinageRefineMutationVariables = {data: BodyType<CreateRefinageRequest>}
+
+    /**
+ * @summary Create Refinement
+ */
+export const usePostApiV1RefinageRefine = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1RefinageRefine>>, TError,PostApiV1RefinageRefineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof postApiV1RefinageRefine>>,
+        TError,
+        PostApiV1RefinageRefineMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostApiV1RefinageRefineMutationOptions(options));
+    }
 
 /**
  * Return all running transaction rows owned by the authenticated user.

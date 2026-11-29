@@ -77,7 +77,7 @@ export const SelectItem = forwardRef<
       {...props}
     >
       <SelectPrimitive.ItemText asChild={rich}>
-        {rich ? <div>{children}</div> : children}
+        {rich ? <div className={styles.richItemContent}>{children}</div> : children}
       </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );

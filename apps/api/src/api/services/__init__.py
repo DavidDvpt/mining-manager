@@ -16,6 +16,7 @@ from .material_type_service import MaterialTypeService
 from .session_loot_service import SessionLootService, get_session_loot_service
 from .planet_service import PlanetService, get_planet_service
 from .refinage_recipe_service import RefinageRecipeService
+from .refinage_service import RefinageService, get_refinage_service
 from .refiner_service import RefinerService, get_refiner_service
 from .session_line_service import SessionLineService, get_session_line_service
 from .session_mining_service import (
@@ -46,6 +47,8 @@ __all__ = [
     "PlanetService",
     "MiningSessionCreation",
     "RefinageRecipeService",
+    "RefinageService",
+    "get_refinage_service",
     "RefinerService",
     "SessionLineService",
     "SessionMiningService",

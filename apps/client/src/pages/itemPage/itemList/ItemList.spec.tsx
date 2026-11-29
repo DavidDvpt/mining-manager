@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ItemList } from './ItemList';
-import type { ItemRowFor } from '@/shared/types/listItem';
+import type { ItemRow, ItemRowFor } from '@/shared/types/listItem';
 
 /** Build a material row for action-column tests. */
 const createRow = (stock: number): ItemRowFor<'material'> => ({
@@ -41,12 +41,17 @@ describe('ItemList', () => {
 
   it('enables refining only for materials with recipes', () => {
     render(<ItemList kind="material" rows={[
-      { ...createRow(0), id: 'refinable', refinable: true },
-      { ...createRow(1), id: 'not-refinable', refinable: false },
+      ({ ...createRow(1), id: 'refinable', refinable: true } as unknown as ItemRow),
+      ({ ...createRow(1), id: 'not-refinable', refinable: false } as unknown as ItemRow),
     ]} />);
 
     const buttons = screen.getAllByRole('button', { name: 'Refine' });
     expect((buttons[0] as HTMLButtonElement).disabled).toBe(false);
     expect((buttons[1] as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('disables refining when the material stock is empty', () => {
+    render(<ItemList kind="material" rows={[{ ...createRow(0), refinable: true } as unknown as ItemRow]} />);
+    expect((screen.getByRole('button', { name: 'Refine' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
