@@ -15,7 +15,7 @@ export function GainSection({
 }) {
   const { control } = useFormContext<CloseSessionValues>();
   const quantities = useWatch({ control, name: 'produced' });
-  console.log(lines);
+
   return (
     <Section className={styles.section} aria-labelledby="close-gain-title">
       <h2 id="close-gain-title">Gains</h2>

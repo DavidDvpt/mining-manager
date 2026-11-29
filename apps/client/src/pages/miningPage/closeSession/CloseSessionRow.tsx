@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { InputRHF } from '@/shared/components/form/InputRHF';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import styles from './close-session.module.scss';
-import { formatRoundedDecimalValue } from '@/shared';
 
 type CloseSessionRowProps = {
   name: string;

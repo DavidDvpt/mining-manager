@@ -24,6 +24,7 @@ from api.schemas import (
     SessionResponse,
     UnstackableLotResponse,
 )
+from api.schemas.mining_session_schema import MiningSessionListResponse
 from api.services import MiningSessionCreation, get_session_mining_service
 from api.services.mining_enhancer_draft_service import MiningEnhancerUsage
 
@@ -71,6 +72,16 @@ def _serialize_enhancer_usage(entry: MiningEnhancerUsage) -> MiningEnhancerUsage
         quantity=entry.used,
         stock=entry.stock,
     )
+
+
+@router.get("/sessions", response_model=list[MiningSessionListResponse])
+async def list_mining_sessions(
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> list[MiningSessionListResponse]:
+    """Return the authenticated user's mining sessions and their financial summaries."""
+    summaries = await get_session_mining_service(session).list_sessions(user_id=current_user["id"])
+    return [MiningSessionListResponse(**SessionResponse.model_validate(entry.pop("session")).model_dump(), **entry) for entry in summaries]
 
 
 @router.get("/current", response_model=CurrentMiningSessionResponse | None)

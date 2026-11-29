@@ -28,3 +28,29 @@
   flex: 1 1 0;
   min-width: 0;
 }
+
+.tableWrapper {
+  overflow-x: auto;
+}
+.sessionsList {
+  min-width: 90rem;
+}
+.positive,
+.positive:hover {
+  background: var(--success);
+  cursor: pointer;
+}
+.negative,
+.negative:hover {
+  background: var(--danger);
+  cursor: pointer;
+}
+.total {
+  font-weight: bold;
+}
+.totalPositive {
+  color: var(--success);
+}
+.totalNegative {
+  color: var(--danger);
+}

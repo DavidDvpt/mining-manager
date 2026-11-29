@@ -78,6 +78,20 @@ class SessionMiningRepository:
         )
         return result.unique().scalars().first()
 
+    async def list_for_user(self, *, user_id: UUID) -> list[Session]:
+        """Load owned mining sessions with equipment and produced lines, newest first."""
+        lines = selectinload(Session.lines)
+        items = lines.selectinload(SessionLine.lot).selectinload(Lot.origin).selectinload(SessionLine.item)
+        statement = (
+            select(Session).join(SessionMining).where(Session.user_id == user_id)
+            .options(selectinload(Session.mining), lines.selectinload(SessionLine.decay),
+                     lines.selectinload(SessionLine.item).selectinload(Item.economy),
+                     items.selectinload(Item.economy), items.selectinload(Item.finder),
+                     items.selectinload(Item.finder_amplifier), items.selectinload(Item.enhancer))
+            .order_by(Session.ended_at.desc().nulls_first(), Session.started_at.desc(), Session.id)
+        )
+        return list((await self._session.scalars(statement)).all())
+
     async def get_session_for_close(
         self, *, session_id: UUID, user_id: UUID
     ) -> Session | None:

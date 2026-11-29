@@ -186,6 +186,55 @@ class SessionMiningService:
             finder_tier=finder_tier,
         )
 
+    async def list_sessions(self, *, user_id: UUID) -> list[dict]:
+        """Summarize owned sessions using current equipment costs and realized lot profit."""
+        from .valuation_service import get_valuation_service
+        from api.schemas.valuation_schema import ValuationSessionType
+
+        sessions = await self._repository.list_for_user(user_id=user_id)
+        current = await self.get_open_session(user_id=user_id)
+        valuation = get_valuation_service(self._session)
+        summaries = []
+        for session in sessions:
+            cost_tt = cost_ttc = session.mining.probe_cost_tt
+            finder_name = None
+            amplifier = finder_enhancer = False
+            gain_tt = Decimal(0)
+            for line in session.lines:
+                if line.type is SessionLineType.PRODUCED:
+                    if line.item and line.item.economy and line.item.economy.tt is not None:
+                        gain_tt += line.item.economy.tt * (line.quantity or 0)
+                    continue
+                item = self._line_item(line)
+                if item is None:
+                    continue
+                if item.finder is not None:
+                    finder_name = item.name
+                if item.finder_amplifier is not None:
+                    amplifier = True
+                if item.enhancer is not None and item.enhancer.tool is Tool.FINDER:
+                    finder_enhancer = True
+                if line.decay is not None:
+                    decay = line.decay.decay_ttc
+                    cost_tt += decay
+                    cost_ttc += self._with_markup(decay, item)
+                elif item.enhancer is not None and item.economy and item.economy.tt is not None:
+                    quantity = line.quantity or 0
+                    cost_tt += quantity * item.economy.tt
+                    cost_ttc += quantity * self._with_markup(item.economy.tt, item, stackable=True)
+            if current and current.session.id == session.id:
+                cost_tt, cost_ttc = current.total_tt, current.total_ttc
+                finder_name = current.finders[0].origin.item.name if current.finders else None
+                amplifier = bool(current.finder_amplifiers)
+                finder_enhancer = bool(current.finder_enhancers)
+            result = await valuation.get_item_lot_valuation(user_id=user_id, item_id=None,
+                session_type=ValuationSessionType.MINING, origin_session_id=session.id)
+            profit = sum((lot["generated_sell_profit"] for lot in result["lots"]), Decimal(0)) if result else Decimal(0)
+            summaries.append(dict(session=session, finder_name=finder_name, amplifier=amplifier,
+                finder_enhancer=finder_enhancer, clics=session.mining.clic, cost_tt=cost_tt,
+                cost_ttc=cost_ttc, gain_tt=gain_tt, gain_ttc=gain_tt + profit))
+        return summaries
+
     async def create(
         self,
         *,

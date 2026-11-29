@@ -170,6 +170,7 @@ export const en_EN: TranslationSchema = {
     CLOSE_RECOVERY_REQUIRED: 'Restore the enhancers in the cockpit before closing.',
     CLOSE_DECAY_EXCEEDS_TT: 'The decay exceeds the available TT for a limited tool.',
     CLOSE_ENHANCER_INSUFFICIENT: 'Not enough enhancers are available.',
+    SESSION_TABLE: { FINDER: 'Finder', AMP: 'Amp', ENHANCER: 'Finder enhancer', CLICKS: 'Clicks', COST_TT: 'Cost TT', COST_TTC: 'Cost TTC', GAIN_TT: 'Gain TT', GAIN_TTC: 'Gain TTC', PROFIT_TT: 'Profit TT', PROFIT_TTC: 'Profit TTC', RETURN: 'Return', TOTAL: 'Total', CURRENT: 'Current', YES: 'Yes', NO: 'No', EMPTY: 'No sessions', ERROR: 'Unable to load sessions', LOADING: 'Loading sessions…' },
     SESSIONS_LIST: 'Sessions list',
     ACTIVE_VIEW: 'Active view: {view}',
     DESCRIPTION: 'Select a view on the left to manage your mining activity.',

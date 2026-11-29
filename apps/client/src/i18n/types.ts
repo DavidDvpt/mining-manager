@@ -162,6 +162,7 @@ export type TranslationSchema = {
     CLOSE_DECAY_EXCEEDS_TT: string;
     CLOSE_ENHANCER_INSUFFICIENT: string;
     SESSIONS_LIST: string;
+    SESSION_TABLE: { FINDER: string; AMP: string; ENHANCER: string; CLICKS: string; COST_TT: string; COST_TTC: string; GAIN_TT: string; GAIN_TTC: string; PROFIT_TT: string; PROFIT_TTC: string; RETURN: string; TOTAL: string; CURRENT: string; YES: string; NO: string; EMPTY: string; ERROR: string; LOADING: string };
     ACTIVE_VIEW: string;
     DESCRIPTION: string;
   };

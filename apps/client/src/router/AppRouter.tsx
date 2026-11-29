@@ -29,8 +29,8 @@ export function AppRouter(): import('react').JSX.Element {
           {itemRoutes(parsed)}
 
           <Route path="/mining" element={<MiningPage />}>
-            <Route index element={<Navigate to="list" replace />} />
-            <Route path="list" element={<MiningSessionsList />} />
+            <Route index element={<Navigate to="sessions" replace />} />
+            <Route path="sessions" element={<MiningSessionsList />} />
             <Route
               path="create"
               element={

@@ -4,7 +4,7 @@ import type { SidebarButtonType } from '@/shared/types/layout';
 type Translate = (key: TranslationKey) => string;
 
 export type MiningButtonId =
-  'create-session' | 'current-session' | 'close' | 'sessions-list';
+  'create-session' | 'current-session' | 'close' | 'sessions-sessions';
 
 type MiningNavigationOptions = {
   hasCurrentSession: boolean;
@@ -38,18 +38,20 @@ export const miningButtons = (
     onClick: openCurrentSession,
     label: t('MINING.CURRENT_SESSION'),
     disabled: !hasCurrentSession,
-    children: currentSessionId ? [
-      {
-        id: 'close',
-        linkTo: `/mining/${currentSessionId}/close`,
-        label: t('MINING.CLOSE'),
-        disabled: !currentSessionId,
-      },
-    ] : [],
+    children: currentSessionId
+      ? [
+          {
+            id: 'close',
+            linkTo: `/mining/${currentSessionId}/close`,
+            label: t('MINING.CLOSE'),
+            disabled: !currentSessionId,
+          },
+        ]
+      : [],
   },
   {
-    id: 'sessions-list',
-    linkTo: '/mining/list',
+    id: 'sessions-sessions',
+    linkTo: '/mining/sessions',
     label: t('MINING.SESSIONS_LIST'),
   },
 ];

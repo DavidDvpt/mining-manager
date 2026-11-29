@@ -64,6 +64,7 @@ import type {
   MaterialTypeResponse,
   MiningEnhancerUsageResponse,
   MiningProducedLineResponse,
+  MiningSessionListResponse,
   PlanetResponse,
   PostApiV1Signup201,
   ProfileResponse,
@@ -2895,6 +2896,76 @@ export const usePatchApiV1MiningSessionIdClaimsClaimId = <TError = ErrorType<HTT
       > => {
       return useMutation(getPatchApiV1MiningSessionIdClaimsClaimIdMutationOptions(options));
     }
+
+/**
+ * Return the authenticated user's mining sessions and their financial summaries.
+ * @summary List Mining Sessions
+ */
+export const getApiV1MiningSessions = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<MiningSessionListResponse[]>(
+      {url: `/api/v1/mining/sessions`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetApiV1MiningSessionsQueryKey = () => {
+    return [
+    `/api/v1/mining/sessions`
+    ] as const;
+    }
+
+
+export const getGetApiV1MiningSessionsQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1MiningSessions>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1MiningSessions>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiV1MiningSessionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1MiningSessions>>> = ({ signal }) => getApiV1MiningSessions(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1MiningSessions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApiV1MiningSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1MiningSessions>>>
+export type GetApiV1MiningSessionsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List Mining Sessions
+ */
+
+export function useGetApiV1MiningSessions<TData = Awaited<ReturnType<typeof getApiV1MiningSessions>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1MiningSessions>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApiV1MiningSessionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 /**
  * Return open equipment, excavator line IDs and costs for the authenticated user.

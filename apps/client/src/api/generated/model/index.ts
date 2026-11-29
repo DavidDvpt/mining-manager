@@ -78,6 +78,7 @@ export * from './miningEnhancerResponse.js';
 export * from './miningEnhancerUsageResponse.js';
 export * from './miningProducedLineResponse.js';
 export * from './miningSessionCostResponse.js';
+export * from './miningSessionListResponse.js';
 export * from './planetResponse.js';
 export * from './postApiV1Signup201.js';
 export * from './profileResponse.js';

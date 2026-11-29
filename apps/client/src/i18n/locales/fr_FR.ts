@@ -178,6 +178,7 @@ export const fr_FR: TranslationSchema = {
     CLOSE_RECOVERY_REQUIRED: 'Restaurez les enhancers dans le cockpit avant de clôturer.',
     CLOSE_DECAY_EXCEEDS_TT: 'Le decay dépasse le TT disponible pour un outil limited.',
     CLOSE_ENHANCER_INSUFFICIENT: 'La quantité d’enhancers disponible est insuffisante.',
+    SESSION_TABLE: { FINDER: 'Finder', AMP: 'Amp', ENHANCER: 'Enhancer finder', CLICKS: 'Clics', COST_TT: 'Coût TT', COST_TTC: 'Coût TTC', GAIN_TT: 'Gain TT', GAIN_TTC: 'Gain TTC', PROFIT_TT: 'Bénéfice TT', PROFIT_TTC: 'Bénéfice TTC', RETURN: 'Retour', TOTAL: 'Total', CURRENT: 'En cours', YES: 'Oui', NO: 'Non', EMPTY: 'Aucune session', ERROR: 'Impossible de charger les sessions', LOADING: 'Chargement des sessions…' },
     SESSIONS_LIST: 'Liste des sessions',
     ACTIVE_VIEW: 'Vue active : {view}',
     DESCRIPTION:

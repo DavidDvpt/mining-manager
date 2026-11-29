@@ -144,3 +144,16 @@ class CurrentMiningSessionResponse(SessionResponse):
     excavator_enhancers: list[MiningEnhancerUsageResponse]
     enhancer_recovery_required: bool
     cost: MiningSessionCostResponse
+
+
+class MiningSessionListResponse(SessionResponse):
+    """Summarize equipment, costs and earnings for a mining session."""
+
+    finder_name: str | None
+    amplifier: bool
+    finder_enhancer: bool
+    clics: int
+    cost_tt: Decimal
+    cost_ttc: Decimal
+    gain_tt: Decimal
+    gain_ttc: Decimal

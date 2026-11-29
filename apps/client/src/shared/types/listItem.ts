@@ -57,6 +57,8 @@ export type ItemRow = {
 export type ItemColumn<TRow extends object = ItemRow> = {
   key: string;
   label: string;
+  section?: 'header' | 'body' | 'footer';
+  renderSection?: (rows: TRow[]) => ReactNode;
   kind?: 'text' | 'select' | 'button';
   flex?: string;
   align?: 'left' | 'center' | 'right';
