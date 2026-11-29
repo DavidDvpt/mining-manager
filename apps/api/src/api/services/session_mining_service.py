@@ -251,12 +251,13 @@ class SessionMiningService:
                     finder_lots=finder_lots, excavator_lots=excavator_lots,
                     amplifier_lots=amplifier_lots, clic=clic, multiplier=multiplier,
                 )
+                probe_cost_tt = self._session_probe_cost(
+                    finder_lots[0].origin.item, clic, search_type
+                )
                 session = await self._repository.create(
                     user_id=user_id, clic=clic, zone_id=zone_id,
                     search_type=search_type,
-                    probe_cost_tt=self._session_probe_cost(
-                        finder_lots[0].origin.item, clic, search_type
-                    ),
+                    probe_cost_tt=probe_cost_tt,
                 )
                 await self._session_line_service.create_mining_tool_lines(
                     session=session, tool_lines=tool_lines
@@ -265,8 +266,7 @@ class SessionMiningService:
                 total_tt, total_ttc = self._calculate_costs(
                     finder_lots=finder_lots,
                     amplifier_lots=amplifier_lots,
-                    clic=clic,
-                    search_type=search_type,
+                    probe_tt=probe_cost_tt,
                     tool_lines=tool_lines,
                 )
                 draft_id = session.id
@@ -574,7 +574,7 @@ class SessionMiningService:
     ) -> Decimal:
         """Price the session's probe burn using clicks and the selected search resources."""
 
-        ammo_multiplier = sum({"E": 1, "O": 2, "T": 1}[kind] for kind in search_type.value)
+        ammo_multiplier = len(search_type.value)
         return Decimal(clic) * cls._finder_probe_cost(item) * ammo_multiplier
 
     @classmethod
@@ -583,14 +583,12 @@ class SessionMiningService:
         *,
         finder_lots: list,
         amplifier_lots: list,
-        clic: int,
-        search_type: SessionMiningSearchType,
+        probe_tt: Decimal,
         tool_lines: dict[UUID, Decimal],
     ) -> tuple[Decimal, Decimal]:
         """Price probe burn and the same finder and amplifier allocations persisted at creation."""
 
         finder_item = finder_lots[0].origin.item
-        probe_tt = cls._session_probe_cost(finder_item, clic, search_type)
         finder_decay = sum((tool_lines[lot.id] for lot in finder_lots), Decimal(0))
         total_tt = probe_tt + finder_decay
         total_ttc = probe_tt + cls._with_markup(finder_decay, finder_item)
