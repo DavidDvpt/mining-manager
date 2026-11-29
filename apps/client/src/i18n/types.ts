@@ -115,6 +115,7 @@ export type TranslationSchema = {
     VALUATION_EARNED: string;
     VALUATION_TYPE: string;
     VALUATION_RESULT: string;
+    VALUATION_TTC_RESULT: string;
     VALUATION_RETURN: string;
     COCKPIT_CLAIMS: string;
     CURRENT_LOADING: string;

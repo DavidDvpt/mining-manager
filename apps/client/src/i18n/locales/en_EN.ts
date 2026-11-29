@@ -124,6 +124,7 @@ export const en_EN: TranslationSchema = {
     VALUATION_EARNED: 'Earned',
     VALUATION_TYPE: 'Resource',
     VALUATION_RESULT: 'TT result',
+    VALUATION_TTC_RESULT: 'TTC result',
     VALUATION_RETURN: 'Return',
     COCKPIT_CLAIMS: 'Claims',
     CURRENT_LOADING: 'Loading the current session…',

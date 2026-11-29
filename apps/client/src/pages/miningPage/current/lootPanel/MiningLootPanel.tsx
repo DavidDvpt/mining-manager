@@ -22,26 +22,9 @@ import type { MiningSearchType } from '@/shared/types/mining';
 
 import styles from './mining-loot-panel.module.scss';
 import LootCard from './LootCard';
+import { classify } from './classifyMaterial';
 
 type Editing = { itemId: string; name: string; line?: SessionLineResponse };
-
-/** Classify a material by its catalogue type, keeping unrecognised resources as others. */
-function classify(materialType?: string | null): {
-  group: 'unrefined' | 'refined';
-  type: 'ore' | 'enmatter' | 'treasure' | 'others';
-} {
-  const type = materialType?.toLowerCase() ?? '';
-  return {
-    group: type.startsWith('refined') ? 'refined' : 'unrefined',
-    type: type.includes('ore')
-      ? 'ore'
-      : type.includes('enmatter')
-        ? 'enmatter'
-        : type.includes('treasure')
-          ? 'treasure'
-          : 'others',
-  };
-}
 
 /** Display current produced loot, catalogue search and quantity editing for an owned session. */
 export function MiningLootPanel({

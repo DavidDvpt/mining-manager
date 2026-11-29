@@ -16,8 +16,11 @@ export function formatDecimalValue(value: unknown): string {
 }
 
 /** Round a decimal to five places and remove insignificant trailing zeroes. */
-export function formatRoundedDecimalValue(value: number): string {
-  return Number(value.toFixed(5)).toString().replace('.', ',');
+export function formatRoundedDecimalValue(
+  value: number,
+  decimalPlaces = 2,
+): string {
+  return Number(value.toFixed(decimalPlaces)).toString().replace('.', ',');
 }
 
 /** Format a finite percentage value with a configurable number of decimal places. */

@@ -105,64 +105,42 @@
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
-.valuationRow,
-.valuationHeader,
-.valuationType {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
+.valuationTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 
-  > :first-child {
-    flex: 1 1 0;
-    min-width: 0;
+  th,
+  td {
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+  th:first-child {
+    width: 50%;
     text-align: left;
   }
-
-  > :not(:first-child) {
-    flex: 0 0 25%;
-    min-width: 0;
-    text-align: right;
-    white-space: nowrap;
+  thead {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+  small {
+    margin-left: 0.3rem;
+    color: var(--text-muted);
   }
 }
-.valuationRow {
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--border);
-}
-.valuationBreakdown {
-  display: grid;
-  gap: 0;
-}
-.valuationHeader {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
-.valuationType small {
-  margin-left: 0.3rem;
-  color: var(--text-muted);
+.valuationTable + .valuationTable {
+  margin-top: 0.6rem;
 }
 .valuationResult {
   margin-top: 0.6rem;
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.65rem;
   background: var(--surface-hover);
-  border-radius: 0.4rem;
-}
-.valuationResult span {
-  display: grid;
-  gap: 0.2rem;
-  color: var(--text-muted);
-}
-.valuationResult strong {
-  color: var(--text);
   font-size: 1.1rem;
-}
-.valuationResult .valuationPositive {
-  color: #4d9b70;
-}
-.valuationResult .valuationNegative {
-  color: #d66b6b;
+
+  .valuationPositive {
+    color: var(--success);
+  }
+  .valuationNegative {
+    color: var(--danger);
+  }
 }

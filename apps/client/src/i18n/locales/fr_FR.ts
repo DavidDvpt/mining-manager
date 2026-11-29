@@ -131,6 +131,7 @@ export const fr_FR: TranslationSchema = {
     VALUATION_EARNED: 'Gains',
     VALUATION_TYPE: 'Ressource',
     VALUATION_RESULT: 'Résultat TT',
+    VALUATION_TTC_RESULT: 'Résultat TTC',
     VALUATION_RETURN: 'Retour',
     COCKPIT_CLAIMS: 'Claims',
     CURRENT_LOADING: 'Chargement de la session actuelle…',

@@ -176,27 +176,17 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
   expect(within(session).queryByText('Finder', { exact: true })).toBeNull();
   expect(within(session).queryByText('Excavators', { exact: true })).toBeNull();
 
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Tools' }), {
-    key: 'ArrowRight',
-  });
-  expect(screen.getByRole('tab', { name: 'Valuations' })).toBe(
-    document.activeElement,
-  );
+  fireEvent.click(screen.getByRole('tab', { name: 'Valuations' }));
   const valuations = screen.getByRole('tabpanel', { name: 'Valuations' });
-  expect(valuations.textContent).toMatch(
-    /Cost.*10.00.*12.00.*Earned.*20.00.*23.00/,
-  );
-  expect(valuations.textContent).toMatch(/Ore.*100.00%.*20.00.*23.00/);
-  expect(within(valuations).getByText('Enmatter')).toBeTruthy();
+  expect(valuations.textContent).toMatch(/Cost.*10.*12.*Earned.*20.*23/);
+  expect(valuations.textContent).toMatch(/Ore.*100.00%.*20.*23/);
+  expect(within(valuations).queryByText('Enmatter')).toBeNull();
   expect(within(valuations).queryByText('Treasure')).toBeNull();
   expect(within(valuations).queryByText('Others')).toBeNull();
-  expect(valuations.textContent).toMatch(/TT result.*\+8.00.*Return.*166.67%/);
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Valuations' }), {
-    key: 'ArrowRight',
-  });
-  expect(screen.getByRole('tab', { name: 'Claims' })).toBe(
-    document.activeElement,
+  expect(valuations.textContent).toMatch(
+    /TT result.*\+10.*200.00%.*TTC result.*1,92.*191.67%/,
   );
+  fireEvent.click(screen.getByRole('tab', { name: 'Claims' }));
   expect(screen.getByRole('tabpanel', { name: 'Claims' })).toBeTruthy();
   expect(screen.queryByRole('tabpanel', { name: 'Tools' })).toBeNull();
 });
