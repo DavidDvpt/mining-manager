@@ -252,7 +252,8 @@ export const createMaterialColumns = (
       key: 'type',
       label: t('ITEM_STORE.TYPE'),
       flex: '0 1 10rem',
-      render: itemDetail('type'),
+      render: (row): string =>
+        row.kind === 'material' ? valueOrDash(row.details.type?.name) : '—',
     });
   }
 

@@ -18,6 +18,13 @@ const createRow = (stock: number): ItemRowFor<'material'> => ({
 });
 
 describe('ItemList', () => {
+  it('displays the material type name', () => {
+    render(<ItemList kind="material" rows={[createRow(0)]} showMaterialType />);
+
+    expect(screen.getByText('Material')).toBeTruthy();
+    expect(screen.queryByText('[object Object]')).toBeNull();
+  });
+
   it('keeps the sell column space but hides its button when stock is empty', () => {
     render(<ItemList kind="material" rows={[createRow(0)]} />);
 
