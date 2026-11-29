@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from api.core.exceptions import AppError, UnprocessingError
-from api.db.models import Lot, LotKind, SessionLineType, ToolLot
+from api.db.models import Lot, LotKind, LotType, SessionLineType, ToolLot
 from api.services import lot_service
 
 
@@ -462,6 +462,83 @@ async def test_settle_sale_lot_consumes_tool_quantity_on_sale(session):
     repository.update_quantities.assert_awaited_once_with(
         lot=lot, quantity=0, reserved=0, is_active=False
     )
+
+
+@pytest.mark.parametrize("stackable", [True, False])
+async def test_settle_sale_lot_adds_gain_only_for_stackable(session, stackable):
+    """Add a sale's gain to the existing valuation only for stackable items."""
+
+    repository = AsyncMock()
+    item_service = AsyncMock()
+    item_service.is_item_stackable.return_value = stackable
+    lot = _lot_with_origin_item(quantity=54, reserved=54)
+    lot.type = LotType.MINING
+    lot.final_valuation = Decimal("2")
+    await lot_service.LotService(session, repository, item_service, AsyncMock()).settle_sale_lot(
+        lot=lot, quantity=54, sold=True, gain=Decimal("0.3024")
+    )
+    if stackable:
+        repository.update_final_valuation.assert_awaited_once_with(
+            lot=lot, final_valuation=Decimal("2.3024")
+        )
+    else:
+        repository.update_final_valuation.assert_not_awaited()
+
+
+async def test_sale_gain_traverses_two_refinements_by_consumed_tt(session):
+    """Leave refined valuations untouched and apportion gain to original lots by TT."""
+
+    repository = AsyncMock()
+    item_service = AsyncMock()
+    item_service.is_item_stackable.return_value = True
+
+    def make_lot(kind, tt, valuation):
+        """Build a material lot with its origin and unit TT."""
+        lot = _lot_with_origin_item(quantity=100, reserved=100)
+        lot.type = kind
+        lot.user_id = uuid4()
+        lot.origin.session_id = uuid4()
+        lot.origin.item.economy = SimpleNamespace(tt=Decimal(tt))
+        lot.final_valuation = Decimal(valuation)
+        return lot
+
+    sold = make_lot(LotType.REFINING, "1", "100")
+    intermediate = make_lot(LotType.REFINING, "2", "50")
+    first = make_lot(LotType.MINING, "1", "10")
+    second = make_lot(LotType.TRANSACTION, "3", "20")
+    third = make_lot(LotType.MINING, "1", "30")
+    repository.get_refinement_inputs.side_effect = [
+        [(intermediate, 2), (third, 4)],
+        [(first, 3), (second, 1)],
+    ]
+    await lot_service.LotService(session, repository, item_service, AsyncMock()).settle_sale_lot(
+        lot=sold, quantity=100, sold=True, gain=Decimal("0.56")
+    )
+    assert [(call.kwargs["lot"].id, call.kwargs["final_valuation"]) for call in repository.update_final_valuation.await_args_list] == [
+        (first.id, Decimal("10.14")),
+        (second.id, Decimal("20.14")),
+        (third.id, Decimal("30.28")),
+    ]
+    assert sold.final_valuation == Decimal("100")
+    assert intermediate.final_valuation == Decimal("50")
+
+
+async def test_sale_gain_rejects_refinement_without_material_tt(session):
+    """Reject missing refinement inputs instead of losing their allocated gain."""
+
+    repository = AsyncMock()
+    repository.get_refinement_inputs.return_value = []
+    item_service = AsyncMock()
+    item_service.is_item_stackable.return_value = True
+    lot = _lot_with_origin_item(quantity=1, reserved=1)
+    lot.type = LotType.REFINING
+    lot.user_id = uuid4()
+    lot.origin.session_id = uuid4()
+    with pytest.raises(UnprocessingError, match="no material input TT"):
+        await lot_service.LotService(session, repository, item_service, AsyncMock()).settle_sale_lot(
+            lot=lot, quantity=1, sold=True, gain=Decimal("0.56")
+        )
+    repository.update_quantities.assert_not_awaited()
 
 
 async def test_reserve_quantity_rejects_non_stackable_item(session):

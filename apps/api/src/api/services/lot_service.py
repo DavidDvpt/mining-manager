@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError, UnprocessingError
-from api.db.models import Item, Lot, LotKind, SessionLine, SessionLineType
+from api.db.models import Item, Lot, LotKind, LotType, SessionLine, SessionLineType
 from api.db.repositories.lot_repository import LotRepository
 
 from .item_service import ItemService, get_item_service, is_limited_item
@@ -448,18 +448,27 @@ class LotService:
         return lot
 
     async def settle_sale_lot(
-        self, *, lot: Lot, quantity: int, sold: bool
+        self, *, lot: Lot, quantity: int, sold: bool, gain: Decimal | None = None
     ) -> None:
         """Settle or release a sale reservation on one locked lot.
 
         SOLD reduces ``qty`` by the reserved line quantity, including tools.
         Tool lots may therefore transition from ``qty = 1`` to ``qty = 0``.
         RETURNED and CANCELLED leave stock untouched. All transitions release
-        only this transaction's reservation.
+        only this transaction's reservation. A supplied gain is added to the
+        valuation only when the lot's item is stackable.
         """
 
         if quantity < 1 or lot.reserved < quantity:
             raise UnprocessingError("Lot reservation is no longer available")
+        if sold and gain is not None:
+            if lot.origin is None or lot.origin.item is None:
+                raise AppError(404, "Item not found")
+            stackable = await self._item_service.is_item_stackable(item_id=lot.origin.item.id)
+            if stackable is None:
+                raise AppError(404, "Item not found")
+            if stackable:
+                await self._distribute_sale_gain(lot=lot, gain=gain, ancestors=set())
         remaining_quantity = lot.qty - quantity if sold else lot.qty
         await self._repository.update_quantities(
             lot=lot,
@@ -467,6 +476,42 @@ class LotService:
             reserved=lot.reserved - quantity,
             is_active=lot.is_active if not sold else remaining_quantity > 0,
         )
+
+    async def _distribute_sale_gain(
+        self, *, lot: Lot, gain: Decimal, ancestors: set[UUID]
+    ) -> None:
+        """Add gain to an original lot, traversing refinement inputs by consumed TT.
+
+        Input quantities and item TT must be positive; missing inputs or cycles
+        reject settlement so no partial valuation is committed.
+        """
+
+        if lot.id in ancestors:
+            raise UnprocessingError("Cyclic refinement lot origin")
+        if lot.type != LotType.REFINING:
+            await self._repository.update_final_valuation(
+                lot=lot, final_valuation=lot.final_valuation + gain
+            )
+            return
+        if lot.origin is None:
+            raise UnprocessingError("Refinement lot has no origin")
+        inputs = await self._repository.get_refinement_inputs(
+            user_id=lot.user_id, session_id=lot.origin.session_id
+        )
+        weighted_inputs: list[tuple[Lot, Decimal]] = []
+        for source, quantity in inputs:
+            item = source.origin.item if source.origin is not None else None
+            tt = item.economy.tt if item is not None and item.economy is not None else None
+            if quantity is None or quantity <= 0 or tt is None or tt <= 0:
+                raise UnprocessingError("Refinement input has no positive quantity or TT")
+            weighted_inputs.append((source, tt * quantity))
+        total_tt = sum((tt for _, tt in weighted_inputs), Decimal(0))
+        if total_tt <= 0:
+            raise UnprocessingError("Refinement has no material input TT")
+        for source, tt in weighted_inputs:
+            await self._distribute_sale_gain(
+                lot=source, gain=gain * tt / total_tt, ancestors=ancestors | {lot.id}
+            )
 
     async def consume_reserved_quantity(
         self, *, user_id: UUID, lot_id: UUID, quantity: int

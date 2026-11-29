@@ -348,7 +348,8 @@ class SessionTransactionService:
     ) -> SessionTransaction:
         """Patch the status of an owned RUNNING SELL transaction.
 
-        SOLD consumes each line's reserved quantity. RETURNED releases it
+        SOLD consumes each line's reserved quantity and distributes the net
+        gain across stackable lots. RETURNED releases the reservation
         without changing stock, while CANCELLED does the same and remains
         identifiable for exclusion from future fee and price statistics.
         """
@@ -365,9 +366,15 @@ class SessionTransactionService:
             if status is SessionTransactionStatus.RUNNING:
                 return transaction
 
-            for line in transaction.session.lines:
-                if line.lot_id is None or line.quantity is None:
-                    raise UnprocessingError("SELL transaction line has no lot reservation")
+            lines = transaction.session.lines
+            if any(line.lot_id is None or not line.quantity or line.quantity < 0 for line in lines):
+                raise UnprocessingError("SELL transaction line has no lot reservation")
+            total_quantity = sum(line.quantity for line in lines)
+            if not total_quantity:
+                raise UnprocessingError("SELL transaction has no lot reservation")
+            gain = transaction.ttc - (transaction.fee or Decimal(0)) - transaction.tt if status is SessionTransactionStatus.SOLDED else None
+
+            for line in lines:
                 lot = await self._lot_service.get_lot_by_id(
                     user_id=user_id, lot_id=line.lot_id
                 )
@@ -375,6 +382,7 @@ class SessionTransactionService:
                     lot=lot,
                     quantity=line.quantity,
                     sold=status is SessionTransactionStatus.SOLDED,
+                    gain=gain * line.quantity / total_quantity if gain is not None else None,
                 )
 
             await self._repository.patch_status(

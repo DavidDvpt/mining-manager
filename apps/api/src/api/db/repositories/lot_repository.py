@@ -16,6 +16,7 @@ from api.db.models import (
     MaterialLot,
     Session,
     SessionLine,
+    SessionLineType,
     ToolLot,
 )
 
@@ -205,6 +206,33 @@ class LotRepository:
         return lot
 
 
+
+    async def update_final_valuation(self, *, lot: Lot, final_valuation: Decimal) -> Lot:
+        """Persist the supplied valuation on a locked lot and return it."""
+
+        lot.final_valuation = final_valuation
+        await self._session.flush()
+        return lot
+
+    async def get_refinement_inputs(
+        self, *, user_id: UUID, session_id: UUID
+    ) -> list[tuple[Lot, int | None]]:
+        """Lock material lots consumed by an owned refinement and load their item TT."""
+
+        statement = (
+            select(Lot, SessionLine.quantity)
+            .join(SessionLine, SessionLine.lot_id == Lot.id)
+            .join(MaterialLot, MaterialLot.lot_id == Lot.id)
+            .join(Session, Session.id == SessionLine.session_id)
+            .options(joinedload(Lot.origin).joinedload(SessionLine.item).joinedload(Item.economy))
+            .where(
+                Session.id == session_id, Session.user_id == user_id,
+                Lot.user_id == user_id, SessionLine.type == SessionLineType.CONSUMED,
+            )
+            .order_by(Lot.id)
+            .with_for_update(of=Lot)
+        )
+        return list((await self._session.execute(statement)).all())
 
     async def update_quantities(
         self, *, lot: Lot, quantity: int, reserved: int, is_active: bool

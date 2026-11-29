@@ -433,6 +433,7 @@ async def test_patch_status_settles_each_line_and_persists_status(service):
         session_id=session_id,
         type=SessionTransactionType.SELL,
         status=SessionTransactionStatus.RUNNING,
+        tt=Decimal("1"), ttc=Decimal("1.56"), fee=None,
         session=SimpleNamespace(lines=[SimpleNamespace(lot_id=lot_id, quantity=2)]),
     )
     service._repository.get_transaction_by_id.return_value = transaction
@@ -446,11 +447,30 @@ async def test_patch_status_settles_each_line_and_persists_status(service):
 
     assert result is transaction
     service._lot_service.settle_sale_lot.assert_awaited_once_with(
-        lot=lot, quantity=2, sold=True
+        lot=lot, quantity=2, sold=True, gain=Decimal("0.56")
     )
     service._repository.patch_status.assert_awaited_once_with(
         transaction=transaction, status=SessionTransactionStatus.SOLDED
     )
+
+
+async def test_patch_status_distributes_net_gain_by_quantity(service):
+    """Allocate the sale gain, including fees, to each reserved lot."""
+
+    lots = [SimpleNamespace(id=uuid4()), SimpleNamespace(id=uuid4())]
+    transaction = SimpleNamespace(
+        type=SessionTransactionType.SELL, status=SessionTransactionStatus.RUNNING,
+        tt=Decimal("10"), ttc=Decimal("10.66"), fee=Decimal("0.10"),
+        session=SimpleNamespace(lines=[
+            SimpleNamespace(lot_id=lots[0].id, quantity=54),
+            SimpleNamespace(lot_id=lots[1].id, quantity=46),
+        ]),
+    )
+    service._repository.get_transaction_by_id.return_value = transaction
+    service._lot_service.get_lot_by_id.side_effect = lots
+    await service.patch_status(user_id=uuid4(), session_id=uuid4(), status=SessionTransactionStatus.SOLDED)
+    calls = service._lot_service.settle_sale_lot.await_args_list
+    assert [call.kwargs["gain"] for call in calls] == [Decimal("0.3024"), Decimal("0.2576")]
 
 
 @pytest.mark.parametrize(
