@@ -101,7 +101,7 @@ export function useItemStoreData(): {
           ),
         ),
       material: (materials.data ?? []).map((item): ItemRowFor<'material'> =>
-        toRow(item, 'material', materialStock.data?.[item.id] ?? 0),
+        ({ ...toRow(item, 'material', materialStock.data?.[item.id] ?? 0), refinable: item.refinable }),
       ),
     }),
     [

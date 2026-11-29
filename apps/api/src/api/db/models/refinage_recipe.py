@@ -51,3 +51,9 @@ class RefinageRecipe(Base):
     sessions: Mapped[list["SessionRefinage"]] = relationship(
         back_populates="recipe",
     )
+
+    @property
+    def result_item(self):
+        """Return the catalogue item produced by this recipe."""
+
+        return self.result_material.item

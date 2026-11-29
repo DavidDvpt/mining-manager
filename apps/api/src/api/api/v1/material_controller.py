@@ -8,9 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError
 from api.db import get_session
-from api.db.repositories import MaterialRepository
 from api.schemas import MaterialResponse
 from api.services import MaterialService
+from api.services.material_service import get_material_service as build_material_service
 
 router = APIRouter(tags=["materials"])
 
@@ -18,7 +18,8 @@ router = APIRouter(tags=["materials"])
 def get_material_service(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> MaterialService:
-    return MaterialService(MaterialRepository(session))
+    """Build the catalogue service for the current database session."""
+    return build_material_service(session)
 
 
 @router.get("", response_model=list[MaterialResponse])

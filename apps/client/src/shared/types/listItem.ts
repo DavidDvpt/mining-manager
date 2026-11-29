@@ -40,6 +40,7 @@ type ItemStoreRowBase = {
   tt: number | null;
   decay: number | null;
   stock: number | null;
+  refinable?: boolean;
 };
 
 /** A store row whose details are tied to its discriminating store kind. */

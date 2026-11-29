@@ -16,12 +16,11 @@ from api.db.models import (
     SessionTransactionTypeDetail,
 )
 from api.db.repositories import SessionTransactionRepository
-from api.db.repositories.material_repository import MaterialRepository
 from api.schemas import RunningTransactionLotResponse, RunningTransactionResponse
 
 from .item_service import ItemService, get_item_service, is_limited_item
 from .lot_service import LotService, get_lot_service
-from .material_service import MaterialService
+from .material_service import MaterialService, get_material_service
 
 
 @asynccontextmanager
@@ -392,5 +391,5 @@ def get_session_transaction_service(session: AsyncSession) -> SessionTransaction
         repository=SessionTransactionRepository(session),
         item_service=get_item_service(session),
         lot_service=get_lot_service(session),
-        material_service=MaterialService(MaterialRepository(session)),
+        material_service=get_material_service(session),
     )

@@ -4,10 +4,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.db.repositories import MaterialRepository
 
 from .lot_service import LotService, get_lot_service
-from .material_service import MaterialService
+from .material_service import MaterialService, get_material_service
 
 
 class StorageService:
@@ -56,5 +55,5 @@ def get_storage_service(session: AsyncSession) -> StorageService:
 
     return StorageService(
         lot_service=get_lot_service(session),
-        material_service=MaterialService(MaterialRepository(session)),
+        material_service=get_material_service(session),
     )

@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from .base import ApiResponseModel
+from .item_schema import ItemSummaryResponse
 
 
 class RefinageRecipeResponse(ApiResponseModel):
@@ -12,3 +13,4 @@ class RefinageRecipeResponse(ApiResponseModel):
     result: UUID
     origin: UUID
     quantity: int
+    result_item: ItemSummaryResponse

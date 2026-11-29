@@ -11,6 +11,7 @@ export const createIconColumn = <TRow extends object>({
   title,
   className,
   isVisible,
+  isDisabled,
   onClick,
 }: {
   key: string;
@@ -20,6 +21,7 @@ export const createIconColumn = <TRow extends object>({
   title: string;
   className?: string;
   isVisible?: (row: TRow) => boolean;
+  isDisabled?: (row: TRow) => boolean;
   onClick?: (row: TRow) => void;
 }): {
   key: string;
@@ -46,6 +48,7 @@ export const createIconColumn = <TRow extends object>({
         icon={icon}
         iconOnly
         aria-label={ariaLabel}
+        disabled={isDisabled?.(row) ?? false}
         tabIndex={visible ? undefined : -1}
         aria-hidden={!visible}
         style={{ visibility: visible ? 'visible' : 'hidden' }}

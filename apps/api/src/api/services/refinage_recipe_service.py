@@ -18,3 +18,13 @@ class RefinageRecipeService:
         """Return every recipe using the requested origin material."""
 
         return await self._repository.get_by_origin(origin_id)
+
+    async def exists_by_origin(self, origin_id: UUID) -> bool:
+        """Return whether the material is an origin in any recipe."""
+
+        return await self._repository.exists_by_origin(origin_id)
+
+    async def list_origin_ids(self) -> set[UUID]:
+        """Return the identifiers of all materials that can be refined."""
+
+        return await self._repository.list_origin_ids()

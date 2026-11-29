@@ -1,6 +1,6 @@
 """Response schemas for material catalogue endpoints."""
 
-from pydantic import Field
+from pydantic import AliasPath, Field
 
 from .base import ApiResponseModel
 from .item_schema import ItemResponse
@@ -16,3 +16,5 @@ class MaterialDetailsResponse(ApiResponseModel):
 
 class MaterialResponse(ItemResponse[MaterialDetailsResponse]):
     """Flattened item response with material details."""
+
+    refinable: bool = Field(validation_alias=AliasPath("details", "refinable"))

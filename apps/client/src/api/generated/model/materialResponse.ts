@@ -23,4 +23,5 @@ export interface MaterialResponse {
   updatedAt: string | null;
   economy: EconomyResponse;
   details: MaterialDetailsResponse;
+  refinable: boolean;
 }

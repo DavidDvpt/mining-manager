@@ -10,6 +10,7 @@ import {
   createFinderColumns,
   createMaterialColumns,
   createRefinerColumns,
+  createRefineColumn,
   createSellColumn,
   createStockColumn,
   createSummaryColumn,
@@ -73,6 +74,7 @@ export function ItemList({
       createSellColumn(t, onSell),
       createSummaryColumn(t),
       createBuyColumn(t, onBuy),
+      ...(kind === 'material' ? [createRefineColumn(t)] : []),
     ];
   }, [kind, onBuy, onEdit, onSell, showMaterialType, t]);
 

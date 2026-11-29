@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ItemList } from './ItemList';
-import type { ItemRow } from '@/shared/types/listItem';
+import type { ItemRowFor } from '@/shared/types/listItem';
 
-const createRow = (stock: number): ItemRow => ({
+/** Build a material row for action-column tests. */
+const createRow = (stock: number): ItemRowFor<'material'> => ({
   id: `material-${stock}`,
   name: 'Oil',
   kind: 'material',
@@ -13,7 +14,7 @@ const createRow = (stock: number): ItemRow => ({
   tt: 1,
   decay: null,
   stock,
-  details: {},
+  details: { type: { id: 'type', name: 'Material' } },
 });
 
 describe('ItemList', () => {
@@ -36,5 +37,16 @@ describe('ItemList', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sell' }));
 
     expect(onSell).toHaveBeenCalledWith(expect.objectContaining({ stock: 2 }));
+  });
+
+  it('enables refining only for materials with recipes', () => {
+    render(<ItemList kind="material" rows={[
+      { ...createRow(0), id: 'refinable', refinable: true },
+      { ...createRow(1), id: 'not-refinable', refinable: false },
+    ]} />);
+
+    const buttons = screen.getAllByRole('button', { name: 'Refine' });
+    expect((buttons[0] as HTMLButtonElement).disabled).toBe(false);
+    expect((buttons[1] as HTMLButtonElement).disabled).toBe(true);
   });
 });

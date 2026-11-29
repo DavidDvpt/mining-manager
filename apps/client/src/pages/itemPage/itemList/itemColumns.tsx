@@ -136,6 +136,18 @@ export const createSummaryColumn = (t: Translate): ItemColumn =>
     title: t('ITEM_STORE.FINANCIAL_SUMMARY'),
   });
 
+/** Create the refining action for material rows with a known recipe. */
+export const createRefineColumn = (t: Translate): ItemColumn =>
+  createIconColumn({
+    key: 'refine',
+    icon: AppIconName.FlaskConical,
+    variant: 'ternary',
+    ariaLabel: t('MINING.LOOT_REFINE'),
+    title: t('MINING.LOOT_REFINE'),
+    className: styles.refineButton,
+    isDisabled: (row): boolean => row.kind !== 'material' || !row.refinable,
+  });
+
 /** Return columns specific to finder catalogue rows. */
 export const createFinderColumns = (t: Translate): ItemColumn[] => [
   ...createCommonItemColumns(t),

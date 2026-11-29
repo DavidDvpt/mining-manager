@@ -24,6 +24,11 @@ def test_get_recipes_by_origin_returns_recipe_collection(monkeypatch):
         result=result_id,
         origin=origin_id,
         quantity=3,
+        result_item=SimpleNamespace(
+            id=result_id, name="Refined material", img_id=None, nexus_id=None,
+            weight=None, is_untradeable=None, is_rare=None, is_active=True,
+            nexus_url=None, description=None, created_at=None, updated_at=None,
+        ),
     )
     calls = {}
 
@@ -49,6 +54,12 @@ def test_get_recipes_by_origin_returns_recipe_collection(monkeypatch):
             "result": str(result_id),
             "origin": str(origin_id),
             "quantity": 3,
+            "resultItem": {
+                "id": str(result_id), "name": "Refined material", "imgId": None,
+                "nexusId": None, "weight": None, "isUntradeable": None,
+                "isRare": None, "isActive": True, "nexusUrl": None,
+                "description": None, "createdAt": None, "updatedAt": None,
+            },
         }
     ]
     assert calls == {"origin_id": origin_id}
