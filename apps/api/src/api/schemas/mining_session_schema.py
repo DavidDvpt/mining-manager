@@ -55,6 +55,7 @@ class CreateMiningSessionResponse(ApiResponseModel):
     """Serialize the created mining setup and its initial cost summary."""
 
     session_id: UUID
+    probe_cost_tt: Decimal
     finder: list[UnstackableLotResponse]
     excavators: list[UnstackableLotResponse]
     finder_amplifiers: list[UnstackableLotResponse] = Field(
@@ -129,6 +130,7 @@ class CurrentMiningSessionResponse(SessionResponse):
     """Serialize the open mining session's equipment, click count and current cost."""
 
     clics: int
+    probe_cost_tt: Decimal
     search_type: SessionMiningSearchType
     finder: list[UnstackableLotResponse]
     finder_tier: int | None

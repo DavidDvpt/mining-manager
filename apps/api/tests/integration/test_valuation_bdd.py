@@ -63,6 +63,7 @@ async def test_bdd_valuation_weights_buy_and_mining_lots_by_scope(test_db_sessio
 
     mining_session = Session(user=user)
     mining_session.mining = SessionMining(
+        probe_cost_tt=0,
         clic=1,
         search_type=SessionMiningSearchType.E,
     )

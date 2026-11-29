@@ -137,7 +137,7 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
     repository = AsyncMock()
     repository.get_open_session.return_value = SimpleNamespace(
         id=uuid4(),
-        mining=SimpleNamespace(clic=10, search_type=SessionMiningSearchType.EO),
+        mining=SimpleNamespace(clic=10, search_type=SessionMiningSearchType.EO, probe_cost_tt=Decimal("14")),
         lines=lines,
     )
     service = SessionMiningService(
@@ -157,8 +157,8 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
     assert current.finder_enhancers == draft_usage[:2]
     assert current.excavator_enhancers == draft_usage[2:]
     assert not current.enhancer_recovery_required
-    assert current.total_tt == Decimal(32)
-    assert current.total_ttc == Decimal(37)
+    assert current.total_tt == Decimal(31)
+    assert current.total_ttc == Decimal(36)
 
 
 def test_multiple_amplifier_models_are_rejected():
@@ -283,6 +283,7 @@ async def test_creation_uses_highest_excavator_tier_for_the_shared_enhancer_list
         excavator_enhancers={"s4": excavator_enhancer},
     )
 
+    assert repository.create.await_args.kwargs["probe_cost_tt"] == Decimal("0.5")
     assert draft.initialize.await_args.kwargs["tiers"] == {Tool.FINDER: 2, Tool.EXCAVATOR: 4}
     assert draft.initialize.await_args.kwargs["selections"] == {
         Tool.FINDER: {"s2": finder_enhancer},

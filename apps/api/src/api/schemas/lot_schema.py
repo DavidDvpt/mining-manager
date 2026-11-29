@@ -19,6 +19,7 @@ class LotResponse(ApiResponseModel):
     type: str
     origin: SessionLineResponse
     qty: int
+    final_valuation: Decimal
     reserved: int
     created_at: datetime
     updated_at: datetime | None
@@ -41,6 +42,7 @@ class ToolLotResponse[TItem: ApiResponseModel](ApiResponseModel):
     type: str
     item: TItem
     qty: int
+    final_valuation: Decimal
     reserved: int
     tier: int | None
     tt: Decimal | None

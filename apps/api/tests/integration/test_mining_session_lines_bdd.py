@@ -49,6 +49,7 @@ async def _mining_context(test_db_session):
     )
     mining_session = Session(user_id=user.id)
     mining_session.mining = SessionMining(
+        probe_cost_tt=0,
         clic=1,
         search_type=SessionMiningSearchType.E,
     )

@@ -41,6 +41,7 @@ def _serialize_tool_lot(lot: Lot) -> UnstackableLotResponse:
         type=lot.type.value,
         item=ItemSummaryResponse.model_validate(lot.origin.item),
         qty=lot.qty,
+        final_valuation=lot.final_valuation,
         reserved=lot.reserved,
         tier=lot.tool_lot.tier,
         tt=lot.tool_lot.tt,
@@ -87,6 +88,7 @@ async def get_current_mining_session(
     return CurrentMiningSessionResponse(
         **SessionResponse.model_validate(current.session).model_dump(),
         clics=current.clics,
+        probe_cost_tt=current.session.mining.probe_cost_tt,
         search_type=current.session.mining.search_type,
         finder=[_serialize_tool_lot(lot) for lot in current.finders],
         finder_tier=current.finder_tier,
@@ -125,6 +127,7 @@ async def create_mining_session(
     )
     return CreateMiningSessionResponse(
         session_id=creation.session.id,
+        probe_cost_tt=creation.session.mining.probe_cost_tt,
         finder=[_serialize_tool_lot(lot) for lot in creation.finders],
         excavators=[_serialize_tool_lot(lot) for lot in creation.excavators],
         finderAmplifiers=[

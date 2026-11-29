@@ -1,9 +1,9 @@
 """Mining session specialization."""
 
+from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
-
-from sqlalchemy import CheckConstraint, Enum as SqlEnum, ForeignKey, Integer
+from sqlalchemy import CheckConstraint, Numeric, Enum as SqlEnum, ForeignKey, Integer
 from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,5 +35,9 @@ class SessionMining(Base):
         nullable=False,
     )
     clic: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    probe_cost_tt: Mapped[Decimal] = mapped_column(
+        Numeric(precision=10, scale=5), nullable=False
+    )
 
     session: Mapped["Session"] = relationship(back_populates="mining")

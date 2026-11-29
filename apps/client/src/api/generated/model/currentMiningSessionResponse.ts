@@ -17,6 +17,7 @@ export interface CurrentMiningSessionResponse {
   startedAt: string;
   endedAt: string | null;
   clics: number;
+  probeCostTt: string;
   searchType: SessionMiningSearchType;
   finder: UnstackableLotResponse[];
   finderTier: number | null;

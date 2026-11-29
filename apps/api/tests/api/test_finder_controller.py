@@ -38,6 +38,7 @@ def test_available_tool_lots_are_scoped_and_grouped(item_data, monkeypatch, endp
             type=LotType.TRANSACTION,
             origin=SimpleNamespace(item_id=item.id),
             qty=1,
+            final_valuation=Decimal("12.50"),
             reserved=0,
             tool_lot=SimpleNamespace(tier=tier, tt=Decimal(tt), is_default=False),
             created_at=datetime.now(UTC),
@@ -76,6 +77,7 @@ def test_available_tool_lots_are_scoped_and_grouped(item_data, monkeypatch, endp
         (str(lots[0].id), 2, "9.5"),
         (str(lots[1].id), 4, "15"),
     ]
+    assert owned_lots[0]["finalValuation"] == "12.50"
     details = owned_lots[0]["item"]["details"]
     if endpoint == "finders":
         assert details["depth"] == "250"

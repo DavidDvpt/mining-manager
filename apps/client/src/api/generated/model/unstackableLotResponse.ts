@@ -13,6 +13,7 @@ export interface UnstackableLotResponse {
   type: string;
   item: ItemSummaryResponse;
   qty: number;
+  finalValuation: string;
   reserved: number;
   tier: number | null;
   tt: string | null;

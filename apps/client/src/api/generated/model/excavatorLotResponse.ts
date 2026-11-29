@@ -13,6 +13,7 @@ export interface ExcavatorLotResponse {
   type: string;
   item: ExcavatorResponse;
   qty: number;
+  finalValuation: string;
   reserved: number;
   tier: number | null;
   tt: string | null;

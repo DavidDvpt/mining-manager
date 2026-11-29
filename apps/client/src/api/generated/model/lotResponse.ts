@@ -13,6 +13,7 @@ export interface LotResponse {
   type: string;
   origin: SessionLineResponse;
   qty: number;
+  finalValuation: string;
   reserved: number;
   createdAt: string;
   updatedAt: string | null;

@@ -30,6 +30,9 @@ def upgrade() -> None:
         sa.Column("origin_id", sa.String(), nullable=False),
         sa.Column("qty", sa.Integer(), nullable=False),
         sa.Column(
+            "final_valuation", sa.Numeric(), server_default=sa.text("0"), nullable=False
+        ),
+        sa.Column(
             "reserved",
             sa.Integer(),
             server_default=sa.text("0"),

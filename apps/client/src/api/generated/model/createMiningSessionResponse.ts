@@ -11,6 +11,7 @@ import type { UnstackableLotResponse } from './unstackableLotResponse.js';
  */
 export interface CreateMiningSessionResponse {
   sessionId: string;
+  probeCostTt: string;
   finder: UnstackableLotResponse[];
   excavators: UnstackableLotResponse[];
   finderAmplifiers: UnstackableLotResponse[];

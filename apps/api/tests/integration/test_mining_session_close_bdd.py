@@ -25,6 +25,7 @@ async def test_bdd_closing_mining_session_creates_produced_lot(test_db_session):
     item = Item(name=f"BDD close item {uuid4()}")
     mining_session = Session(user=user)
     mining_session.mining = SessionMining(
+        probe_cost_tt=0,
         clic=1,
         search_type=SessionMiningSearchType.E,
     )

@@ -156,6 +156,7 @@ def test_get_lots_serializes_origin_quantity(client, monkeypatch, use_path, quan
         origin_id=str(origin.id),
         origin=origin,
         qty=5,
+        final_valuation="12.50",
         reserved=0,
         created_at=datetime.now(UTC),
         updated_at=None,
@@ -181,6 +182,7 @@ def test_get_lots_serializes_origin_quantity(client, monkeypatch, use_path, quan
     assert response.status_code == 200
     data = response.json()
     assert data["totalQuantity"] == 5
+    assert data["lots"][0]["finalValuation"] == "12.50"
     assert data["lots"][0]["qty"] == 5
     assert data["lots"][0]["origin"]["qty"] == quantity
     assert "quantity" not in data["lots"][0]["origin"]
@@ -199,6 +201,7 @@ def test_get_unstackable_lot_returns_item_and_tool_attributes(client, monkeypatc
         type=SimpleNamespace(value="TRANSACTION"),
         origin=SimpleNamespace(item=item),
         qty=1,
+        final_valuation="12.50",
         reserved=0,
         tool_lot=SimpleNamespace(tier=7, tt="12.34500"),
         created_at=datetime.now(UTC),
@@ -226,6 +229,7 @@ def test_get_unstackable_lot_returns_item_and_tool_attributes(client, monkeypatc
     assert response.status_code == 200
     assert response.json()["id"] == str(lot_id)
     assert response.json()["item"]["id"] == str(item_id)
+    assert response.json()["finalValuation"] == "12.50"
     assert response.json()["tier"] == 7
     assert response.json()["tt"] == "12.34500"
     assert calls == {"user_id": user_id, "lot_id": lot_id}

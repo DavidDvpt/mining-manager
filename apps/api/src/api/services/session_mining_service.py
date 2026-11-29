@@ -116,7 +116,7 @@ class SessionMiningService:
         excavator_line_ids: dict[UUID, UUID] = {}
         amplifiers: list[Lot] = []
         finder_decay = Decimal(0)
-        total_tt = total_ttc = Decimal(0)
+        total_tt = total_ttc = session.mining.probe_cost_tt
         for line in session.lines:
             if line.type is not SessionLineType.CONSUMED:
                 continue
@@ -146,9 +146,8 @@ class SessionMiningService:
         if finders:
             finder_tier = min(lot.tool_lot.tier or 0 for lot in finders)
             item = finders[0].origin.item
-            ammo = self._session_probe_cost(item, clics, session.mining.search_type)
-            total_tt += ammo + finder_decay
-            total_ttc += ammo + self._with_markup(finder_decay, item)
+            total_tt += finder_decay
+            total_ttc += self._with_markup(finder_decay, item)
 
         draft = await self._enhancer_draft.read(session_id=session.id, user_id=user_id)
         usage = draft
@@ -255,6 +254,9 @@ class SessionMiningService:
                 session = await self._repository.create(
                     user_id=user_id, clic=clic, zone_id=zone_id,
                     search_type=search_type,
+                    probe_cost_tt=self._session_probe_cost(
+                        finder_lots[0].origin.item, clic, search_type
+                    ),
                 )
                 await self._session_line_service.create_mining_tool_lines(
                     session=session, tool_lines=tool_lines

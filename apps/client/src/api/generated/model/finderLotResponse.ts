@@ -13,6 +13,7 @@ export interface FinderLotResponse {
   type: string;
   item: FinderResponse;
   qty: number;
+  finalValuation: string;
   reserved: number;
   tier: number | null;
   tt: string | null;

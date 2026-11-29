@@ -1,6 +1,7 @@
 """Persistence operations for mining sessions and their cost lines."""
 
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
@@ -123,14 +124,16 @@ class SessionMiningRepository:
         clic: int,
         zone_id: UUID | None,
         search_type: SessionMiningSearchType,
+        probe_cost_tt: Decimal,
     ) -> Session:
-        """Persist a mining session with its click count, zone and search type."""
+        """Persist session configuration and its calculated total probe TT cost."""
 
         mining_session = Session(user_id=user_id)
         mining_session.mining = SessionMining(
             clic=clic,
             session_zone_id=zone_id,
             search_type=search_type,
+            probe_cost_tt=probe_cost_tt,
         )
 
         self._session.add(mining_session)

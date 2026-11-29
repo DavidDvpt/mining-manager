@@ -1,6 +1,7 @@
 """Base lot model."""
 
 from datetime import datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     cast,
     text,
@@ -54,6 +56,9 @@ class Lot(Base):
     )
     origin_id: Mapped[str] = mapped_column(String(), nullable=False)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    final_valuation: Mapped[Decimal] = mapped_column(
+        Numeric(), nullable=False, server_default=text("0")
+    )
     reserved: Mapped[int] = mapped_column(
         Integer,
         nullable=False,

@@ -60,6 +60,7 @@ async def get_available_finder_lots(
                 type=lot.type.value,
                 item=FinderResponse.model_validate(finder),
                 qty=lot.qty,
+                final_valuation=lot.final_valuation,
                 reserved=lot.reserved,
                 tier=lot.tool_lot.tier,
                 tt=lot.tool_lot.tt,

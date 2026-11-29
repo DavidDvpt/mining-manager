@@ -56,6 +56,7 @@ async def get_available_excavator_lots(
                 type=lot.type.value,
                 item=ExcavatorResponse.model_validate(excavator),
                 qty=lot.qty,
+                final_valuation=lot.final_valuation,
                 reserved=lot.reserved,
                 tier=lot.tool_lot.tier,
                 tt=lot.tool_lot.tt,

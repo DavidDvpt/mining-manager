@@ -28,6 +28,7 @@ def upgrade() -> None:
         sa.Column("session_zone_id", sa.Uuid(), nullable=True),
         sa.Column("search_type", session_mining_search_type, nullable=False),
         sa.Column("clic", sa.Integer(), nullable=False),
+        sa.Column("probe_cost_tt", sa.Numeric(precision=10, scale=5), nullable=False),
         sa.CheckConstraint("clic > 0", name="ck_session_mining_clic_positive"),
         sa.ForeignKeyConstraint(
             ["session_id"], ["session.id"], ondelete="CASCADE"

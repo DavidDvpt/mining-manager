@@ -58,6 +58,7 @@ async def get_available_finder_amplifier_lots(
                 type=lot.type.value,
                 item=FinderAmplifierResponse.model_validate(amplifier),
                 qty=lot.qty,
+                final_valuation=lot.final_valuation,
                 reserved=lot.reserved,
                 tier=lot.tool_lot.tier,
                 tt=lot.tool_lot.tt,

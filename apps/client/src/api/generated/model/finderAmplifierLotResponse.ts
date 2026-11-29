@@ -13,6 +13,7 @@ export interface FinderAmplifierLotResponse {
   type: string;
   item: FinderAmplifierResponse;
   qty: number;
+  finalValuation: string;
   reserved: number;
   tier: number | null;
   tt: string | null;
