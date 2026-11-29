@@ -1,5 +1,4 @@
 import { ItemSummaryResponse } from "@/api/generated/model";
-import { getItemImageUrl } from "@/config/images";
 import { EntropiaImage } from "@/shared";
 
 import styles from './mining-session-cockpit.module.scss'
@@ -15,7 +14,7 @@ export function EquipmentRow({
   return (
     <div className={styles.equipmentRow}>
       <EntropiaImage
-        url={getItemImageUrl(item.imgId, 'micro')}
+        imageId={item.imgId}
         alt=""
         size="small"
       />

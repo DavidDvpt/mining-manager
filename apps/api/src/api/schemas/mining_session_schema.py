@@ -98,6 +98,7 @@ class CloseMiningSessionRequest(BaseModel):
     excavators: list[CloseToolLineRequest] = Field(default_factory=list)
     amplifiers: list[CloseToolLineRequest] = Field(default_factory=list)
     produced: list[CloseProducedLineRequest] = Field(default_factory=list)
+    enhancers: dict[UUID, Annotated[int, Field(ge=0)]] | None = None
 
 
 class MiningEnhancerResponse(ApiResponseModel):

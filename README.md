@@ -121,3 +121,4 @@ Join the Nx community:
 ## Frontend conventions
 
 - Keep one React component per file.
+- Load item images in the `normal` source variant by default, including for small display sizes. Request `micro` explicitly only when needed.

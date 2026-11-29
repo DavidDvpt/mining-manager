@@ -1,8 +1,8 @@
 import type { SidebarButtonItemProps } from '@/shared/types/layout';
 
 import styles from './sidebar-layout.module.scss';
-import { matchPath, NavLink } from 'react-router-dom';
-import { useState } from 'react';
+import { Link, matchPath } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 
 /** Render a navigation link with active/highlighted styling and any nested choices. */
 function SidebarButton({
@@ -12,6 +12,11 @@ function SidebarButton({
 }: SidebarButtonItemProps): import('react').JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const hasChildren = Boolean(button.children?.length);
+  const isActive = !button.disabled && Boolean(button.linkTo) && isRouteActive(button.linkTo!, pathname);
+
+  useEffect(() => {
+    if (button.expandOnActive && isActive) setExpanded(true);
+  }, [button.expandOnActive, isActive, pathname]);
 
   /** Match the sidebar destination against the current URL. */
   function isRouteActive(linkTo: string, pathname: string): boolean {
@@ -29,18 +34,17 @@ function SidebarButton({
     if (level === 0) setExpanded(!expanded);
   };
 
-  const isActive = isRouteActive(button.linkTo, pathname);
-
   return (
     <>
       {button.separatorBefore ? (
         <div className={styles.separator} role="separator" />
       ) : null}
       <div className={styles.item}>
-        {button.onClick ? (
+        {button.onClick || !button.linkTo ? (
           <button
             type="button"
             disabled={button.disabled}
+            aria-current={isActive ? 'page' : undefined}
             onClick={() => {
               button.onClick?.();
               if (level === 0) setExpanded(!expanded);
@@ -56,9 +60,10 @@ function SidebarButton({
             <span className={styles.label}>{button.label}</span>
           </button>
         ) : (
-          <NavLink
+          <Link
             to={button.linkTo}
             aria-disabled={button.disabled || undefined}
+            aria-current={isActive ? 'page' : undefined}
             tabIndex={button.disabled ? -1 : undefined}
             onClick={handleClick}
             className={[
@@ -70,13 +75,13 @@ function SidebarButton({
               .join(' ')}
           >
             <span className={styles.label}>{button.label}</span>
-          </NavLink>
+          </Link>
         )}
         {hasChildren && expanded ? (
           <div className={styles.submenu}>
             {button.children?.map((child): import('react').JSX.Element => (
               <SidebarButton
-                key={child.linkTo}
+                key={child.id}
                 button={child}
                 level={level + 1}
                 pathname={pathname}

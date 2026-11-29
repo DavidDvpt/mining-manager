@@ -48,6 +48,7 @@ class LotService:
         quantity: int,
         tt: Decimal | None,
         tier: int | None = None,
+        final_valuation: Decimal = Decimal(0),
     ) -> Lot:
         """Create a lot for an owned produced session line.
 
@@ -75,6 +76,7 @@ class LotService:
                 kind=kind.value,
                 quantity=quantity,
                 tt=tt if kind is LotKind.TOOL else None,
+                **({"final_valuation": final_valuation} if final_valuation else {}),
             )
 
     async def get_fifo_lots(
@@ -215,7 +217,7 @@ class LotService:
         self, *, user_id: UUID, lot_id: UUID, decay: Decimal,
         confirmed_tt: Decimal | None = None,
     ) -> Lot:
-        """Debit an available L tool; accept optional confirmed TT for a repairable UL tool."""
+        """Debit an available tool, clamping unlimited TT at zero and validating limited TT."""
 
         if decay < 0 or (confirmed_tt is not None and confirmed_tt < 0):
             raise UnprocessingError("Tool decay and TT cannot be negative")
@@ -236,10 +238,11 @@ class LotService:
                 lot=lot, tier=lot.tool_lot.tier, tt=remaining, is_active=remaining > 0,
             )
 
-        if confirmed_tt is None:
+        remaining = confirmed_tt if confirmed_tt is not None else max(Decimal(0), (tt or Decimal(0)) - decay)
+        if remaining == tt:
             return lot
         return await self._repository.update_tool_lot(
-            lot=lot, tier=lot.tool_lot.tier, tt=confirmed_tt, is_active=lot.is_active,
+            lot=lot, tier=lot.tool_lot.tier, tt=remaining, is_active=lot.is_active,
         )
 
     async def update_unstackable_lot(

@@ -21,7 +21,7 @@ function SideNavbar({
         {buttons.map((button): import('react').JSX.Element => {
           return (
             <SidebarButton
-              key={button.linkTo}
+              key={button.id}
               button={button}
               level={0}
               pathname={pathname}

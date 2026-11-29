@@ -40,11 +40,10 @@ export function AppRouter(): import('react').JSX.Element {
                 </>
               }
             />
-            <Route
-              path=":sessionId/current"
-              element={<MiningSessionCurrent />}
-            />
-            <Route path=":sessionId/close" element={null} />
+            <Route path=":sessionId">
+              <Route path="current" element={<MiningSessionCurrent />} />
+              <Route path="close" element={<MiningSessionCurrent close />} />
+            </Route>
           </Route>
         </Route>
       </Route>

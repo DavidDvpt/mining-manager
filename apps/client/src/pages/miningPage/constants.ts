@@ -31,21 +31,21 @@ export const miningButtons = (
   },
   {
     id: 'current-session',
+    expandOnActive: true,
     linkTo: currentSessionId
       ? `/mining/${currentSessionId}/current`
-      : '/mining/list',
+      : undefined,
     onClick: openCurrentSession,
     label: t('MINING.CURRENT_SESSION'),
     disabled: !hasCurrentSession,
-    children: [
+    children: currentSessionId ? [
       {
         id: 'close',
-        linkTo: currentSessionId
-          ? `/mining/${currentSessionId}/close`
-          : '/mining/list',
+        linkTo: `/mining/${currentSessionId}/close`,
         label: t('MINING.CLOSE'),
+        disabled: !currentSessionId,
       },
-    ],
+    ] : [],
   },
   {
     id: 'sessions-list',

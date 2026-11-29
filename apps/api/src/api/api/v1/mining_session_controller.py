@@ -167,6 +167,7 @@ async def close_mining_session(
             for line in payload.amplifiers
             if line.tt is not None
         },
+        **({"enhancer_quantities": payload.enhancers} if payload.enhancers is not None else {}),
         produced_quantities={
             line.line_id: line.quantity for line in payload.produced
         },

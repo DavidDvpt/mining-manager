@@ -8,6 +8,7 @@ export * from './claimRequest.js';
 export * from './claimResponse.js';
 export * from './claimResultResponse.js';
 export * from './closeMiningSessionRequest.js';
+export * from './closeMiningSessionRequestEnhancers.js';
 export * from './closeProducedLineRequest.js';
 export * from './closeToolLineRequest.js';
 export * from './consumeEnhancerRequest.js';

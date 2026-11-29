@@ -1,5 +1,4 @@
 import { MiningEnhancerUsageResponse } from "@/api/generated/model";
-import { getItemImageUrl } from "@/config/images";
 import { useTranslations } from "@/i18n/useTranslations";
 import { EntropiaImage, Tooltip, TooltipProvider } from "@/shared";
 
@@ -32,7 +31,7 @@ export function SocketGroup({
             <Tooltip content={item.name}>
               <span tabIndex={0}>
                 <EntropiaImage
-                  url={getItemImageUrl(item.imgId, 'micro')}
+                  imageId={item.imgId}
                   alt={item.name}
                   size="small"
                 />

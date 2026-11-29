@@ -35,6 +35,7 @@ class LotRepository:
         quantity: int,
         tt: Decimal | None,
         tier: int | None = None,
+        final_valuation: Decimal = Decimal(0),
     ) -> Lot:
         """Persist the base lot and exactly one specialized lot row.
 
@@ -48,6 +49,7 @@ class LotRepository:
             type=LotType.TRANSACTION,
             origin_id=str(session_line.id),
             qty=quantity,
+            final_valuation=final_valuation,
             is_active=True,
         )
         self._session.add(lot)

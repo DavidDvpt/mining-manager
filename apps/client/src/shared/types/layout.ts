@@ -7,7 +7,7 @@ export type SidebarButtonId = string;
 export type SidebarButtonType<Id extends SidebarButtonId = SidebarButtonId> = {
   id: Id;
   label: string;
-  linkTo: string;
+  linkTo?: string;
   onClick?: () => void;
   icon?: AppIconName;
   children?: SidebarButtonType<Id>[];
@@ -15,6 +15,7 @@ export type SidebarButtonType<Id extends SidebarButtonId = SidebarButtonId> = {
   separatorBefore?: boolean;
   separatorAfter?: boolean;
   highlighted?: boolean;
+  expandOnActive?: boolean;
 };
 
 /** Public properties accepted by the sidebar layout component. */

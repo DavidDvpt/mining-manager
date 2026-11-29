@@ -347,12 +347,17 @@ class SessionMiningService:
         tool_decays: dict[UUID, Decimal],
         amplifier_tts: dict[UUID, Decimal],
         produced_quantities: dict[UUID, int],
+        enhancer_quantities: dict[UUID, int] | None = None,
     ) -> Session:
         """Atomically settle planned tool decay, recorded enhancer use and produced stock."""
 
         async with _transaction_scope(self._session):
             mining_session = await self._lock_open_session(session_id=session_id, user_id=user_id)
-            enhancer_quantities = await self._enhancer_draft.require_quantities(session_id)
+            draft_quantities = await self._enhancer_draft.require_quantities(session_id)
+            if enhancer_quantities is None:
+                enhancer_quantities = draft_quantities
+            else:
+                self._require_exact_keys(enhancer_quantities, set(draft_quantities), "enhancer quantities")
 
             lines = list(mining_session.lines)
             tools = {}
@@ -424,6 +429,8 @@ class SessionMiningService:
                     session_line_id=line.id,
                     quantity=quantity,
                     tt=None,
+                    final_valuation=(line.item.economy.tt or Decimal(0)) * quantity
+                    if line.item and line.item.economy else Decimal(0),
                 )
 
             closed = await self._repository.close_session(session=mining_session)

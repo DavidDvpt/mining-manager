@@ -152,6 +152,15 @@ export type TranslationSchema = {
     NO_ENHANCER: string;
     NO_ENHANCERS: string;
     CLOSE: string;
+    CREATE_SUCCESS: string;
+    CREATE_ERROR: string;
+    CLOSE_SUCCESS: string;
+    CLOSE_ERROR: string;
+    CLOSE_LOOT_ERROR: string;
+    CLOSE_TOOLS_ERROR: string;
+    CLOSE_RECOVERY_REQUIRED: string;
+    CLOSE_DECAY_EXCEEDS_TT: string;
+    CLOSE_ENHANCER_INSUFFICIENT: string;
     SESSIONS_LIST: string;
     ACTIVE_VIEW: string;
     DESCRIPTION: string;

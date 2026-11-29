@@ -1,5 +1,6 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { GenericForm, Modal } from '@/shared/components';
@@ -83,7 +84,7 @@ export function MiningSessionCreateModal(): import('react').JSX.Element {
           return undefined;
         },
       );
-      if (sessionZone === undefined) return;
+      if (sessionZone === undefined) { toast.error(t('MINING.CREATE_ERROR')); return; }
 
       const created = await mutation.mutateAsync({
         data: {
@@ -106,8 +107,10 @@ export function MiningSessionCreateModal(): import('react').JSX.Element {
       await client.invalidateQueries({
         queryKey: getGetApiV1MiningCurrentQueryKey(),
       });
+      toast.success(t('MINING.CREATE_SUCCESS'));
       navigate(`/mining/${created.sessionId}/current`);
     } catch {
+      toast.error(t('MINING.CREATE_ERROR'));
       // React Query exposes the server error below; retain the configuration for correction.
       await client.invalidateQueries({
         queryKey: getGetApiV1MiningCurrentQueryKey(),

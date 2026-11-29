@@ -95,6 +95,7 @@ class SessionMiningRepository:
                 .selectinload(SessionLine.lot)
                 .selectinload(Lot.tool_lot),
                 selectinload(Session.lines).selectinload(SessionLine.decay),
+                selectinload(Session.lines).selectinload(SessionLine.item).selectinload(Item.economy),
                 selectinload(Session.lines).selectinload(SessionLine.lot).selectinload(Lot.origin).selectinload(SessionLine.item).selectinload(Item.finder),
                 selectinload(Session.lines).selectinload(SessionLine.lot).selectinload(Lot.origin).selectinload(SessionLine.item).selectinload(Item.excavator),
                 selectinload(Session.lines).selectinload(SessionLine.lot).selectinload(Lot.origin).selectinload(SessionLine.item).selectinload(Item.finder_amplifier),

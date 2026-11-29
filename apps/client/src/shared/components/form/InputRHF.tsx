@@ -11,13 +11,15 @@ import styles from './input-rhf.module.scss';
 type InputRHFProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'name'> & {
   name: string;
   label: ReactNode;
+  containerClassName?: string;
 };
 
-/** Bind a styled input and its accessible validation message to React Hook Form. */
+/** Bind a styled input and validation message to the form, with optional wrapper styling. */
 export function InputRHF({
   name,
   label,
   className,
+  containerClassName,
   id,
   onChange,
   ...props
@@ -39,7 +41,7 @@ export function InputRHF({
   });
 
   return (
-    <div className={styles.field}>
+    <div className={cn(styles.field, containerClassName)}>
       <Label htmlFor={inputId}>{label}</Label>
       <div className={styles.control}>
         <Input
