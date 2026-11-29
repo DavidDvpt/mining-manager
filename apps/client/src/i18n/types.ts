@@ -109,6 +109,10 @@ export type TranslationSchema = {
     LOOT_DELETE_CONFIRM: string;
     LOOT_CANCEL: string;
     LOOT_SAVE: string;
+    REFINAGE_RESULT: string;
+    REFINAGE_REFINER: string;
+    REFINAGE_CHOOSE_REFINER: string;
+    REFINAGE_QUANTITY: string;
     COCKPIT_TOOLS: string;
     COCKPIT_VALUATIONS: string;
     VALUATION_COST: string;
