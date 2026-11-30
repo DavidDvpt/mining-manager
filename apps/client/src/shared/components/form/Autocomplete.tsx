@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { Input } from '@em-app/ui';
 import * as Popover from '@radix-ui/react-popover';
 import styles from './autocomplete.module.scss';
 
@@ -48,8 +49,7 @@ export function Autocomplete({
   return (
     <Popover.Root open={expanded} onOpenChange={setOpen}>
       <Popover.Anchor asChild>
-        <input
-          className={styles.input}
+        <Input
           aria-label={label}
           placeholder={placeholder}
           role="combobox"
@@ -86,7 +86,9 @@ export function Autocomplete({
       </Popover.Anchor>
       <Popover.Portal>
         <Popover.Content
-          className={[styles.suggestions, popoverClassName].filter(Boolean).join(' ')}
+          className={[styles.suggestions, popoverClassName]
+            .filter(Boolean)
+            .join(' ')}
           onOpenAutoFocus={(event) => event.preventDefault()}
           align="start"
           sideOffset={4}

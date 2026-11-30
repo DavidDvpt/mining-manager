@@ -1,5 +1,5 @@
 {
-  "name": "@org/source",
+  "name": "@em-app/source",
   "version": "0.1.0",
   "license": "MIT",
   "scripts": {
@@ -10,6 +10,8 @@
   },
   "private": true,
   "devDependencies": {
+    "@babel/core": "^7.14.5",
+    "@babel/preset-react": "^7.14.5",
     "@eslint/js": "^9.8.0",
     "@nx/devkit": "23.2.0",
     "@nx/eslint": "23.2.0",

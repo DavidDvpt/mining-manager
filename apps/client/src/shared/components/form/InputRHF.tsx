@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { useState } from 'react';
-import { Input } from '@/components/ui/input/input';
+import { Input } from '@em-app/ui';
 import { useTranslations } from '@/i18n/useTranslations';
 import { Label } from '@/components/ui/label/label';
 import { cn } from '@/lib/utils/styles';

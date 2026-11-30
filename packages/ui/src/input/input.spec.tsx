@@ -6,13 +6,21 @@ import { Input } from './input';
 /** Render a controlled input that rerenders after every edit. */
 function ControlledInput(): import('react').JSX.Element {
   const [value, setValue] = useState('');
-  return <Input aria-label="Value" value={value} onChange={(event): void => setValue(event.target.value)} />;
+  return (
+    <Input
+      aria-label="Value"
+      value={value}
+      onChange={(event): void => setValue(event.target.value)}
+    />
+  );
 }
 
 describe('Input', () => {
   it('keeps the caret after a rerender while typing', () => {
     render(<ControlledInput />);
-    const input = screen.getByRole('textbox', { name: 'Value' }) as HTMLInputElement;
+    const input = screen.getByRole('textbox', {
+      name: 'Value',
+    }) as HTMLInputElement;
     input.focus();
     fireEvent.change(input, { target: { value: 'a' } });
     expect(input.selectionStart).toBe(1);
