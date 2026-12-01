@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 
-import { buttonVariants } from '@/components/ui/button/button.variants';
+import { buttonVariants } from '@em-app/ui';
 import { useTranslations } from '@/i18n/useTranslations';
 import { cn } from '@/lib/utils/styles';
 import styles from './toolbar.module.scss';

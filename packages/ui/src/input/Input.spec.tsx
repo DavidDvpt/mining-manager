@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { Input } from './input';
+import { Input } from './Input';
 
 /** Render a controlled input that rerenders after every edit. */
 function ControlledInput(): import('react').JSX.Element {

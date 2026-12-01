@@ -7,6 +7,7 @@ export const buttonVariants = cva(styles.button, {
     variant: {
       primary: styles.primary,
       ternary: styles.ternary,
+      ghost: styles.ghost,
       topbar: styles.topbar,
       'sidebar-default': styles.sidebarDefault,
       'sidebar-active': styles.sidebarActive,
@@ -14,6 +15,7 @@ export const buttonVariants = cva(styles.button, {
     size: {
       default: styles.default,
       small: styles.small,
+      icon: styles.iconSize,
     },
   },
   defaultVariants: {

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { useQueryClient, useQueries } from '@tanstack/react-query';
 import { Modal } from '@/shared/components/modal';
-import { Label } from '@/components/ui/label/label';
+import { Label } from '@em-app/ui';
 import {
   FormButtonsSection,
   GenericForm,
@@ -152,9 +152,13 @@ export function RefinageModal({
     ).map((itemId) => getGetApiV1LotsItemIdQueryOptions(itemId)),
   });
   const refine = usePostApiV1RefinageRefine();
-  const quantities = new Map<string, number>([
-    [origin.id, stock.data?.totalQuantity ?? 0],
-  ]);
+
+  const quantities = useMemo(
+    () =>
+      new Map<string, number>([[origin.id, stock.data?.totalQuantity ?? 0]]),
+    [origin.id, stock.data?.totalQuantity],
+  );
+
   requirementQueries.forEach((query, index) => {
     const itemId = Array.from(
       new Set(
@@ -182,7 +186,7 @@ export function RefinageModal({
             : 0,
         ]),
       ),
-    [recipes.data, requirementQueries, quantities],
+    [recipes.data, quantities],
   );
   const max = (recipeId: string): number => maxByRecipe[recipeId] ?? 0;
   const schema = z

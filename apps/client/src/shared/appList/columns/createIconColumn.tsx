@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/button/button';
+import { Button } from '@em-app/ui';
+import { AppIcon } from '@/shared/components/icon';
 import type { AppIconName as AppIconNameType } from '@/shared/components/icon';
 import { Tooltip } from '@/shared/components/tooltip';
 
@@ -45,7 +46,7 @@ export const createIconColumn = <TRow extends object>({
         variant={variant}
         size="small"
         className={className}
-        icon={icon}
+        icon={<AppIcon name={icon} />}
         iconOnly
         aria-label={ariaLabel}
         disabled={isDisabled?.(row) ?? false}

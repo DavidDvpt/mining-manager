@@ -1,5 +1,6 @@
 import type { SelectHTMLAttributes } from 'react';
-import { Label } from '@/components/ui/label/label';
+import { FormField } from '@em-app/ui';
+import { cn } from '@/lib/utils/styles';
 import { CustomSelectField, type CustomSelectProps } from './CustomSelectField';
 import { useSafeFormContext } from './useSafeFormContext';
 import styles from './select-rhf.module.scss';
@@ -15,7 +16,13 @@ type NativeSelectProps = Omit<
   options: Array<{ value: string; label: string }>;
 };
 
-/** Bind a native select or custom option list to RHF, with optional inline labeling for native selects. */
+/**
+ * Bind a native select or a custom option list to the current RHF form.
+ * Native selects are rendered inside the shared form field layout, with optional
+ * inline labeling.
+ *
+ * @returns The bound select field.
+ */
 export function SelectRHF(
   props: NativeSelectProps | CustomSelectProps,
 ): import('react').JSX.Element {
@@ -26,21 +33,23 @@ export function SelectRHF(
   const selectId = id ?? name;
 
   return (
-    <div className={inline ? `${styles.field} ${styles.inline}` : styles.field}>
-      <Label htmlFor={selectId}>{label}</Label>
+    <FormField
+      id={selectId}
+      label={label}
+      error={fieldState.error?.message}
+      inline={inline}
+    >
       <select
         {...form.register(name)}
         {...nativeProps}
         id={selectId}
         aria-invalid={fieldState.invalid || undefined}
         aria-describedby={fieldState.error ? `${selectId}-error` : undefined}
-        className={[
+        className={cn(
           styles.select,
-          className,
           fieldState.error && styles.invalid,
-        ]
-          .filter(Boolean)
-          .join(' ')}
+          className,
+        )}
       >
         {options.map((option): import('react').JSX.Element => (
           <option key={option.value} value={option.value}>
@@ -48,12 +57,7 @@ export function SelectRHF(
           </option>
         ))}
       </select>
-      {fieldState.error?.message ? (
-        <p id={`${selectId}-error`} className={styles.error} role="alert">
-          {String(fieldState.error.message)}
-        </p>
-      ) : null}
-    </div>
+    </FormField>
   );
 }
 

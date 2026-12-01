@@ -1,12 +1,7 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { useController } from 'react-hook-form';
-
-import { Input } from '@em-app/ui';
-import { Label } from '@/components/ui/label/label';
-import { cn } from '@/lib/utils/styles';
-
+import { FormField, Input } from '@em-app/ui';
 import { useSafeFormContext } from './useSafeFormContext';
-import styles from './combobox-rhf.module.scss';
 
 /** Describe one existing option displayed by the combobox. */
 export type ComboboxOption = {
@@ -20,7 +15,13 @@ type ComboboxRHFProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'name'> & {
   options: ComboboxOption[];
 };
 
-/** Bind a free-text combobox with existing options to the current RHF form. */
+/**
+ * Bind a free-text combobox with existing options to the current RHF form.
+ * The field keeps the shared form field layout and exposes the option list
+ * through a native datalist.
+ *
+ * @returns The bound combobox field.
+ */
 export function ComboboxRHF({
   name,
   label,
@@ -47,8 +48,7 @@ export function ComboboxRHF({
   };
 
   return (
-    <div className={styles.field}>
-      <Label htmlFor={inputId}>{label}</Label>
+    <FormField id={inputId} label={label} error={fieldState.error?.message}>
       <Input
         {...props}
         id={inputId}
@@ -56,9 +56,10 @@ export function ComboboxRHF({
         ref={field.ref}
         value={displayedValue}
         list={listId}
+        invalid={fieldState.invalid}
         aria-invalid={fieldState.invalid || undefined}
         aria-describedby={fieldState.error ? `${inputId}-error` : undefined}
-        className={cn(fieldState.error && styles.invalid, className)}
+        className={className}
         onChange={(event): void => handleChange(event.target.value)}
         onBlur={field.onBlur}
       />
@@ -67,12 +68,7 @@ export function ComboboxRHF({
           <option key={option.value} value={option.label} />
         ))}
       </datalist>
-      {fieldState.error?.message ? (
-        <p id={`${inputId}-error`} className={styles.error} role="alert">
-          {String(fieldState.error.message)}
-        </p>
-      ) : null}
-    </div>
+    </FormField>
   );
 }
 

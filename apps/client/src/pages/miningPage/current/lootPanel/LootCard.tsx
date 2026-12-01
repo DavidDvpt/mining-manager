@@ -1,5 +1,5 @@
 import { getItemImageUrl } from '@/config/images';
-import { AppIconName, EntropiaImage, IconButton, TooltipProvider } from '@/shared';
+import { AppIcon, AppIconName, EntropiaImage, IconButton, TooltipProvider } from '@/shared';
 
 import styles from './mining-loot-panel.module.scss';
 import {
@@ -64,7 +64,7 @@ function LootCard({ line, sessionId, onEdit, onError }: LootCardProps) {
           <IconButton
             tooltip={t('MINING.LOOT_EDIT')}
             size="small"
-            icon={AppIconName.Pencil}
+            icon={<AppIcon name={AppIconName.Pencil} />}
             className={styles.lootEdit}
             aria-label={`${t('MINING.LOOT_EDIT')} ${line.item?.name}`}
             onClick={() => onEdit(line)}
@@ -72,14 +72,14 @@ function LootCard({ line, sessionId, onEdit, onError }: LootCardProps) {
           <IconButton
             tooltip={t('MINING.LOOT_REFINE_UNAVAILABLE')}
             size="small"
-            icon={AppIconName.FlaskConical}
+            icon={<AppIcon name={AppIconName.FlaskConical} />}
             aria-label={`${t('MINING.LOOT_REFINE')} ${line.item?.name}`}
             disabled={(line.qty ?? 0) <= 0}
           />
           <IconButton
             tooltip={t('MINING.LOOT_DELETE')}
             size="small"
-            icon={AppIconName.Trash2}
+            icon={<AppIcon name={AppIconName.Trash2} />}
             className={styles.lootDelete}
             aria-label={`${t('MINING.LOOT_DELETE')} ${line.item?.name}`}
             disabled={remove.isPending}

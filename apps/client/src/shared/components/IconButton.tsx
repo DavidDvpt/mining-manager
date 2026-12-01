@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { Button } from '@/components/ui/button/button';
+import { Button } from '@em-app/ui';
 import { Tooltip } from './tooltip';
 
 type IconButtonProps = Omit<

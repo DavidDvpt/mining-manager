@@ -34,8 +34,17 @@
     transition: background-color 9999s ease-in-out 0s;
   }
 
+  &:read-only:not(:disabled) {
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
   &:disabled {
     cursor: not-allowed;
     opacity: 0.6;
   }
+}
+
+.invalid {
+  border-color: var(--danger);
 }

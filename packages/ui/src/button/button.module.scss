@@ -1,5 +1,3 @@
-@use '../../../styles/mixin';
-
 .button {
   display: inline-flex;
   align-items: center;
@@ -38,8 +36,11 @@
 }
 
 .button.iconOnly {
-  @include mixin.buttonIcon;
+  width: 2.25rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
   min-height: 2.25rem;
+  padding: 0;
 }
 
 .default {
@@ -51,6 +52,14 @@
   min-height: 2.25rem;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
+}
+
+.iconSize {
+  width: 2.25rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
 }
 
 .primary {
@@ -99,6 +108,26 @@
 
   &:disabled {
     opacity: 1;
+  }
+}
+
+.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+
+  &:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--surface-hover);
+    color: var(--text);
+    box-shadow: none;
+  }
+
+  &:active:not(:disabled) {
+    border-color: transparent;
+    background: var(--surface-hover);
+    box-shadow: none;
   }
 }
 

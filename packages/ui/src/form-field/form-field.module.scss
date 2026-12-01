@@ -1,0 +1,30 @@
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  min-width: 0;
+}
+
+.control {
+  min-width: 0;
+}
+
+.error {
+  margin: 0;
+  color: var(--error-300);
+  font-size: 0.75rem;
+}
+
+.inline {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+
+  .error {
+    grid-column: 2;
+  }
+}
