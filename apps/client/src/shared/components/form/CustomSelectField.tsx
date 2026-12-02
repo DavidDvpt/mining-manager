@@ -5,7 +5,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-} from '@/components/ui/select/select';
+} from '@em-app/ui';
 import { useSafeFormContext } from './useSafeFormContext';
 
 export type CustomSelectProps = {

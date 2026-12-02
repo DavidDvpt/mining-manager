@@ -1,7 +1,7 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { Panel, Section } from '@/shared/components';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@em-app/ui';
 import { ItemList } from './itemList';
 
 import styles from './item-list-layout.module.scss';

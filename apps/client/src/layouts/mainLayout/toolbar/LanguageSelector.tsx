@@ -6,7 +6,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select/select';
+} from '@em-app/ui';
 import styles from './toolbar.module.scss';
 
 /** Render the language selector and reload the application after a locale change. */
