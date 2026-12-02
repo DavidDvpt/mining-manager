@@ -40,7 +40,17 @@
   min-width: 2.25rem;
   height: 2.25rem;
   min-height: 2.25rem;
-  padding: 0;
+  padding: 0.35rem;
+
+  .icon {
+    min-width: 0;
+    width: 100%;
+
+    svg {
+      width: 100%;
+      height: auto;
+    }
+  }
 }
 
 .default {
