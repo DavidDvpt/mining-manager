@@ -7,6 +7,8 @@ export type FormFieldProps = {
   error?: ReactNode;
   required?: boolean;
   inline?: boolean;
+  /** Visually hide the label while keeping it accessible to screen readers. */
+  labelHidden?: boolean;
   className?: string;
   labelClassName?: string;
   labelStart?: ReactNode;

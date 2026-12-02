@@ -16,7 +16,7 @@ import { getItemImageUrl } from '@/config/images';
 import { useTranslations } from '@/i18n/useTranslations';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { SubSection } from '@/shared/components/containers';
-import { Autocomplete } from '@/shared/components/form/Autocomplete';
+import { Autocomplete } from '@em-app/ui';
 import { MiningLootQuantityModal } from './MiningLootQuantityModal';
 import type { MiningSearchType } from '@/shared/types/mining';
 
@@ -100,7 +100,8 @@ export function MiningLootPanel({
           label={t('MINING.LOOT_SEARCH')}
           placeholder={t('MINING.LOOT_SEARCH_PLACEHOLDER')}
           optionClassName={styles.lootSuggestion}
-          popoverClassName={styles.lootSuggestions}
+          contentClassName={styles.lootSuggestions}
+          clearInputOnSelect
           options={candidates.map((item) => ({
             id: item.id,
             label: (
@@ -116,8 +117,8 @@ export function MiningLootPanel({
             ),
             searchText: item.name,
           }))}
-          onSelect={(id) => {
-            const item = candidates.find((candidate) => candidate.id === id);
+          onSelect={(option) => {
+            const item = candidates.find((candidate) => candidate.id === option.id);
             if (item) selectItem(item);
           }}
         />

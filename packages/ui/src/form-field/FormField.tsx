@@ -17,6 +17,7 @@ export function FormField({
   error,
   required = false,
   inline = false,
+  labelHidden = false,
   className,
   labelClassName,
   labelStart,
@@ -30,7 +31,7 @@ export function FormField({
       <Label
         htmlFor={id}
         required={required}
-        className={styles.label}
+        className={clsx(styles.label, labelHidden && styles.visuallyHidden)}
         labelClassName={labelClassName}
         start={labelStart}
         end={labelEnd}

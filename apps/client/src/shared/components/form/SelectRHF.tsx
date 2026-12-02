@@ -1,9 +1,7 @@
 import type { SelectHTMLAttributes } from 'react';
-import { FormField } from '@em-app/ui';
-import { cn } from '@/lib/utils/styles';
+import { FormField, NativeSelect } from '@em-app/ui';
 import { CustomSelectField, type CustomSelectProps } from './CustomSelectField';
 import { useSafeFormContext } from './useSafeFormContext';
-import styles from './select-rhf.module.scss';
 
 type NativeSelectProps = Omit<
   SelectHTMLAttributes<HTMLSelectElement>,
@@ -18,8 +16,8 @@ type NativeSelectProps = Omit<
 
 /**
  * Bind a native select or a custom option list to the current RHF form.
- * Native selects are rendered inside the shared form field layout, with optional
- * inline labeling.
+ * Native selects use the shared UI NativeSelect inside FormField, while custom
+ * selects keep their RHF selection logic through CustomSelectField.
  *
  * @returns The bound select field.
  */
@@ -39,24 +37,21 @@ export function SelectRHF(
       error={fieldState.error?.message}
       inline={inline}
     >
-      <select
+      <NativeSelect
         {...form.register(name)}
         {...nativeProps}
         id={selectId}
+        invalid={fieldState.invalid}
         aria-invalid={fieldState.invalid || undefined}
         aria-describedby={fieldState.error ? `${selectId}-error` : undefined}
-        className={cn(
-          styles.select,
-          fieldState.error && styles.invalid,
-          className,
-        )}
+        className={className}
       >
         {options.map((option): import('react').JSX.Element => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </FormField>
   );
 }

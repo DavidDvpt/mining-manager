@@ -119,6 +119,7 @@ function RefinageDependentFields({
         variant="custom"
         name="refinerLotId"
         label={t('MINING.REFINAGE_REFINER')}
+        labelHidden
         trigger={selected?.item.name ?? t('MINING.REFINAGE_CHOOSE_REFINER')}
         options={options}
       />
