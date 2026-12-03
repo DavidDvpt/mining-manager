@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import { useFormContext, useWatch } from 'react-hook-form';
+import {
+  FormButtonsSection,
+  GenericForm,
+  RadioRHF,
+  RadioRHFItem,
+} from '@em-app/form-rhf';
 import { Modal } from '@/shared/components/modal';
-import { GenericForm } from '@/shared/components/form/GenericForm';
-import { FormButtonsSection } from '@/shared/components/form/FormButtonsSection';
-import { RadioRHF, RadioRHFItem } from '@/shared/components/form/RadioRHF';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { getItemImageUrl } from '@/config/images';
 import { formatDecimalValue } from '@/shared/utils';

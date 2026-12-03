@@ -1,6 +1,12 @@
 export { Autocomplete } from './autocomplete';
 export type { AutocompleteOption, AutocompleteProps } from './autocomplete';
 export { Button, ButtonBase, buttonVariants } from './button';
+export { Checkbox } from './checkbox';
+export type { CheckboxProps } from './checkbox';
+export { Combobox } from './combobox';
+export type { ComboboxOption, ComboboxProps } from './combobox';
+export { RadioGroup, RadioGroupItem } from './radio-group';
+export type { RadioGroupItemProps, RadioGroupProps } from './radio-group';
 export type { ButtonBaseProps, ButtonProps } from './button';
 export { FormField } from './form-field';
 export type { FormFieldProps } from './form-field';

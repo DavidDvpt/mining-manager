@@ -13,8 +13,8 @@ import {
   RadioRHF,
   RadioRHFItem,
   SelectRHF,
-  SubSection,
-} from '@/shared/components';
+} from '@em-app/form-rhf';
+import { SubSection } from '@/shared/components';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { getItemImageUrl } from '@/config/images';
 import { useTranslations } from '@/i18n/useTranslations';
@@ -116,7 +116,6 @@ function RefinageDependentFields({
     <section aria-labelledby="refiner-selection-title">
       <Label id="refiner-selection-title">{t('MINING.REFINAGE_REFINER')}</Label>
       <SelectRHF
-        variant="custom"
         name="refinerLotId"
         label={t('MINING.REFINAGE_REFINER')}
         labelHidden
@@ -201,7 +200,7 @@ export function RefinageModal({
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['quantity'],
-          message: 'Quantity exceeds available stock',
+          message: t('TRANSACTIONS.QUANTITY_EXCEEDS_STOCK'),
         });
     });
   const lots = refinerQueries.flatMap((query) => query.data ?? []);
@@ -268,7 +267,7 @@ export function RefinageModal({
             toast.error(
               String(
                 (error as { response?: { data?: { message?: string } } })
-                  .response?.data?.message ?? 'Refinement failed',
+                  .response?.data?.message ?? t('MINING.REFINAGE_ERROR'),
               ),
             );
           }

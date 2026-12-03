@@ -1,7 +1,10 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { FormButtonsSection } from '@/shared/components';
-import type { MiningEquipment, MiningSessionFormValues } from '@/shared/types/mining';
+import { FormButtonsSection } from '@em-app/form-rhf';
+import type {
+  MiningEquipment,
+  MiningSessionFormValues,
+} from '@/shared/types/mining';
 import MiningFinderSection from './MiningFinderSection';
 import MiningSessionBaseSection from './MiningSessionBaseSection';
 import { calculateMiningSession } from './miningSessionCalculation';
@@ -21,7 +24,9 @@ export function MiningSessionFormContent({
   const { control, formState } = useFormContext<MiningSessionFormValues>();
   const values = useWatch({ control }) as MiningSessionFormValues;
   const estimate = calculateMiningSession(values, equipment);
-  const estimateMessages = new Set(estimate.issues.map((issue) => t(issue.message)));
+  const estimateMessages = new Set(
+    estimate.issues.map((issue) => t(issue.message)),
+  );
   return (
     <>
       <MiningSessionBaseSection />
@@ -55,7 +60,8 @@ export function MiningSessionFormContent({
         ))}
         {Object.entries(formState.errors).map(
           ([key, error]) =>
-            error?.message && !estimateMessages.has(String(error.message)) && (
+            error?.message &&
+            !estimateMessages.has(String(error.message)) && (
               <p key={key} role="alert" className={styles.error}>
                 {String(error.message)}
               </p>

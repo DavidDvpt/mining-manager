@@ -113,6 +113,7 @@ export type TranslationSchema = {
     REFINAGE_REFINER: string;
     REFINAGE_CHOOSE_REFINER: string;
     REFINAGE_QUANTITY: string;
+    REFINAGE_ERROR: string;
     COCKPIT_TOOLS: string;
     COCKPIT_VALUATIONS: string;
     VALUATION_COST: string;
@@ -156,6 +157,8 @@ export type TranslationSchema = {
     NO_ENHANCER: string;
     NO_ENHANCERS: string;
     CLOSE: string;
+    CLOSE_SESSION: string;
+    CLOSE_LOADING: string;
     CREATE_SUCCESS: string;
     CREATE_ERROR: string;
     CLOSE_SUCCESS: string;
@@ -166,7 +169,26 @@ export type TranslationSchema = {
     CLOSE_DECAY_EXCEEDS_TT: string;
     CLOSE_ENHANCER_INSUFFICIENT: string;
     SESSIONS_LIST: string;
-    SESSION_TABLE: { FINDER: string; AMP: string; ENHANCER: string; CLICKS: string; COST_TT: string; COST_TTC: string; GAIN_TT: string; GAIN_TTC: string; PROFIT_TT: string; PROFIT_TTC: string; RETURN: string; TOTAL: string; CURRENT: string; YES: string; NO: string; EMPTY: string; ERROR: string; LOADING: string };
+    SESSION_TABLE: {
+      FINDER: string;
+      AMP: string;
+      ENHANCER: string;
+      CLICKS: string;
+      COST_TT: string;
+      COST_TTC: string;
+      GAIN_TT: string;
+      GAIN_TTC: string;
+      PROFIT_TT: string;
+      PROFIT_TTC: string;
+      RETURN: string;
+      TOTAL: string;
+      CURRENT: string;
+      YES: string;
+      NO: string;
+      EMPTY: string;
+      ERROR: string;
+      LOADING: string;
+    };
     ACTIVE_VIEW: string;
     DESCRIPTION: string;
   };
@@ -179,6 +201,8 @@ export type TranslationSchema = {
     GROSS: string;
     NET: string;
     MARKUP: string;
+    TT: string;
+    TTC: string;
     FEE: string;
     TOTAL: string;
 
@@ -186,6 +210,7 @@ export type TranslationSchema = {
     INSTANCE: string;
     AUTO_COMPUTE: string;
     TYPE_DETAIL: string;
+    TYPE_DETAIL_AUCTION: string;
     PURCHASE_QUANTITY: string;
     TYPE_DETAIL_HAND_TO_HAND: string;
     TYPE_DETAIL_FOUND: string;
@@ -228,6 +253,7 @@ export type TranslationSchema = {
   TOOL_EDIT_MODAL: {
     REQUIRED: string;
     TITLE: string;
+    TIER: string;
     CANCEL: string;
     SAVE: string;
     SAVING: string;

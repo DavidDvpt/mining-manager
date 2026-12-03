@@ -1,6 +1,6 @@
 import { JSX, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { CheckboxRHF } from '@/shared/components/form/CheckboxRHF';
+import { CheckboxRHF } from '@em-app/form-rhf';
 import type {
   TransactionAction,
   TransactionFormValues,

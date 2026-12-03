@@ -1,6 +1,6 @@
 import { useMemo, type JSX, type RefObject } from 'react';
 import { useFormContext } from 'react-hook-form';
-import { InputRHF } from '@/shared/components/form/InputRHF';
+import { InputRHF } from '@em-app/form-rhf';
 import { parseInputValue } from '@/shared/utils';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { TransactionFormValues } from '@/shared/types/modal';
@@ -66,7 +66,7 @@ export function TransactionInputs({
       />
       <InputRHF
         name="tt"
-        label="TT"
+        label={t('TRANSACTION_MODAL.TT')}
         type="number"
         min={0}
         step="0.01"
@@ -89,7 +89,7 @@ export function TransactionInputs({
       />
       <InputRHF
         name="ttc"
-        label="TTC"
+        label={t('TRANSACTION_MODAL.TTC')}
         type="number"
         min={0}
         step="0.01"

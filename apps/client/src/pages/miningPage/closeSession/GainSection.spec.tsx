@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { MiningProducedLineResponse } from '@/api/generated/model';
-import { GenericForm } from '@/shared/components';
+import { GenericForm } from '@em-app/form-rhf';
 import { GainSection } from './GainSection';
 import { closeSessionSchema } from './closeSessionSchema';
 
@@ -42,9 +42,13 @@ it('groups produced items by refinement and material type', () => {
       <GainSection lines={lines} />
     </GenericForm>,
   );
-  expect(screen.getAllByRole('spinbutton').map((input) => input.getAttribute('name'))).toEqual([
-    'produced.ore', 'produced.matter', 'produced.refined',
-  ]);
+  expect(
+    screen
+      .getAllByRole('spinbutton')
+      .map((input) => input.getAttribute('name')),
+  ).toEqual(['produced.ore', 'produced.matter', 'produced.refined']);
   expect(screen.getAllByRole('heading')).toHaveLength(1);
-  expect(getComputedStyle(screen.getByRole('spinbutton', { name: 'Ore' })).textAlign).toBe('right');
+  expect(
+    getComputedStyle(screen.getByRole('spinbutton', { name: 'Ore' })).textAlign,
+  ).toBe('right');
 });

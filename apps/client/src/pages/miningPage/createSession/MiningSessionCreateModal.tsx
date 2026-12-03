@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { GenericForm, Modal } from '@/shared/components';
+import { GenericForm } from '@em-app/form-rhf';
+import { Modal } from '@/shared/components';
 import {
   getGetApiV1MiningCurrentQueryKey,
   getGetApiV1PlanetPlanetIdZoneQueryOptions,
@@ -84,7 +85,10 @@ export function MiningSessionCreateModal(): import('react').JSX.Element {
           return undefined;
         },
       );
-      if (sessionZone === undefined) { toast.error(t('MINING.CREATE_ERROR')); return; }
+      if (sessionZone === undefined) {
+        toast.error(t('MINING.CREATE_ERROR'));
+        return;
+      }
 
       const created = await mutation.mutateAsync({
         data: {

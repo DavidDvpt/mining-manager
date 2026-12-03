@@ -1,9 +1,12 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { SubSection, EntropiaImage } from '@/shared/components';
-import { RadioRHF, RadioRHFItem } from '@/shared/components/form/RadioRHF';
+import { RadioRHF, RadioRHFItem } from '@em-app/form-rhf';
 import { getItemImageUrl } from '@/config/images';
-import type { MiningEquipment, MiningSessionFormValues } from '@/shared/types/mining';
+import type {
+  MiningEquipment,
+  MiningSessionFormValues,
+} from '@/shared/types/mining';
 import { getAmplifierClicks, getMiningDecayMultiplier } from '../utils';
 import styles from './mining-session-form.module.scss';
 

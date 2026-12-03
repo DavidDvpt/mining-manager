@@ -14,7 +14,11 @@ export type AutocompleteProps = {
   options: AutocompleteOption[];
   /** Accessible label for the combobox input. */
   label: string;
+  /** Optional accessible name when the visible label is rendered elsewhere. */
+  ariaLabel?: string;
   placeholder?: string;
+  /** Show the full option list when the input receives focus, even before typing. */
+  showAllOnFocus?: boolean;
   /** Controlled selected option id. */
   value?: string | null;
   defaultValue?: string | null;

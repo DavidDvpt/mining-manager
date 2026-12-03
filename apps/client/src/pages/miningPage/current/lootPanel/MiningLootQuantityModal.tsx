@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { useTranslations } from '@/i18n/useTranslations';
-import { GenericForm } from '@/shared/components/form/GenericForm';
-import { InputRHF } from '@/shared/components/form/InputRHF';
-import { FormButtonsSection } from '@/shared/components/form/FormButtonsSection';
+import { FormButtonsSection, GenericForm, InputRHF } from '@em-app/form-rhf';
 import { Modal } from '@/shared/components/modal';
 import styles from './mining-loot-panel.module.scss';
 

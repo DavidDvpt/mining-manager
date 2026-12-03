@@ -1,13 +1,19 @@
 import { useEffect } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
-import { RadioRHF, RadioRHFItem } from '@/shared/components/form/RadioRHF';
+import {
+  ComboboxRHF,
+  InputRHF,
+  NativeSelectRHF,
+  RadioRHF,
+  RadioRHFItem,
+} from '@em-app/form-rhf';
+import { Section } from '@/shared/components';
 import {
   getGetApiV1PlanetPlanetIdZoneQueryKey,
   useGetApiV1Planet,
   useGetApiV1PlanetPlanetIdZone,
 } from '@/api/generated/miningManagerAPI';
-import { ComboboxRHF, InputRHF, SelectRHF, Section } from '@/shared/components';
 import { useTranslations } from '@/i18n/useTranslations';
 
 import type { MiningSessionFormValues } from '@/shared/types/mining';
@@ -76,7 +82,7 @@ export function MiningSessionBaseSection(): import('react').JSX.Element {
             </RadioRHFItem>
           </RadioRHF>
         </fieldset>
-        <SelectRHF
+        <NativeSelectRHF
           name="planet"
           label={t('MINING.PLANET')}
           required

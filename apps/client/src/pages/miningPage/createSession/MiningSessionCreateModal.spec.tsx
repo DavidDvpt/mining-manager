@@ -33,6 +33,15 @@ Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
   value: vi.fn(),
 });
 
+/** Return the closest matching ancestor, failing the test when none exists. */
+function requiredAncestor(element: HTMLElement, selector: string): HTMLElement {
+  const ancestor = element.closest(selector);
+  if (!ancestor) {
+    throw new Error(`Expected ${selector} ancestor for ${element.outerHTML}`);
+  }
+  return ancestor;
+}
+
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   createZone: vi.fn(),
@@ -269,13 +278,25 @@ describe('mining creation route', () => {
     const zone = screen.getByRole<HTMLInputElement>('combobox', {
       name: 'Zone',
     });
-    expect(zone.list?.options[0]?.value).toBe('Port Atlantis');
+    fireEvent.focus(zone);
+    expect(
+      within(screen.getByRole('listbox', { name: 'Zone' })).getByRole(
+        'option',
+        {
+          name: 'Port Atlantis',
+        },
+      ),
+    ).toBeTruthy();
     fireEvent.change(zone, { target: { value: 'Port Atlantis' } });
 
     const planet = screen.getByRole('combobox', { name: 'Planète' });
     fireEvent.change(planet, { target: { value: 'arkadia' } });
     expect(zone.value).toBe('');
-    expect(zone.list?.options).toHaveLength(0);
+    expect(
+      within(screen.getByRole('listbox', { name: 'Zone' })).queryAllByRole(
+        'option',
+      ),
+    ).toHaveLength(0);
 
     fireEvent.change(planet, { target: { value: 'planet' } });
     fireEvent.change(zone, { target: { value: 'Port Atlantis' } });
@@ -335,7 +356,10 @@ describe('mining creation route', () => {
     });
     const total = screen.getByText(/Coût estimé/).textContent;
     const excavation = within(
-      screen.getByRole('heading', { name: 'Excavation' }).closest('section')!,
+      requiredAncestor(
+        screen.getByRole('heading', { name: 'Excavation' }),
+        'section',
+      ),
     );
 
     selectTool('Sélectionner un excavateur', /Excavator · T2/);
@@ -431,7 +455,7 @@ describe('mining creation route', () => {
     const clicks = screen.getByLabelText('Nombre de clics');
     fireEvent.click(screen.getByRole('radio', { name: /Amp 1/ }));
     const amplifier = within(
-      screen.getByRole('radio', { name: /Amp 1/ }).closest('label')!,
+      requiredAncestor(screen.getByRole('radio', { name: /Amp 1/ }), 'label'),
     );
     await act(async () => {
       fireEvent.change(clicks, { target: { value: '91' } });

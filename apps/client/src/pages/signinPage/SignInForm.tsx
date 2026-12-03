@@ -1,6 +1,11 @@
 import type { ApiError } from '@/lib/axios/types';
 import { useTranslations } from '@/i18n/useTranslations';
-import { FormButtonsSection, GenericForm, InputRHF } from '@/shared/components';
+import {
+  FormButtonsSection,
+  GenericForm,
+  PasswordInputRHF,
+  InputRHF,
+} from '@em-app/form-rhf';
 import { createSignInSchema, type SignInValues } from './signInSchema';
 import styles from './sign-in-form.module.scss';
 
@@ -31,11 +36,12 @@ export function SignInForm({
         type="text"
         autoComplete="username"
       />
-      <InputRHF
+      <PasswordInputRHF
         name="password"
         label={t('AUTH.SIGNIN.PASSWORD')}
-        type="password"
         autoComplete="current-password"
+        showPasswordLabel={t('AUTH.SIGNIN.SHOW_PASSWORD')}
+        hidePasswordLabel={t('AUTH.SIGNIN.HIDE_PASSWORD')}
       />
       {error ? (
         <p className={styles.formError} role="alert">

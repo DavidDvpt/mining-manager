@@ -8,7 +8,8 @@ import {
   usePatchApiV1MiningSessionIdClose,
 } from '@/api/generated/miningManagerAPI';
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
-import { GenericForm, Modal, FormButtonsSection } from '@/shared/components';
+import { FormButtonsSection, GenericForm } from '@em-app/form-rhf';
+import { Modal } from '@/shared/components';
 import { CostSection } from './CostSection';
 import { GainSection } from './GainSection';
 import {
@@ -52,7 +53,7 @@ export function CloseSessionModal({
       });
       toast.success(t('MINING.CLOSE_SUCCESS'));
       navigate('/mining/list');
-    } catch (error) {
+    } catch {
       toast.error(t('MINING.CLOSE_ERROR'));
     }
   }
@@ -66,10 +67,10 @@ export function CloseSessionModal({
         if (!open && !mutation.isPending) onCancel();
       }}
       noClose={mutation.isPending}
-      title="Clôturer la session"
+      title={t('MINING.CLOSE_SESSION')}
     >
       {lines.isPending ? (
-        <p>Chargement…</p>
+        <p>{t('MINING.CLOSE_LOADING')}</p>
       ) : lines.isError ? (
         <p role="alert">{t('MINING.CLOSE_LOOT_ERROR')}</p>
       ) : missingLines ? (
@@ -100,8 +101,8 @@ export function CloseSessionModal({
           <GainSection lines={lines.data} />
           <FormButtonsSection
             onCancel={onCancel}
-            cancelLabel="Annuler"
-            submitLabel="Clôturer la session"
+            cancelLabel={t('MINING.LOOT_CANCEL')}
+            submitLabel={t('MINING.CLOSE_SESSION')}
             submitDisabled={mutation.isPending}
             cancelDisabled={mutation.isPending}
           />

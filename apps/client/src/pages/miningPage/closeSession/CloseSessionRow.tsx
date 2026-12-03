@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { InputRHF } from '@/shared/components/form/InputRHF';
+import { InputRHF } from '@em-app/form-rhf';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import styles from './close-session.module.scss';
 

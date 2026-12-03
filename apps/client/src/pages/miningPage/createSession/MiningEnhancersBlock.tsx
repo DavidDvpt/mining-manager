@@ -1,9 +1,12 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { useEffect } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { AppIcon, SelectRHF, SubSection } from '@/shared/components';
-import type { MiningSessionFormValues } from '@/shared/types/mining';
-import type { MiningEquipment } from './useMiningEquipment';
+import { NativeSelectRHF } from '@em-app/form-rhf';
+import { AppIcon, SubSection } from '@/shared/components';
+import type {
+  MiningEquipment,
+  MiningSessionFormValues,
+} from '@/shared/types/mining';
 import styles from './mining-session-form.module.scss';
 
 type Props = {
@@ -88,7 +91,7 @@ export function MiningEnhancersBlock({
               </button>
             </div>
           ) : (
-            <SelectRHF
+            <NativeSelectRHF
               key={socket}
               inline
               name={name}

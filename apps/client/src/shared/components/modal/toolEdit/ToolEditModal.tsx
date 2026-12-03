@@ -5,7 +5,7 @@ import {
   useGetApiV1LotsUnstackableItemItemId,
   usePutApiV1LotsUnstackableLotId,
 } from '@/api/generated/miningManagerAPI';
-import { FormButtonsSection, GenericForm, InputRHF } from '@/shared/components';
+import { FormButtonsSection, GenericForm, InputRHF } from '@em-app/form-rhf';
 import { Modal } from '@/shared/components/modal';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from '@/i18n/useTranslations';
@@ -48,8 +48,10 @@ export function ToolEditModal({
     },
   });
   const lot =
-    lotsQuery.data?.find((candidate): boolean =>
-      candidate.id === lotId && isAvailableTransactionLot(candidate, item?.id ?? ''),
+    lotsQuery.data?.find(
+      (candidate): boolean =>
+        candidate.id === lotId &&
+        isAvailableTransactionLot(candidate, item?.id ?? ''),
     ) ?? null;
   const canEditTier = shouldShowTier(item);
   const canEditTt = shouldShowTt(item);
@@ -74,15 +76,19 @@ export function ToolEditModal({
   );
   const tierLabel = useMemo(
     (): import('react').JSX.Element => (
-      <ToolEditFieldLabel range="0 - 10">Tier</ToolEditFieldLabel>
+      <ToolEditFieldLabel range="0 - 10">
+        {t('TOOL_EDIT_MODAL.TIER')}
+      </ToolEditFieldLabel>
     ),
-    [],
+    [t],
   );
   const ttLabel = useMemo(
     (): import('react').JSX.Element => (
-      <ToolEditFieldLabel range={`0 - ${maxTt ?? '—'}`}>TT</ToolEditFieldLabel>
+      <ToolEditFieldLabel range={`0 - ${maxTt ?? '—'}`}>
+        {t('TRANSACTION_MODAL.TT')}
+      </ToolEditFieldLabel>
     ),
-    [maxTt],
+    [maxTt, t],
   );
 
   if (!item) return null;
@@ -100,7 +106,14 @@ export function ToolEditModal({
     setError(null);
     try {
       const freshLots = await lotsQuery.refetch();
-      if (freshLots.isError || !freshLots.data?.some((candidate) => candidate.id === lotId && isAvailableTransactionLot(candidate, item.id))) {
+      if (
+        freshLots.isError ||
+        !freshLots.data?.some(
+          (candidate) =>
+            candidate.id === lotId &&
+            isAvailableTransactionLot(candidate, item.id),
+        )
+      ) {
         throw new Error(t('TRANSACTION_MODAL.UNAVAILABLE'));
       }
       await updateLot.mutateAsync({

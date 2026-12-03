@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { GenericForm } from '@/shared/components/form/GenericForm';
-import { FormButtonsSection } from '@/shared/components/form/FormButtonsSection';
+import { FormButtonsSection, GenericForm } from '@em-app/form-rhf';
 import { Modal } from '@/shared/components/modal';
 import type {
   TransactionFormValues,

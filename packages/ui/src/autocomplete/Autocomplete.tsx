@@ -30,7 +30,9 @@ function getOptionSearchText(option: AutocompleteOption): string {
 export function Autocomplete({
   options,
   label,
+  ariaLabel,
   placeholder,
+  showAllOnFocus = false,
   value,
   defaultValue = null,
   onValueChange,
@@ -84,7 +86,7 @@ export function Autocomplete({
     );
   }, [options, query]);
 
-  const expanded = isOpen && query.length > 0;
+  const expanded = isOpen && (showAllOnFocus || query.length > 0);
 
   /** Update open state through controlled or uncontrolled mode. */
   const setOpen = (nextOpen: boolean): void => {
@@ -124,7 +126,7 @@ export function Autocomplete({
         <Input
           id={listId}
           name={name}
-          aria-label={label}
+          aria-label={ariaLabel ?? label}
           placeholder={placeholder}
           role="combobox"
           aria-expanded={expanded}
@@ -138,6 +140,7 @@ export function Autocomplete({
           autoComplete="off"
           disabled={disabled}
           invalid={invalid}
+          aria-invalid={invalid || undefined}
           required={required}
           value={query}
           className={clsx(className, inputClassName)}
@@ -177,7 +180,11 @@ export function Autocomplete({
           align="start"
           sideOffset={4}
         >
-          <div id={`${listId}-listbox`} role="listbox" aria-label={label}>
+          <div
+            id={`${listId}-listbox`}
+            role="listbox"
+            aria-label={ariaLabel ?? label}
+          >
             {results.map((option, index) => (
               <button
                 type="button"

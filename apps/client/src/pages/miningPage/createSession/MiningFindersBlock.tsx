@@ -1,7 +1,10 @@
 import { useTranslations } from '@/i18n/useTranslations';
 import { useEffect } from 'react';
 import { useFormContext } from 'react-hook-form';
-import type { MiningSessionFormValues } from '@/shared/types/mining';
+import type {
+  MiningEquipment,
+  MiningSessionFormValues,
+} from '@/shared/types/mining';
 import {
   formatDecimalValue,
   formatRoundedDecimalValue,
@@ -11,7 +14,6 @@ import {
   calculateMiningSession,
   selectUsefulFinders,
 } from './miningSessionCalculation';
-import type { MiningEquipment } from './useMiningEquipment';
 import { toPositiveNumber } from '../utils';
 import { MiningToolLots } from './MiningToolLots';
 
@@ -95,8 +97,8 @@ export function MiningFindersBlock({
               details: (
                 <>
                   <div>
-                    {t('MINING.SETUP.FINDER_DECAY')} · TT: {' '}
-                    {formatFinderCost(estimate.finderDecayByLot[lot.id])} / TTC: {' '}
+                    {t('MINING.SETUP.FINDER_DECAY')} · TT:{' '}
+                    {formatFinderCost(estimate.finderDecayByLot[lot.id])} / TTC:{' '}
                     {formatFinderCost(estimate.finderTtcByLot[lot.id])}
                   </div>
                   <div>

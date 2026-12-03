@@ -10,8 +10,8 @@ import {
   FormButtonsSection,
   GenericForm,
   InputRHF,
-  SelectRHF,
-} from '@/shared/components';
+  NativeSelectRHF,
+} from '@em-app/form-rhf';
 import { useMiningEnhancerInventory } from '@/shared/hooks';
 
 type RecoverySocket = {
@@ -40,7 +40,7 @@ function RecoverySockets({
       <legend>{label}</legend>
       {sockets.map(({ id, label, options }) => (
         <div key={id}>
-          <SelectRHF
+          <NativeSelectRHF
             name={`sockets.${id}.itemId`}
             label={label}
             options={[

@@ -1,7 +1,6 @@
 import { CreateStackableBuyRequestTypeDetail } from '@/api/generated/model/createStackableBuyRequestTypeDetail';
 import { useTranslations } from '@/i18n/useTranslations';
-import { InputRHF } from '@/shared/components/form/InputRHF';
-import { SelectRHF } from '@/shared/components/form/SelectRHF';
+import { InputRHF, NativeSelectRHF } from '@em-app/form-rhf';
 import styles from './transaction-modal.module.scss';
 
 type TransactionTypeAndQuantityFieldsProps = {
@@ -16,8 +15,8 @@ export function TransactionTypeAndQuantityFields({
 }: TransactionTypeAndQuantityFieldsProps): import('react').JSX.Element {
   const { t } = useTranslations();
   const labels: Record<string, string> = {
-    TT: 'TT',
-    AUCTION: 'Auction',
+    TT: t('TRANSACTION_MODAL.TT'),
+    AUCTION: t('TRANSACTION_MODAL.TYPE_DETAIL_AUCTION'),
     HAND_TO_HAND: t('TRANSACTION_MODAL.TYPE_DETAIL_HAND_TO_HAND'),
     FOUND: t('TRANSACTION_MODAL.TYPE_DETAIL_FOUND'),
     GIFT: t('TRANSACTION_MODAL.TYPE_DETAIL_GIFT'),
@@ -27,7 +26,7 @@ export function TransactionTypeAndQuantityFields({
 
   return (
     <div className={styles.typeDetailFields}>
-      <SelectRHF
+      <NativeSelectRHF
         name="type_detail"
         label={t('TRANSACTION_MODAL.TYPE_DETAIL')}
         className={styles.typeDetailSelect}

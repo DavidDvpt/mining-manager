@@ -1,12 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslations } from '@/i18n/useTranslations';
-import {
-  AppIcon,
-  EntropiaImage,
-  SelectRHF,
-  SubSection,
-} from '@/shared/components';
+import { SelectRHF } from '@em-app/form-rhf';
+import { AppIcon, EntropiaImage, SubSection } from '@/shared/components';
 import { getItemImageUrl } from '@/config/images';
 import type {
   FinderResponse,
@@ -107,7 +103,6 @@ export function MiningToolLots({
       <div className={styles.lotList}>
         {!selected.length && options.length > 0 && (
           <SelectRHF
-            variant="custom"
             name={field}
             selection="replace"
             label={chooseLabel}
@@ -156,7 +151,6 @@ export function MiningToolLots({
             </button>
           ) : (
             <SelectRHF
-              variant="custom"
               name={field}
               label={addLabel}
               trigger={chooseLabel}
