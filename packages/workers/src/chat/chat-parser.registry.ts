@@ -1,3 +1,6 @@
+import { parseClaim } from './claim.parser.ts';
+import { parseReceivedItem } from './received-item.parser.ts';
+import { parseGlobal } from './global.parser.ts';
 import type { ChatEvent } from './chat-event.types.ts';
 import type { ChatCategory } from './chat-parser.config.ts';
 
@@ -11,4 +14,8 @@ export type ChatParserRegistry = {
   readonly [Category in ChatCategory]?: ChatParser<Category>;
 };
 
-export const chatParserRegistry: ChatParserRegistry = {};
+export const chatParserRegistry: ChatParserRegistry = {
+  claims: parseClaim,
+  receivedItems: parseReceivedItem,
+  globals: parseGlobal,
+};

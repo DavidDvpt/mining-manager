@@ -74,7 +74,7 @@ describe('parseChatLine', () => {
   it('skips enabled categories without a parser in the production registry', () => {
     expect(
       parseChatLine('fixture line', {
-        categories: { ...chatParserConfig, claims: true },
+        categories: { ...chatParserConfig, combat: true },
       }),
     ).toEqual([]);
   });
