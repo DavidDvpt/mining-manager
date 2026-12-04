@@ -12,3 +12,14 @@ export type {
   ChatParser,
   ChatParserRegistry,
 } from './chat/chat-parser.registry.ts';
+export {
+  ChatLogReader,
+  type ChatLogReaderError,
+  type ChatLogReaderOptions,
+  type ChatLogStartResult,
+} from './chat/chat-log-reader.ts';
+export type { ChatLogSnapshot, ChatLogSource } from './chat/chat-log-source.ts';
+export {
+  createBrowserChatLogSource,
+  type BrowserChatLogHandle,
+} from './chat/browser-chat-log-source.ts';
