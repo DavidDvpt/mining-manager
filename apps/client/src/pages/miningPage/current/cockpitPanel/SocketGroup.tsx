@@ -1,9 +1,15 @@
-import { MiningEnhancerUsageResponse } from "@/api/generated/model";
-import { useTranslations } from "@/i18n/useTranslations";
-import { EntropiaImage, Tooltip, TooltipProvider } from "@/shared";
+import { MiningEnhancerUsageResponse } from '@/api/generated/model';
+import { useTranslations } from '@/i18n/useTranslations';
+import {
+  EntropiaImage,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/shared';
 
-import styles from './mining-session-cockpit.module.scss'
-import { ChevronDown, ChevronUp } from "lucide-react";
+import styles from './mining-session-cockpit.module.scss';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 /** Show selected sockets with their stock, usage and bounded adjustment controls. */
 type SocketGroupProps = {
@@ -28,14 +34,17 @@ export function SocketGroup({
         {enhancers.map(({ socket, item, quantity, stock }) => (
           <li className={styles.socket} key={item.id}>
             <span>S{socket}</span>
-            <Tooltip content={item.name}>
-              <span tabIndex={0}>
-                <EntropiaImage
-                  imageId={item.imgId}
-                  alt={item.name}
-                  size="small"
-                />
-              </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0}>
+                  <EntropiaImage
+                    imageId={item.imgId}
+                    alt={item.name}
+                    size="small"
+                  />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{item.name}</TooltipContent>
             </Tooltip>
             <span
               title={`${t('MINING.ENHANCER_STOCK').replace('{stock}', String(stock))} / ${t('MINING.ENHANCER_USED')}`}

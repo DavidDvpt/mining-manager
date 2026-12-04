@@ -1,0 +1,110 @@
+.list {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: auto;
+  color: var(--text);
+}
+
+.bordered {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  min-width: 0;
+  min-height: var(--data-list-row-height, 44px);
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.body {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  min-width: 0;
+  min-height: var(--data-list-row-height, 44px);
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row:hover {
+  background: var(--surface-hover);
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.cell {
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell[data-align='center'] {
+  text-align: center;
+}
+
+.cell[data-align='right'] {
+  text-align: right;
+}
+
+.headerCell {
+  line-height: 1.1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.footerRow {
+  display: flex;
+  min-width: 0;
+  min-height: var(--data-list-row-height, 44px);
+  align-items: center;
+}
+
+.footerCell {
+  min-width: 0;
+}
+
+.state {
+  padding: 1rem;
+  color: var(--text-muted);
+}
+
+.errorState {
+  color: var(--danger);
+}

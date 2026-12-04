@@ -29,6 +29,11 @@ export function getLocaleFromDocument(): Locale {
     : DEFAULT_LOCALE;
 }
 
+/** Convert an application locale to the BCP 47 tag expected by Intl APIs. */
+export function getIntlLocale(locale: Locale): string {
+  return locale.replace('_', '-');
+}
+
 /** Return the translation table for a resolved locale. */
 export function getTranslations(locale: Locale): TranslationSchema {
   return localeTranslations[locale] ?? localeTranslations[DEFAULT_LOCALE];

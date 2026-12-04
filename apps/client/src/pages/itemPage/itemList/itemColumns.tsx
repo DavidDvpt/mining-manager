@@ -1,27 +1,35 @@
+import type { DataListColumn } from '@em-app/ui';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
-import { AppIconName } from '@/shared/components/icon';
-import { createIconColumn } from '../../../shared/appList/columns/createIconColumn';
-import type { ItemColumn, ItemRow } from '@/shared/types/listItem';
+import { AppIcon, AppIconName } from '@/shared/components/icon';
+import type { ItemRow } from '@/shared/types/listItem';
 import { formatDecimalValue } from '@/shared/utils';
 import type { TranslationKey } from '@/i18n/types';
 import styles from './item-list.module.scss';
+import { valueOrDash } from './itemColumns.utils';
 import { JSX } from 'react/jsx-runtime';
 
-const valueOrDash = (value: unknown): string =>
-  value === null || value === undefined || value === '' ? '—' : String(value);
 type Translate = (key: TranslationKey) => string;
+
+/** Shared layout settings for every icon action column. */
+const iconColumnBase = {
+  kind: 'icon',
+  label: '',
+  flex: '0 0 2.75rem',
+  align: 'center',
+  bodyCellClassName: styles.actionCell,
+} satisfies Partial<DataListColumn<ItemRow>>;
 
 /** Create common store columns and optionally include the decay column. */
 export const createCommonItemColumns = (
   t: Translate,
   options: { includeDecay?: boolean } = {},
-): ItemColumn[] => {
-  const columns: ItemColumn[] = [
+): DataListColumn<ItemRow>[] => {
+  const columns: DataListColumn<ItemRow>[] = [
     {
       key: 'image',
       label: '',
       flex: '0 0 4rem',
-      cellClassName: styles.imageColumn,
+      bodyCellClassName: styles.imageColumn,
       render: (row): JSX.Element => (
         <EntropiaImage
           url={row.imageUrl}
@@ -39,7 +47,7 @@ export const createCommonItemColumns = (
     },
     {
       key: 'tt',
-      label: 'TT',
+      label: t('ITEM_STORE.TT'),
       flex: '0 1 6rem',
       align: 'right',
       render: (row): string => formatDecimalValue(row.tt),
@@ -60,7 +68,7 @@ export const createCommonItemColumns = (
 };
 
 /** Create the stock column shared by every catalogue row. */
-export const createStockColumn = (t: Translate): ItemColumn => ({
+export const createStockColumn = (t: Translate): DataListColumn<ItemRow> => ({
   key: 'stock',
   label: t('ITEM_STORE.STOCK'),
   flex: '0 1 6rem',
@@ -78,83 +86,85 @@ export const itemDetail =
 export const createBuyColumn = (
   t: Translate,
   onBuy?: (row: ItemRow) => void,
-): ItemColumn =>
-  createIconColumn({
-    key: 'buy',
-    icon: AppIconName.ShoppingCart,
-    variant: 'primary',
-    ariaLabel: t('ITEM_STORE.BUY'),
-    title: t('ITEM_STORE.BUY'),
-    onClick: onBuy,
-  });
+): DataListColumn<ItemRow> => ({
+  ...iconColumnBase,
+  key: 'buy',
+  icon: <AppIcon name={AppIconName.ShoppingCart} />,
+  iconVariant: 'primary',
+  iconAriaLabel: t('ITEM_STORE.BUY'),
+  iconTooltip: t('ITEM_STORE.BUY'),
+  onCellClick: onBuy,
+});
 
 /** Create the sell action column, hiding the action when stock is empty. */
 export const createSellColumn = (
   t: Translate,
   onSell?: (row: ItemRow) => void,
-): ItemColumn =>
-  createIconColumn({
-    key: 'sell',
-    icon: AppIconName.HandCoins,
-    variant: 'ternary',
-    ariaLabel: t('ITEM_STORE.SELL'),
-    title: t('ITEM_STORE.SELL'),
-    className: styles.sellButton,
-    isVisible: (row): boolean => (row.stock ?? 0) > 0,
-    onClick: onSell,
-  });
+): DataListColumn<ItemRow> => ({
+  ...iconColumnBase,
+  key: 'sell',
+  icon: <AppIcon name={AppIconName.HandCoins} />,
+  iconVariant: 'ternary',
+  iconAriaLabel: t('ITEM_STORE.SELL'),
+  iconTooltip: t('ITEM_STORE.SELL'),
+  iconClassName: styles.sellButton,
+  isIconVisible: (row): boolean => (row.stock ?? 0) > 0,
+  onCellClick: onSell,
+});
 
 /** Create the primary edit action for owned editable tool rows. */
 export const createEditColumn = (
   t: Translate,
   onEdit?: (row: ItemRow) => void,
-): ItemColumn =>
-  createIconColumn({
-    key: 'edit',
-    icon: AppIconName.Pencil,
-    variant: 'primary',
-    ariaLabel: t('ITEM_STORE.EDIT'),
-    title: t('ITEM_STORE.EDIT'),
-    isVisible: (row): boolean => {
-      const isEditableTool =
-        row.kind === 'finder' ||
-        row.kind === 'excavator' ||
-        (!row.details.isLimited &&
-          (row.kind === 'refiner' || row.kind === 'finder-amplifier'));
-      return isEditableTool && (row.stock ?? 0) > 0;
-    },
-    onClick: onEdit,
-  });
+): DataListColumn<ItemRow> => ({
+  ...iconColumnBase,
+  key: 'edit',
+  icon: <AppIcon name={AppIconName.Pencil} />,
+  iconVariant: 'primary',
+  iconAriaLabel: t('ITEM_STORE.EDIT'),
+  iconTooltip: t('ITEM_STORE.EDIT'),
+  isIconVisible: (row): boolean => {
+    const isEditableTool =
+      row.kind === 'finder' ||
+      row.kind === 'excavator' ||
+      (!row.details.isLimited &&
+        (row.kind === 'refiner' || row.kind === 'finder-amplifier'));
+    return isEditableTool && (row.stock ?? 0) > 0;
+  },
+  onCellClick: onEdit,
+});
 
 /** Create the item financial-summary column shared by every item-store list. */
-export const createSummaryColumn = (t: Translate): ItemColumn =>
-  createIconColumn({
-    key: 'summary',
-    icon: AppIconName.ChartNoAxesCombined,
-    variant: 'ternary',
-    ariaLabel: t('ITEM_STORE.FINANCIAL_SUMMARY'),
-    title: t('ITEM_STORE.FINANCIAL_SUMMARY'),
-  });
+export const createSummaryColumn = (t: Translate): DataListColumn<ItemRow> => ({
+  ...iconColumnBase,
+  key: 'summary',
+  icon: <AppIcon name={AppIconName.ChartNoAxesCombined} />,
+  iconVariant: 'ternary',
+  iconAriaLabel: t('ITEM_STORE.FINANCIAL_SUMMARY'),
+  iconTooltip: t('ITEM_STORE.FINANCIAL_SUMMARY'),
+});
 
 /** Create the refining action for material rows with a known recipe. */
 export const createRefineColumn = (
   t: Translate,
   onRefine?: (row: ItemRow) => void,
-): ItemColumn =>
-  createIconColumn({
-    key: 'refine',
-    icon: AppIconName.FlaskConical,
-    variant: 'ternary',
-    ariaLabel: t('MINING.LOOT_REFINE'),
-    title: t('MINING.LOOT_REFINE'),
-    className: styles.refineButton,
-    isDisabled: (row): boolean =>
-      row.kind !== 'material' || !row.refinable || (row.stock ?? 0) <= 0,
-    onClick: onRefine,
-  });
+): DataListColumn<ItemRow> => ({
+  ...iconColumnBase,
+  key: 'refine',
+  icon: <AppIcon name={AppIconName.FlaskConical} />,
+  iconVariant: 'ternary',
+  iconAriaLabel: t('MINING.LOOT_REFINE'),
+  iconTooltip: t('MINING.LOOT_REFINE'),
+  iconClassName: styles.refineButton,
+  disabled: (row): boolean =>
+    row.kind !== 'material' || !row.refinable || (row.stock ?? 0) <= 0,
+  onCellClick: onRefine,
+});
 
 /** Return columns specific to finder catalogue rows. */
-export const createFinderColumns = (t: Translate): ItemColumn[] => [
+export const createFinderColumns = (
+  t: Translate,
+): DataListColumn<ItemRow>[] => [
   ...createCommonItemColumns(t),
   {
     key: 'depth',
@@ -180,7 +190,9 @@ export const createFinderColumns = (t: Translate): ItemColumn[] => [
 ];
 
 /** Return columns specific to excavator catalogue rows. */
-export const createExcavatorColumns = (t: Translate): ItemColumn[] => [
+export const createExcavatorColumns = (
+  t: Translate,
+): DataListColumn<ItemRow>[] => [
   ...createCommonItemColumns(t),
   {
     key: 'efficiency',
@@ -192,7 +204,9 @@ export const createExcavatorColumns = (t: Translate): ItemColumn[] => [
 ];
 
 /** Return columns specific to refiner catalogue rows. */
-export const createRefinerColumns = (t: Translate): ItemColumn[] => [
+export const createRefinerColumns = (
+  t: Translate,
+): DataListColumn<ItemRow>[] => [
   ...createCommonItemColumns(t),
   {
     key: 'usePerMinute',
@@ -204,7 +218,9 @@ export const createRefinerColumns = (t: Translate): ItemColumn[] => [
 ];
 
 /** Return columns specific to finder-amplifier catalogue rows. */
-export const createFinderAmplifierColumns = (t: Translate): ItemColumn[] => [
+export const createFinderAmplifierColumns = (
+  t: Translate,
+): DataListColumn<ItemRow>[] => [
   ...createCommonItemColumns(t),
   {
     key: 'efficiency',
@@ -223,7 +239,9 @@ export const createFinderAmplifierColumns = (t: Translate): ItemColumn[] => [
 ];
 
 /** Return columns specific to enhancer catalogue rows. */
-export const createEnhancerColumns = (t: Translate): ItemColumn[] => [
+export const createEnhancerColumns = (
+  t: Translate,
+): DataListColumn<ItemRow>[] => [
   ...createCommonItemColumns(t, { includeDecay: false }),
   {
     key: 'type',
@@ -244,7 +262,7 @@ export const createEnhancerColumns = (t: Translate): ItemColumn[] => [
 export const createMaterialColumns = (
   t: Translate,
   options: { includeType?: boolean } = {},
-): ItemColumn[] => {
+): DataListColumn<ItemRow>[] => {
   const columns = createCommonItemColumns(t, { includeDecay: false });
 
   if (options.includeType) {

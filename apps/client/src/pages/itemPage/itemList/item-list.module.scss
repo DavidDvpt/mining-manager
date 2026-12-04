@@ -21,6 +21,13 @@
   padding-block: 2px;
 }
 
+.actionCell.actionCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
 .imageColumn > :first-child {
   display: flex;
   align-items: center;

@@ -5,6 +5,21 @@ export { Checkbox } from './checkbox';
 export type { CheckboxProps } from './checkbox';
 export { Combobox } from './combobox';
 export type { ComboboxOption, ComboboxProps } from './combobox';
+export { DataList } from './data-list';
+export type {
+  DataListAlign,
+  DataListBodyProps,
+  DataListCellRendererProps,
+  DataListColumn,
+  DataListColumnKind,
+  DataListFooterProps,
+  DataListHeaderProps,
+  DataListProps,
+  DataListSelectOption,
+  DataListValueOrFactory,
+} from './data-list';
+export { IconCell } from './icon-cell';
+export type { IconCellProps } from './icon-cell';
 export { RadioGroup, RadioGroupItem } from './radio-group';
 export type { RadioGroupItemProps, RadioGroupProps } from './radio-group';
 export type { ButtonBaseProps, ButtonProps } from './button';
@@ -76,3 +91,27 @@ export type {
   SwitchProps,
   SwitchThumbBaseProps,
 } from './switch';
+export {
+  Tooltip,
+  TooltipArrow,
+  TooltipArrowBase,
+  TooltipBase,
+  TooltipContent,
+  TooltipContentBase,
+  TooltipProvider,
+  TooltipProviderBase,
+  TooltipTrigger,
+  TooltipTriggerBase,
+} from './tooltip';
+export type {
+  TooltipArrowBaseProps,
+  TooltipArrowProps,
+  TooltipBaseProps,
+  TooltipContentBaseProps,
+  TooltipContentProps,
+  TooltipProps,
+  TooltipProviderBaseProps,
+  TooltipProviderProps,
+  TooltipTriggerBaseProps,
+  TooltipTriggerProps,
+} from './tooltip';

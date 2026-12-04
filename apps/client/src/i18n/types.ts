@@ -226,6 +226,10 @@ export type TranslationSchema = {
     QUANTITY: string;
     CREATED_AT: string;
     STATUS: string;
+    STATUS_RUNNING: string;
+    STATUS_SOLDED: string;
+    STATUS_RETURNED: string;
+    STATUS_CANCELLED: string;
     LOADING: string;
     ERROR: string;
     EMPTY: string;
@@ -235,6 +239,7 @@ export type TranslationSchema = {
     ERROR: string;
     EMPTY: string;
     NAME: string;
+    TT: string;
     DECAY: string;
     STOCK: string;
     BUY: string;

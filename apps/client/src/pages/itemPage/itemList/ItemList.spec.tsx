@@ -47,10 +47,23 @@ describe('ItemList', () => {
   });
 
   it('enables refining only for materials with recipes', () => {
-    render(<ItemList kind="material" rows={[
-      ({ ...createRow(1), id: 'refinable', refinable: true } as unknown as ItemRow),
-      ({ ...createRow(1), id: 'not-refinable', refinable: false } as unknown as ItemRow),
-    ]} />);
+    render(
+      <ItemList
+        kind="material"
+        rows={[
+          {
+            ...createRow(1),
+            id: 'refinable',
+            refinable: true,
+          } as unknown as ItemRow,
+          {
+            ...createRow(1),
+            id: 'not-refinable',
+            refinable: false,
+          } as unknown as ItemRow,
+        ]}
+      />,
+    );
 
     const buttons = screen.getAllByRole('button', { name: 'Refine' });
     expect((buttons[0] as HTMLButtonElement).disabled).toBe(false);
@@ -58,7 +71,15 @@ describe('ItemList', () => {
   });
 
   it('disables refining when the material stock is empty', () => {
-    render(<ItemList kind="material" rows={[{ ...createRow(0), refinable: true } as unknown as ItemRow]} />);
-    expect((screen.getByRole('button', { name: 'Refine' }) as HTMLButtonElement).disabled).toBe(true);
+    render(
+      <ItemList
+        kind="material"
+        rows={[{ ...createRow(0), refinable: true } as unknown as ItemRow]}
+      />,
+    );
+    expect(
+      (screen.getByRole('button', { name: 'Refine' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
+import { DataList } from '@em-app/ui';
+import type { DataListColumn } from '@em-app/ui';
 import { JSX, useMemo } from 'react';
-import { AppList } from '@/shared/appList';
 import { useTranslations } from '@/i18n/useTranslations';
 import {
   createBuyColumn,
@@ -15,7 +16,7 @@ import {
   createStockColumn,
   createSummaryColumn,
 } from './itemColumns';
-import type { ItemColumn, ItemListProps } from '@/shared/types/listItem';
+import type { ItemListProps, ItemRow } from '@/shared/types/listItem';
 
 export function ItemList({
   kind,
@@ -29,8 +30,10 @@ export function ItemList({
   onRefine,
 }: ItemListProps): JSX.Element {
   const { t } = useTranslations();
-  const columns = useMemo<ItemColumn[]>((): ItemColumn[] => {
-    let typeColumns: ItemColumn[] = [];
+  const columns = useMemo<
+    DataListColumn<ItemRow>[]
+  >((): DataListColumn<ItemRow>[] => {
+    let typeColumns: DataListColumn<ItemRow>[] = [];
 
     switch (kind) {
       case 'finder':
@@ -80,9 +83,10 @@ export function ItemList({
   }, [kind, onBuy, onEdit, onRefine, onSell, showMaterialType, t]);
 
   return (
-    <AppList
+    <DataList
       columns={columns}
       rows={rows}
+      getRowKey={(row): string => row.id}
       isLoading={isLoading}
       isError={isError}
       loadingMessage={t('ITEM_STORE.LOADING')}

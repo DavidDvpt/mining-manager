@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AppList } from '@/shared/appList';
+import { DataList } from '@em-app/ui';
+import type { DataListColumn } from '@em-app/ui';
 import { Modal } from '@/shared/components/modal';
 import {
   getGetApiV1TransactionRunningQueryKey,
@@ -8,6 +9,7 @@ import {
   usePatchApiV1TransactionSessionIdStatus,
 } from '@/api/generated/miningManagerAPI';
 import type { UpdateTransactionStatusRequestStatus } from '@/api/generated/model';
+import { getIntlLocale } from '@/i18n/locale';
 import { useTranslations } from '@/i18n/useTranslations';
 import styles from './running-transactions-modal.module.scss';
 import {
@@ -21,12 +23,12 @@ type RunningTransactionsModalProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-/** Display running transactions through the shared generic AppList. */
+/** Display running transactions through the shared generic DataList. */
 export function RunningTransactionsModal({
   open,
   onOpenChange,
 }: RunningTransactionsModalProps): import('react').JSX.Element {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const queryClient = useQueryClient();
   const transactions = useGetApiV1TransactionRunning({
     query: {
@@ -56,11 +58,15 @@ export function RunningTransactionsModal({
   };
 
   const columns = useMemo(
-    (): import('../../..').ItemColumn<RunningTransactionRow>[] =>
-      createRunningTransactionColumns(t, (row, status): void => {
-        void handleStatusChange(row, status);
-      }),
-    [t],
+    (): DataListColumn<RunningTransactionRow>[] =>
+      createRunningTransactionColumns(
+        t,
+        getIntlLocale(locale),
+        (row, status): void => {
+          void handleStatusChange(row, status);
+        },
+      ),
+    [t, locale],
   );
   const tools = rows.filter(({ kind }): boolean => kind === 'tool');
   const resources = rows.filter(({ kind }): boolean => kind === 'resource');
@@ -76,9 +82,10 @@ export function RunningTransactionsModal({
         {tools.length && (
           <section>
             <h2>{t('RUNNING_TRANSACTIONS_MODAL.TOOLS')}</h2>
-            <AppList
+            <DataList
               columns={columns}
               rows={tools}
+              getRowKey={(row): string => row.id}
               isLoading={transactions.isLoading}
               isError={transactions.isError}
               loadingMessage={t('RUNNING_TRANSACTIONS_MODAL.LOADING')}
@@ -90,9 +97,10 @@ export function RunningTransactionsModal({
         {resources.length && (
           <section>
             <h2>{t('RUNNING_TRANSACTIONS_MODAL.RESOURCES')}</h2>
-            <AppList
+            <DataList
               columns={columns}
               rows={resources}
+              getRowKey={(row): string => row.id}
               isLoading={transactions.isLoading}
               isError={transactions.isError}
               loadingMessage={t('RUNNING_TRANSACTIONS_MODAL.LOADING')}

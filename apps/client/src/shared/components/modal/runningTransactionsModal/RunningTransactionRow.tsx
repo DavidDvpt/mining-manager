@@ -1,49 +1,50 @@
-import type {
-  RunningTransactionResponse,
-  UpdateTransactionStatusRequestStatus,
+import type { RunningTransactionResponse } from '@/api/generated/model';
+import type { DataListColumn } from '@em-app/ui';
+import {
+  UpdateTransactionStatusRequestStatus as Status,
+  type UpdateTransactionStatusRequestStatus,
 } from '@/api/generated/model';
-import { UpdateTransactionStatusRequestStatus as Status } from '@/api/generated/model';
 import { getItemImageUrl } from '@/config/images';
 import type { TranslationKey } from '@/i18n/types';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { formatDecimalValue } from '@/shared/utils';
-import type { ItemColumn } from '@/shared/types/listItem';
 import styles from './running-transactions-modal.module.scss';
+import { formatTransactionDate } from './runningTransactionsModal.utils';
 
 export type RunningTransactionRow = RunningTransactionResponse & { id: string };
 type Translate = (key: TranslationKey) => string;
 
-/** Convert the generated transaction response to the generic AppList row shape. */
+/** Translation key for every status selectable on a running transaction. */
+const STATUS_LABEL_KEYS: Record<
+  UpdateTransactionStatusRequestStatus,
+  TranslationKey
+> = {
+  RUNNING: 'RUNNING_TRANSACTIONS_MODAL.STATUS_RUNNING',
+  SOLDED: 'RUNNING_TRANSACTIONS_MODAL.STATUS_SOLDED',
+  RETURNED: 'RUNNING_TRANSACTIONS_MODAL.STATUS_RETURNED',
+  CANCELLED: 'RUNNING_TRANSACTIONS_MODAL.STATUS_CANCELLED',
+};
+
+/** Convert the generated transaction response to the generic DataList row shape. */
 export function toRunningTransactionRow(
   transaction: RunningTransactionResponse,
 ): RunningTransactionRow {
   return { ...transaction, id: transaction.sessionId };
 }
 
-/** Format the API date for the running transaction list. */
-function formatTransactionDate(value: string): string {
-  return new Date(value).toLocaleDateString('fr-FR');
-}
-
-/** Create the shared AppList columns for running transaction rows. */
+/** Create the shared DataList columns for running transaction rows. */
 export function createRunningTransactionColumns(
   t: Translate,
+  locale: string,
   onStatusChange: (
     row: RunningTransactionRow,
     status: UpdateTransactionStatusRequestStatus,
   ) => void,
-): ItemColumn<RunningTransactionRow>[] {
-  const statusOptions = Object.values(Status).map(
-    (
-      status,
-    ): {
-      label: 'RUNNING' | 'SOLDED' | 'RETURNED' | 'CANCELLED';
-      value: 'RUNNING' | 'SOLDED' | 'RETURNED' | 'CANCELLED';
-    } => ({
-      label: status,
-      value: status,
-    }),
-  );
+): DataListColumn<RunningTransactionRow>[] {
+  const statusOptions = Object.values(Status).map((status) => ({
+    label: t(STATUS_LABEL_KEYS[status]),
+    value: status,
+  }));
 
   return [
     {
@@ -75,11 +76,11 @@ export function createRunningTransactionColumns(
       key: 'createdAt',
       label: t('RUNNING_TRANSACTIONS_MODAL.CREATED_AT'),
       flex: '0 1 8rem',
-      render: (row): string => formatTransactionDate(row.createdAt),
+      render: (row): string => formatTransactionDate(row.createdAt, locale),
     },
     {
       key: 'tt',
-      label: 'TT',
+      label: t('TRANSACTION_MODAL.TT'),
       flex: '0 1 6rem',
       align: 'right',
       render: (row): string => formatDecimalValue(row.tt),
@@ -93,7 +94,7 @@ export function createRunningTransactionColumns(
     },
     {
       key: 'ttc',
-      label: 'TTC',
+      label: t('TRANSACTION_MODAL.TTC'),
       flex: '0 1 6rem',
       align: 'right',
       render: (row): string => formatDecimalValue(row.ttc),
@@ -103,7 +104,7 @@ export function createRunningTransactionColumns(
       label: t('RUNNING_TRANSACTIONS_MODAL.STATUS'),
       kind: 'select',
       flex: '0 0 11rem',
-      cellClassName: styles.statusCell,
+      bodyCellClassName: styles.statusCell,
       selectOptions: statusOptions,
       selectValue: (
         row,
@@ -111,7 +112,6 @@ export function createRunningTransactionColumns(
         row.status,
       onSelectChange: (row, value): void =>
         onStatusChange(row, value as UpdateTransactionStatusRequestStatus),
-      render: (): null => null,
     },
   ];
 }

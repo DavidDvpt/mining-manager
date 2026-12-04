@@ -4,7 +4,6 @@ import type { FinderAmplifierDetailsResponse } from '@/api/generated/model/finde
 import type { FinderDetailsResponse } from '@/api/generated/model/finderDetailsResponse';
 import type { MaterialDetailsResponse } from '@/api/generated/model/materialDetailsResponse';
 import type { RefinerDetailsResponse } from '@/api/generated/model/refinerDetailsResponse';
-import type { ReactNode } from 'react';
 
 /** Supported catalogue groups displayed by the item store. */
 export type ItemKind =
@@ -53,24 +52,6 @@ export type ItemRowFor<K extends ItemKind> = ItemStoreRowBase & {
 export type ItemRow = {
   [K in ItemKind]: ItemRowFor<K>;
 }[ItemKind];
-
-/** Declarative definition for one flex-list column. */
-export type ItemColumn<TRow extends object = ItemRow> = {
-  key: string;
-  label: string;
-  section?: 'header' | 'body' | 'footer';
-  renderSection?: (rows: TRow[]) => ReactNode;
-  kind?: 'text' | 'select' | 'button';
-  flex?: string;
-  align?: 'left' | 'center' | 'right';
-  cellClassName?: string;
-  render: (row: TRow) => ReactNode;
-  selectOptions?: Array<{ label: string; value: string }>;
-  selectValue?: (row: TRow) => string;
-  selectDisabled?: (row: TRow) => boolean;
-  onSelectChange?: (row: TRow, value: string) => void;
-  onClick?: (row: TRow) => void;
-};
 
 /** Props accepted by the normalized item-store list component. */
 export type ItemListProps = {

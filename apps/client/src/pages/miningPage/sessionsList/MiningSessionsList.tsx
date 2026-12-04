@@ -1,8 +1,8 @@
+import { DataList } from '@em-app/ui';
+import type { DataListColumn } from '@em-app/ui';
 import { useGetApiV1MiningSessions } from '@/api/generated/miningManagerAPI';
-import { AppList } from '@/shared/appList';
 import { Panel } from '@/shared/components';
 import { useTranslations } from '@/i18n/useTranslations';
-import type { ItemColumn } from '@/shared/types/listItem';
 
 import styles from './mining-sessions-list.module.scss';
 import { MiningSessionRow } from '@/shared/types/sessions';
@@ -32,7 +32,10 @@ export function MiningSessionsList(): import('react').JSX.Element {
     { id: 'total', costTt: 0, costTtc: 0, gainTt: 0, gainTtc: 0 },
   );
 
-  const columns: ItemColumn<MiningSessionRow>[] = sessionMiningColumns(t, total);
+  const columns: DataListColumn<MiningSessionRow>[] = sessionMiningColumns(
+    t,
+    total,
+  );
 
   /** Assign each session's profit colour. */
   function rowClassName(row: MiningSessionRow): string {
@@ -44,15 +47,16 @@ export function MiningSessionsList(): import('react').JSX.Element {
       <h1>{t('MINING.SESSIONS_LIST')}</h1>
       <div className={styles.tableWrapper}>
         <div className={styles.sessionsList}>
-          <AppList
+          <DataList
             columns={columns}
             rows={sessions}
+            getRowKey={(row): string => row.id}
             isLoading={query.isPending}
             isError={query.isError}
             loadingMessage={t('MINING.SESSION_TABLE.LOADING')}
             errorMessage={t('MINING.SESSION_TABLE.ERROR')}
             emptyMessage={t('MINING.SESSION_TABLE.EMPTY')}
-            getRowClassName={rowClassName}
+            rowClassName={rowClassName}
           />
         </div>
       </div>

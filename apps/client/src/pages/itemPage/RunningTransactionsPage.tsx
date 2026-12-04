@@ -15,8 +15,10 @@ import {
   usePatchApiV1TransactionSessionIdStatus,
 } from '@/api/generated/miningManagerAPI';
 import type { UpdateTransactionStatusRequestStatus } from '@/api/generated/model';
+import { getIntlLocale } from '@/i18n/locale';
 import { useTranslations } from '@/i18n/useTranslations';
-import { AppList } from '@/shared/appList';
+import { DataList } from '@em-app/ui';
+import type { DataListColumn } from '@em-app/ui';
 import { Panel, Section } from '@/shared/components';
 import {
   createRunningTransactionColumns,
@@ -27,7 +29,7 @@ import styles from './running-transactions-page.module.scss';
 
 /** Show running sales and refresh inventory after a successful status change. */
 export default function RunningTransactionsPage(): import('react').JSX.Element {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const queryClient = useQueryClient();
   const transactions = useGetApiV1TransactionRunning();
   const updateStatus = usePatchApiV1TransactionSessionIdStatus();
@@ -75,16 +77,20 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
     [pendingId, queryClient, updateStatus],
   );
 
-  const columns = useMemo(
+  const columns = useMemo<DataListColumn<RunningTransactionRow>[]>(
     () =>
-      createRunningTransactionColumns(t, (row, status) => {
-        void handleStatusChange(row, status);
-      }).map((column) =>
+      createRunningTransactionColumns(
+        t,
+        getIntlLocale(locale),
+        (row, status) => {
+          void handleStatusChange(row, status);
+        },
+      ).map((column) =>
         column.key === 'status'
           ? { ...column, selectDisabled: () => pendingId !== null }
           : column,
       ),
-    [t, handleStatusChange, pendingId],
+    [t, locale, handleStatusChange, pendingId],
   );
 
   return (
@@ -95,15 +101,16 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
           <p role="alert">{t('RUNNING_TRANSACTIONS_MODAL.ERROR')}</p>
         )}
         <div className={styles.list}>
-          <AppList
+          <DataList
             columns={columns}
             rows={rows}
+            getRowKey={(row): string => row.id}
             isLoading={transactions.isLoading}
             isError={transactions.isError}
             loadingMessage={t('RUNNING_TRANSACTIONS_MODAL.LOADING')}
             errorMessage={t('RUNNING_TRANSACTIONS_MODAL.ERROR')}
             emptyMessage={t('RUNNING_TRANSACTIONS_MODAL.EMPTY')}
-            getRowClassName={() => styles.row}
+            rowClassName={() => styles.row}
           />
         </div>
       </Section>

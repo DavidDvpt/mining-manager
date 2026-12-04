@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { Button } from '@em-app/ui';
-import { Tooltip } from './tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
 type IconButtonProps = Omit<
   ComponentProps<typeof Button>,
@@ -19,10 +19,13 @@ export function IconButton({
   ...props
 }: IconButtonProps) {
   return (
-    <Tooltip content={tooltip}>
-      <span tabIndex={disabled ? 0 : undefined}>
-        <Button {...props} type={type} disabled={disabled} iconOnly />
-      </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={disabled ? 0 : undefined}>
+          <Button {...props} type={type} disabled={disabled} iconOnly />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{tooltip}</TooltipContent>
     </Tooltip>
   );
 }
