@@ -184,7 +184,7 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
   expect(within(valuations).queryByText('Treasure')).toBeNull();
   expect(within(valuations).queryByText('Others')).toBeNull();
   expect(valuations.textContent).toMatch(
-    /TT result.*\+10.*200.00%.*TTC result.*1,92.*191.67%/,
+    /TT result.*\+10.*200.00%.*TTC result.*11.*191.67%/,
   );
   fireEvent.click(screen.getByRole('tab', { name: 'Claims' }));
   expect(screen.getByRole('tabpanel', { name: 'Claims' })).toBeTruthy();

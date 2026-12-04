@@ -84,6 +84,7 @@ const firstLot: UnstackableLotResponse = {
   tier: 2,
   tt: '6.25',
   isDefault: false,
+  finalValuation: '6.25',
   createdAt: '2026-01-01',
   updatedAt: null,
   isActive: true,
@@ -106,7 +107,15 @@ function Catalogue({
         {location.pathname}
         {location.search}
       </output>
-      <Outlet context={{ kind: enhancer ? 'finder-enhancer' : stackable ? 'material' : 'finder' }} />
+      <Outlet
+        context={{
+          kind: enhancer
+            ? 'finder-enhancer'
+            : stackable
+              ? 'material'
+              : 'finder',
+        }}
+      />
     </>
   );
 }
@@ -123,7 +132,10 @@ function renderWorkflow(path: string, stackable = false): QueryClient {
           <Route path="items/materials/ore" element={<Catalogue stackable />}>
             {itemModalRoutes()}
           </Route>
-          <Route path="items/finder-enhancers" element={<Catalogue stackable enhancer />}>
+          <Route
+            path="items/finder-enhancers"
+            element={<Catalogue stackable enhancer />}
+          >
             {itemModalRoutes()}
           </Route>
           <Route
@@ -149,7 +161,8 @@ beforeEach(() => {
       if (method === 'POST') return { session_id: 'session-1' };
       if (url === '/api/v1/finders/item-1') return equipment;
       if (url === '/api/v1/materials/item-1') return material;
-      if (url === '/api/v1/enhancers/item-1') return { ...material, name: 'Enhancer' };
+      if (url === '/api/v1/enhancers/item-1')
+        return { ...material, name: 'Enhancer' };
       if (url === '/api/v1/lots/unstackable/item/item-1') return lots;
       if (url === '/api/v1/lots/item-1')
         return { item: summary, lots: [], totalQuantity: stock };
@@ -187,25 +200,39 @@ describe('transaction routes', () => {
   it('chooses the equipment instance to edit and updates that lot', async () => {
     renderWorkflow('/items/finders/item-1/edit');
     const choices = await screen.findAllByRole('radio');
-    expect(screen.getByTestId('url').textContent).toBe('/items/finders/item-1/edit/item-choice');
+    expect(screen.getByTestId('url').textContent).toBe(
+      '/items/finders/item-1/edit/item-choice',
+    );
     fireEvent.click(choices[1]);
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     const tt = await screen.findByLabelText(/^TT/);
-    expect(screen.getByTestId('url').textContent).toBe('/items/finders/item-1/edit?lotId=lot-2');
+    expect(screen.getByTestId('url').textContent).toBe(
+      '/items/finders/item-1/edit?lotId=lot-2',
+    );
     expect((tt as HTMLInputElement).value).toBe('8.5');
-    expect((screen.getByLabelText(/^Tier/) as HTMLInputElement).value).toBe('3');
+    expect((screen.getByLabelText(/^Tier/) as HTMLInputElement).value).toBe(
+      '3',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(request).toHaveBeenCalledWith(expect.objectContaining({
-      url: '/api/v1/lots/unstackable/lot-2', method: 'PUT',
-      data: { tt: 8.5, tier: 3 },
-    }), undefined));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: '/api/v1/lots/unstackable/lot-2',
+          method: 'PUT',
+          data: { tt: 8.5, tier: 3 },
+        }),
+        undefined,
+      ),
+    );
   });
 
   it('opens a single available lot directly for editing', async () => {
     lots = [firstLot, { ...firstLot, id: 'reserved', reserved: 1 }];
     renderWorkflow('/items/finders/item-1/edit');
     await screen.findByLabelText(/^TT/);
-    expect(screen.getByTestId('url').textContent).toBe('/items/finders/item-1/edit?lotId=lot-1');
+    expect(screen.getByTestId('url').textContent).toBe(
+      '/items/finders/item-1/edit?lotId=lot-1',
+    );
     expect(screen.queryByRole('radio')).toBeNull();
   });
 
@@ -215,7 +242,9 @@ describe('transaction routes', () => {
     lots = [firstLot, { ...firstLot, id: 'lot-2', reserved: 1 }];
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await screen.findByRole('alert');
-    expect(request.mock.calls.some(([config]) => config.method === 'PUT')).toBe(false);
+    expect(request.mock.calls.some(([config]) => config.method === 'PUT')).toBe(
+      false,
+    );
   });
 
   it('rejects an unavailable lot selected by URL', async () => {
@@ -300,18 +329,25 @@ describe('transaction routes', () => {
     );
   });
 
-  it.each(['buy', 'sell'])('invalidates cached enhancer stock after %s', async (action) => {
-    const client = renderWorkflow(`/items/finder-enhancers/item-1/${action}`);
-    const stockKey = getGetApiV1EnhancersStockQueryKey();
-    client.setQueryData(stockKey, { 'item-1': 4 });
-    await screen.findByLabelText('Quantity');
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-    await waitFor(() => expect(client.getQueryState(stockKey)?.isInvalidated).toBe(true));
-    expect(request).toHaveBeenCalledWith(
-      expect.objectContaining({ url: `/api/v1/transaction/${action}/stackable` }),
-      undefined,
-    );
-  });
+  it.each(['buy', 'sell'])(
+    'invalidates cached enhancer stock after %s',
+    async (action) => {
+      const client = renderWorkflow(`/items/finder-enhancers/item-1/${action}`);
+      const stockKey = getGetApiV1EnhancersStockQueryKey();
+      client.setQueryData(stockKey, { 'item-1': 4 });
+      await screen.findByLabelText('Quantity');
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      await waitFor(() =>
+        expect(client.getQueryState(stockKey)?.isInvalidated).toBe(true),
+      );
+      expect(request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: `/api/v1/transaction/${action}/stackable`,
+        }),
+        undefined,
+      );
+    },
+  );
 
   it('submits identical equipment purchases using purchase_quantity and per-instance prices', async () => {
     renderWorkflow('/items/finders/item-1/buy');
@@ -378,27 +414,31 @@ describe('transaction routes', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it.each(['/items/finders/item-1/sell', '/items/finders/item-1/sell/item-choice'])(
-    'skips the choice at %s when only one lot is available',
-    async (path) => {
-      lots = [firstLot, { ...firstLot, id: 'reserved', reserved: 1 }];
-      renderWorkflow(path);
-      await screen.findByLabelText('TTC');
-      expect(screen.getByTestId('url').textContent).toBe(
-        '/items/finders/item-1/sell?lotId=lot-1',
-      );
-      expect(screen.queryByRole('radio')).toBeNull();
-      expect((screen.getByLabelText('TT') as HTMLInputElement).value).toBe('6.25');
-      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-      await waitFor(() => expect(request).toHaveBeenCalledWith(
+  it.each([
+    '/items/finders/item-1/sell',
+    '/items/finders/item-1/sell/item-choice',
+  ])('skips the choice at %s when only one lot is available', async (path) => {
+    lots = [firstLot, { ...firstLot, id: 'reserved', reserved: 1 }];
+    renderWorkflow(path);
+    await screen.findByLabelText('TTC');
+    expect(screen.getByTestId('url').textContent).toBe(
+      '/items/finders/item-1/sell?lotId=lot-1',
+    );
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect((screen.getByLabelText('TT') as HTMLInputElement).value).toBe(
+      '6.25',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
         expect.objectContaining({
           url: '/api/v1/transaction/sell/unstackable',
           data: expect.objectContaining({ lot_id: 'lot-1' }),
         }),
         undefined,
-      ));
-    },
-  );
+      ),
+    );
+  });
 
   it('resolves a selected lot after refresh without router state or serialized resources', async () => {
     renderWorkflow('/items/finders/item-1/sell?lotId=lot-1');

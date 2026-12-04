@@ -5,17 +5,25 @@ from api.db.repositories import RefinageRecipeRepository
 
 
 async def test_get_by_origin_returns_matching_recipes():
-    """Return every recipe returned by the origin-filtered query."""
+    """Return origin recipes and attach recipes sharing each result material."""
 
     origin_id = uuid4()
-    recipes = [MagicMock(), MagicMock()]
+    result_id = uuid4()
+    recipe = MagicMock()
+    recipe.result = result_id
+    requirement = MagicMock()
+    requirement.result = result_id
+
     session = MagicMock()
-    session.scalars = AsyncMock()
-    result = MagicMock()
-    result.all.return_value = recipes
-    session.scalars.return_value = result
+    session.scalars = AsyncMock(
+        side_effect=[
+            MagicMock(all=MagicMock(return_value=[recipe])),
+            MagicMock(all=MagicMock(return_value=[requirement])),
+        ]
+    )
 
     returned = await RefinageRecipeRepository(session).get_by_origin(origin_id)
 
-    assert returned == recipes
-    session.scalars.assert_awaited_once()
+    assert returned == [recipe]
+    assert recipe.result_requirements == [requirement]
+    session.scalars.assert_awaited()

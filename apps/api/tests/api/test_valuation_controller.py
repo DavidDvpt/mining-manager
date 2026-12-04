@@ -75,6 +75,7 @@ def test_get_material_lot_valuation_passes_catalogue_type():
     user_id = uuid4()
     material_id = uuid4()
     lot_id = uuid4()
+    origin_line_id = uuid4()
     origin_session_id = uuid4()
     calls = {}
 
@@ -92,6 +93,7 @@ def test_get_material_lot_valuation_passes_catalogue_type():
             "lots": [
                 {
                     "lot_id": lot_id,
+                    "origin_line_id": origin_line_id,
                     "origin_session_id": origin_session_id,
                     "origin_session_type": "TRANSACTION",
                     "origin_tt": Decimal(100),
@@ -129,6 +131,7 @@ def test_get_mining_session_lot_valuation_returns_session_lots():
     user_id = uuid4()
     session_id = uuid4()
     lot_id = uuid4()
+    origin_line_id = uuid4()
     item_id = uuid4()
     calculated_at = datetime.now(UTC)
     calls = {}
@@ -147,6 +150,7 @@ def test_get_mining_session_lot_valuation_returns_session_lots():
             "lots": [
                 {
                     "lot_id": lot_id,
+                    "origin_line_id": origin_line_id,
                     "origin_session_id": session_id,
                     "origin_session_type": "MINING",
                     "origin_tt": Decimal(100),

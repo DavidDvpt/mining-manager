@@ -3,7 +3,7 @@ import { env } from './env';
 /** Build the image-depot URL for an item image identifier and requested size. */
 export function getItemImageUrl(
   imageId: number | null,
-  size: 'micro' | 'normal' = 'normal',
+  size: 'micro' | 'normal' | 'original' = 'normal',
 ): string | null {
   if (imageId === null) {
     return null;

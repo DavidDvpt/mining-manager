@@ -35,7 +35,7 @@ Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
 
 /** Return the closest matching ancestor, failing the test when none exists. */
 function requiredAncestor(element: HTMLElement, selector: string): HTMLElement {
-  const ancestor = element.closest(selector);
+  const ancestor = element.closest<HTMLElement>(selector);
   if (!ancestor) {
     throw new Error(`Expected ${selector} ancestor for ${element.outerHTML}`);
   }

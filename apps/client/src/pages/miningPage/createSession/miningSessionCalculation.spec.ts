@@ -13,7 +13,6 @@ import {
 } from './miningSessionCalculation';
 import { MiningEquipment } from '@/shared';
 
-
 /** Build typed catalogue and owned-lot fixtures for session calculation regressions. */
 function fixture(limited = true) {
   const finder = {
@@ -52,6 +51,7 @@ function fixture(limited = true) {
       tier,
       qty: 1,
       reserved: 0,
+      finalValuation: tt,
       isActive: true,
     }) as UnstackableLotResponse;
   const equipment: MiningEquipment = {
@@ -140,7 +140,10 @@ describe('mining session calculations', () => {
     const { equipment, values } = fixture();
     equipment.lots[0].tt = '0.65';
     equipment.lots[1].tt = '1';
-    equipment.finderPurchasePrices = { f1: { tt: 1, ttc: 1.5 }, f2: { tt: 1, ttc: 2 } };
+    equipment.finderPurchasePrices = {
+      f1: { tt: 1, ttc: 1.5 },
+      f2: { tt: 1, ttc: 2 },
+    };
     const estimate = calculateMiningSession(values, equipment);
     expect(estimate.finderAmmoByLot).toEqual({ f1: 70, f2: 30 });
     expect(estimate.finderTtcByLot.f1).toBeCloseTo(0.975);
@@ -149,7 +152,10 @@ describe('mining session calculations', () => {
 
   it('estimates TTC using markup only on L tools and leaves ammunition at TT', () => {
     const { equipment, values } = fixture();
-    equipment.finderPurchasePrices = { f1: { tt: 1, ttc: 1.5 }, f2: { tt: 1, ttc: 1.5 } };
+    equipment.finderPurchasePrices = {
+      f1: { tt: 1, ttc: 1.5 },
+      f2: { tt: 1, ttc: 1.5 },
+    };
     equipment.amplifiers[0].economy.avgMuPercent = '125';
     const estimate = calculateMiningSession(
       { ...values, amplifierItemId: 'amp' },

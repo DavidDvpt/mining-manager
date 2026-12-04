@@ -25,7 +25,7 @@ const finderDepthFormat = new Intl.NumberFormat('fr-FR', {
 
 /** Format a calculated PED cost to catalogue precision, with at least two decimals. */
 function formatFinderCost(value: number): string {
-  return formatDecimalValue(formatRoundedDecimalValue(value));
+  return formatDecimalValue(formatRoundedDecimalValue(value, 5));
 }
 
 /** List owned finder lots, display their estimated depth, and add matching limited lots in usage order. */

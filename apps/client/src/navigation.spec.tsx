@@ -17,6 +17,7 @@ import { TopBarNav } from '@/layouts/mainLayout/toolbar/TopBarNav';
 vi.mock('@/api/generated/miningManagerAPI', () => ({
   getGetApiV1MeQueryKey: vi.fn(() => ['/api/v1/me']),
   useGetApiV1Me: vi.fn(),
+  useGetApiV1MaterialTypes: vi.fn(() => ({ data: [] })),
   usePostApiV1Signin: vi.fn(),
   usePostApiV1Logout: vi.fn(),
 }));
@@ -78,15 +79,15 @@ describe('navigation', () => {
   it('exposes the topbar navigation links', () => {
     renderWithProviders(<TopBarNav />);
 
-    expect(screen.getByRole('link', { name: 'Transactions' }).getAttribute('href')).toBe(
-      '/transactions',
-    );
-    expect(screen.getByRole('link', { name: 'Mining' }).getAttribute('href')).toBe(
-      '/mining',
-    );
-    expect(screen.getByRole('link', { name: 'Storage' }).getAttribute('href')).toBe(
-      '/storage',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Items' }).getAttribute('href'),
+    ).toBe('/items');
+    expect(
+      screen.getByRole('link', { name: 'Mining' }).getAttribute('href'),
+    ).toBe('/mining');
+    expect(
+      screen.getByRole('link', { name: 'Storage' }).getAttribute('href'),
+    ).toBe('/storage');
   });
 
   it('redirects to signin after a successful profile logout', async () => {
