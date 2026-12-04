@@ -51,7 +51,6 @@ export function TrackerFileAccess({
     return <p>{t(trackerAvailabilityMessage[availability])}</p>;
   return (
     <>
-      {/* Render the game settings tutorial here when verified instructions are available. */}
       <p>{t('TRACKER.PREREQUISITES')}</p>
       {consent && (
         <>

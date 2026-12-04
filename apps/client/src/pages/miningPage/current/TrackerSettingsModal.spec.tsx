@@ -101,6 +101,42 @@ describe('tracker settings', () => {
     view.unmount(); mount(null);
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
+  it('offers setup help in settings without requesting local access', () => {
+    mount(null);
+    fireEvent.click(screen.getByText('Tracker setup and troubleshooting'));
+    expect(screen.getByText(/Chrome and Microsoft Edge are recommended/)).toBeTruthy();
+    expect(screen.getByText(/Brave may not expose/)).toBeTruthy();
+    expect(screen.getByText(/Firefox does not currently provide/)).toBeTruthy();
+    expect(screen.getByText(/consent saved in your profile/)).toBeTruthy();
+    expect(screen.getByText(/Selecting the file alone does not start reading/)).toBeTruthy();
+    expect(picker).not.toHaveBeenCalled();
+    expect(screen.getByText('Manual entry')).toBeTruthy();
+  });
+
+  it('offers help alongside unavailable and reconnect states while keeping manual entry', async () => {
+    vi.stubGlobal('showOpenFilePicker', undefined);
+    const view = mount(true);
+    fireEvent.click(screen.getByText('Tracker setup and troubleshooting'));
+    expect(screen.getByText(/If permission is denied or lost/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Manual entry' })).toBeTruthy();
+    view.unmount();
+
+    vi.stubGlobal('showOpenFilePicker', picker);
+    const queryPermission = vi.fn().mockResolvedValue('granted');
+    picker.mockResolvedValue([{ name: 'chat.log', queryPermission, getFile: vi.fn().mockResolvedValue({ size: 0, lastModified: 0 }) }]);
+    mount(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tracker settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select chat.log' }));
+    await screen.findByText('chat.log selected.');
+    fireEvent.click(screen.getByRole('button', { name: 'Activate tracker' }));
+    await screen.findByText(/Tracker active/);
+    queryPermission.mockResolvedValue('denied');
+    await screen.findByText(/Read permission is missing/, {}, { timeout: 2000 });
+    fireEvent.click(screen.getByText('Tracker setup and troubleshooting'));
+    expect(screen.getByText(/If permission is denied or lost/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Manual entry' })).toBeTruthy();
+  });
+
   it('requires explicit consent and a file before activation', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     api.save.mockResolvedValue({ avatarName: 'Existing Avatar', chatTrackerConsent: true });

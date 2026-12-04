@@ -34,6 +34,14 @@ export type TranslationSchema = {
   };
   TRACKER: {
     SETTINGS: string;
+    HELP_TITLE: string;
+    HELP_OPTIONAL: string;
+    HELP_SETUP: string;
+    HELP_PERMISSION: string;
+    HELP_STATUS: string;
+    HELP_RECOVERY: string;
+    HELP_BROWSERS: string;
+    HELP_DISABLE: string;
     TITLE: string;
     DESCRIPTION: string;
     AVATAR: string;

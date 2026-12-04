@@ -19,6 +19,7 @@ import type { ProfileResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { TranslationKey } from '@/i18n/types';
 import { TrackerFields, type Values } from './TrackerFields';
+import { TrackerHelp } from './TrackerHelp';
 import {
   getTrackerFileAvailability,
   pickTrackerFile,
@@ -288,6 +289,7 @@ export function TrackerSettingsModal({
           <p role={alert ? 'alert' : 'status'}>
             {state?.status === 'running' ? activity : t(statusMessage)}
           </p>
+          {state?.status !== 'running' && <TrackerHelp />}
           {state?.status === 'running' && (
             <>
               {latest && (
@@ -326,6 +328,7 @@ export function TrackerSettingsModal({
           )}
           {alert && state?.message && <p role="alert">{t(state.message)}</p>}
           {error && <p role="alert">{t(error)}</p>}
+          <TrackerHelp />
           <TrackerFields
             availability={availability}
             file={file}
