@@ -6,6 +6,13 @@ export interface BrowserChatLogHandle {
   getFile(): Promise<Pick<File, 'size' | 'lastModified' | 'slice'>>;
 }
 
+/** Check for the native local-file picker in a secure context without prompting. */
+export function canPickBrowserChatLog(
+  context: { readonly isSecureContext: boolean; readonly showOpenFilePicker?: unknown } = globalThis,
+): boolean {
+  return context.isSecureContext === true && typeof context.showOpenFilePicker === 'function';
+}
+
 /**
  * Adapt a local handle chosen by the user. Get a fresh File per poll and read only
  * requested ranges. The adapter neither prompts for permission nor retains data on disk.

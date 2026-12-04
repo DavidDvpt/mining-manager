@@ -47,6 +47,15 @@ function advanceCheckpoint(previous: Uint8Array, appended: Uint8Array): Uint8Arr
   return checkpoint;
 }
 
+/** Read the requested half-open byte range and reject incomplete views before advancing the cursor. */
+async function readRange(snapshot: ChatLogSnapshot, start: number, end: number): Promise<Uint8Array> {
+  const bytes = await snapshot.read(start, end);
+  if (bytes.length !== end - start) {
+    throw new DOMException('Incomplete chat log byte range', 'NotReadableError');
+  }
+  return bytes;
+}
+
 /** Map standard file access errors to public statuses without exposing file or chat data. */
 function fileError(error: unknown): ChatLogReaderError {
   const name = error instanceof Error ? error.name : undefined;
@@ -156,7 +165,7 @@ export class ChatLogReader {
     }
   }
 
-  /** Authorize each poll, verify continuity, and commit its cursor only after the reads succeed. */
+  /** Check permission, rebase on detected file changes, and commit only fully read ranges. */
   private async readChanges(run: Run): Promise<Uint8Array | undefined> {
     const allowed = await run.source.hasReadPermission();
     if (this.run !== run) return;
@@ -175,12 +184,13 @@ export class ChatLogReader {
       return;
     }
 
-    if (snapshot.size === cursor.offset && snapshot.lastModified !== undefined && snapshot.lastModified === cursor.lastModified) {
+    if (snapshot.size === cursor.offset && snapshot.lastModified !== undefined && cursor.lastModified !== undefined) {
+      if (snapshot.lastModified !== cursor.lastModified) await this.resetCursor(run, snapshot);
       return;
     }
 
     if (cursor.checkpoint.length) {
-      const checkpoint = await snapshot.read(cursor.offset - cursor.checkpoint.length, cursor.offset);
+      const checkpoint = await readRange(snapshot, cursor.offset - cursor.checkpoint.length, cursor.offset);
       if (this.run !== run) return;
       if (!cursor.checkpoint.every((byte, index) => byte === checkpoint[index])) {
         await this.resetCursor(run, snapshot);
@@ -193,7 +203,7 @@ export class ChatLogReader {
       return;
     }
 
-    const appended = await snapshot.read(cursor.offset, snapshot.size);
+    const appended = await readRange(snapshot, cursor.offset, snapshot.size);
     if (this.run !== run) return;
     run.cursor = {
       offset: snapshot.size,
@@ -204,10 +214,10 @@ export class ChatLogReader {
     return appended;
   }
 
-  /** Rebase at EOF and discard fragments from the previous file and the new historical tail. */
+  /** Rebase at EOF using a complete bounded tail sample and discard historical line fragments. */
   private async resetCursor(run: Run, snapshot: ChatLogSnapshot): Promise<void> {
     const start = Math.max(0, snapshot.size - CHECKPOINT_BYTES);
-    const checkpoint = snapshot.size ? await snapshot.read(start, snapshot.size) : new Uint8Array();
+    const checkpoint = snapshot.size ? await readRange(snapshot, start, snapshot.size) : new Uint8Array();
     if (this.run !== run) return;
     run.cursor = { offset: snapshot.size, identity: snapshot.identity, lastModified: snapshot.lastModified, checkpoint };
     run.decoder = new TextDecoder();

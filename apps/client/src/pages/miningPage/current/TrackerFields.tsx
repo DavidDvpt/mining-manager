@@ -1,37 +1,42 @@
 import { CheckboxRHF, FormButtonsSection, InputRHF, useSafeFormContext } from '@em-app/form-rhf';
 import { useTranslations } from '@/i18n/useTranslations';
+import { TrackerFileAccess, type getTrackerFileAvailability, type TrackerFile } from './TrackerFileAccess';
 
 export type Values = {
   avatarName: string;
   consent: boolean;
-  file: FileList | undefined;
 };
 
-/** Render the fields and refusal action within the tracker form context. */
+/** Render the profile fields, local file action and refusal action in the tracker form. */
 export function TrackerFields({
+  availability,
+  file,
   pending,
+  onPick,
   onRefuse,
 }: {
+  availability: ReturnType<typeof getTrackerFileAvailability>;
+  file?: TrackerFile;
   pending: boolean;
+  onPick: () => void;
   onRefuse: (name: string) => Promise<void>;
 }) {
   const { t } = useTranslations();
   const form = useSafeFormContext<Values>();
   const consent = form.watch('consent');
+  const available = availability === 'available';
   return (
     <>
       <InputRHF name="avatarName" label={t('TRACKER.AVATAR')} maxLength={100} />
-      <CheckboxRHF name="consent" label={t('TRACKER.CONSENT')} />
+      {available && <CheckboxRHF name="consent" label={t('TRACKER.CONSENT')} />}
       {form.formState.errors.consent && (
         <p role="alert">{form.formState.errors.consent.message}</p>
       )}
-      {consent && (
-        <InputRHF type="file" name="file" label={t('TRACKER.FILE')} />
-      )}
+      <TrackerFileAccess availability={availability} file={file} consent={consent} pending={pending} onPick={onPick} />
       <FormButtonsSection
         submitLabel={t('TRACKER.ACTIVATE')}
         cancelLabel={t('TRACKER.DECLINE')}
-        submitDisabled={pending}
+        submitDisabled={pending || !available}
         cancelDisabled={pending}
         onCancel={(event) => {
           event.preventDefault();
@@ -43,4 +48,3 @@ export function TrackerFields({
     </>
   );
 }
-

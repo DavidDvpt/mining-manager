@@ -45,6 +45,9 @@
       "path": "../../packages/ui/tsconfig.lib.json"
     },
     {
+      "path": "../../packages/workers/tsconfig.lib.json"
+    },
+    {
       "path": "../../packages/form-rhf/tsconfig.lib.json"
     }
   ]

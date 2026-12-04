@@ -20,6 +20,7 @@ export {
 } from './chat/chat-log-reader.ts';
 export type { ChatLogSnapshot, ChatLogSource } from './chat/chat-log-source.ts';
 export {
+  canPickBrowserChatLog,
   createBrowserChatLogSource,
   type BrowserChatLogHandle,
 } from './chat/browser-chat-log-source.ts';

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  canPickBrowserChatLog,
   chatParserConfig,
   ChatLogReader,
   createBrowserChatLogSource,
@@ -107,9 +108,14 @@ describe('ChatLogReader', () => {
     await expect(reader.start()).resolves.toEqual({ status: 'disposed' });
   });
 
-  it('uses the existing parser and emits only typed events without making an API request', async () => {
+  it('uses the existing parser and emits only typed events without network or storage access', async () => {
     const { reader, onEvent, append, ranges } = setup('old entry\n'.repeat(100));
     const fetch = vi.spyOn(globalThis, 'fetch');
+    const setItem = vi.fn();
+    const openDatabase = vi.fn();
+    vi.stubGlobal('localStorage', { setItem });
+    vi.stubGlobal('sessionStorage', { setItem });
+    vi.stubGlobal('indexedDB', { open: openDatabase });
     try {
       await reader.start();
       expect(ranges.mock.calls).toEqual([[936, 1000]]);
@@ -120,6 +126,8 @@ describe('ChatLogReader', () => {
       expect(onEvent.mock.calls).toEqual([[oilEvent]]);
       expect(ranges.mock.calls).toEqual([[936, 1000], [936, 1000], [1000, 1000 + additions.length]]);
       expect(fetch).not.toHaveBeenCalled();
+      expect(setItem).not.toHaveBeenCalled();
+      expect(openDatabase).not.toHaveBeenCalled();
 
       ranges.mockClear();
       await poll();
@@ -129,6 +137,7 @@ describe('ChatLogReader', () => {
     } finally {
       reader.dispose();
       fetch.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 
@@ -207,6 +216,21 @@ describe('ChatLogReader', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('discards a buffered fragment after a same-size rewrite outside the continuity sample', async () => {
+    const { reader, append, replace, onEvent } = setup();
+    const tail = `\n${'x'.repeat(64)}\nYou have claimed a resource! (Old`;
+    await reader.start();
+    append('before' + tail);
+    await poll();
+
+    replace('edited' + tail);
+    await poll();
+    append(`)\n${claim}\n`);
+    await poll();
+
+    expect(onEvent.mock.calls).toEqual([[oilEvent]]);
+  });
+
   it('stops and reports revoked permission before opening another snapshot', async () => {
     const { reader, source, onError, append, onEvent } = setup();
     await reader.start();
@@ -221,13 +245,17 @@ describe('ChatLogReader', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('signals reconnection if the selected entry no longer exists', async () => {
-    const { reader, source, onError } = setup();
+  it.each([
+    ['NotFoundError', 'file-unavailable'],
+    ['NotAllowedError', 'permission-required'],
+  ])('signals reconnection if opening the selected file throws %s', async (name, code) => {
+    const { reader, source, onEvent, onError } = setup();
     await reader.start();
-    source.getSnapshot.mockRejectedValueOnce(new DOMException('Missing', 'NotFoundError'));
+    source.getSnapshot.mockRejectedValueOnce(new DOMException('Cannot open file', name));
     await poll();
 
-    expect(onError.mock.calls).toEqual([[{ code: 'file-unavailable', reconnectRequired: true }]]);
+    expect(onError.mock.calls).toEqual([[{ code, reconnectRequired: true }]]);
+    expect(onEvent).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -243,6 +271,21 @@ describe('ChatLogReader', () => {
     await poll();
     await poll();
 
+    expect(onEvent.mock.calls).toEqual([[oilEvent]]);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('retries a short range without committing missing bytes or parsing the partial batch', async () => {
+    const { reader, source, append, onEvent, onError } = setup();
+    await reader.start();
+    const addition = claim + '\n';
+    append(addition);
+    const read = vi.fn().mockResolvedValue(encoder.encode(addition.slice(0, -1)));
+    source.getSnapshot.mockResolvedValueOnce({ size: addition.length, identity: 'file', read });
+    await poll();
+    await poll();
+
+    expect(read).toHaveBeenCalledExactlyOnceWith(0, addition.length);
     expect(onEvent.mock.calls).toEqual([[oilEvent]]);
     expect(onError).not.toHaveBeenCalled();
   });
@@ -278,6 +321,18 @@ describe('ChatLogReader', () => {
     expect(onEvent).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('canPickBrowserChatLog', () => {
+  it('requires a callable picker and a secure context without invoking the picker', () => {
+    const showOpenFilePicker = vi.fn();
+
+    expect(canPickBrowserChatLog({ isSecureContext: true, showOpenFilePicker })).toBe(true);
+    expect(canPickBrowserChatLog({ isSecureContext: false, showOpenFilePicker })).toBe(false);
+    expect(canPickBrowserChatLog({ isSecureContext: true })).toBe(false);
+    expect(canPickBrowserChatLog({ isSecureContext: true, showOpenFilePicker: true })).toBe(false);
+    expect(showOpenFilePicker).not.toHaveBeenCalled();
   });
 });
 

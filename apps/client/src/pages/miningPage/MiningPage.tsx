@@ -67,7 +67,7 @@ export function MiningPage(): import('react').JSX.Element {
       sidebarLabel={t('MINING.SIDEBAR_LABEL')}
     >
       {navigationError && <p role="alert">{t('MINING.CURRENT_LOAD_ERROR')}</p>}
-      {isCurrentRoute && <TrackerSettingsModal requested={trackerRequested} onRequestHandled={() => setTrackerRequested(false)} />}
+      {isCurrentRoute && <TrackerSettingsModal key={current.data?.id} requested={trackerRequested} onRequestHandled={() => setTrackerRequested(false)} />}
       <Outlet />
     </SidebarLayout>
   );

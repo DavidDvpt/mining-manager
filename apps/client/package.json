@@ -6,6 +6,7 @@
     "name": "client"
   },
   "dependencies": {
-    "@em-app/form-rhf": "^0.0.1"
+    "@em-app/form-rhf": "^0.0.1",
+    "@em-app/workers": "^0.0.1"
   }
 }
