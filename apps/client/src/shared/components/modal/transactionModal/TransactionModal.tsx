@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { FormButtonsSection, GenericForm } from '@em-app/form-rhf';
-import { Modal } from '@/shared/components/modal';
+import { ModalForm } from '@em-app/form-rhf';
 import type {
   TransactionFormValues,
   TransactionModalProps,
@@ -82,63 +81,57 @@ export function TransactionModal({
   };
 
   return (
-    <Modal
+    <ModalForm
       open
-      onOpenChange={(open): void => {
-        if (!open) close();
+      onOpenChange={(nextOpen): void => {
+        if (!nextOpen) close();
       }}
       title={t(action === 'buy' ? 'ITEM_STORE.BUY' : 'ITEM_STORE.SELL')}
       description={item.name}
+      schema={schema}
+      defaultValues={{
+        quantity: 1,
+        tt: 0,
+        fee: 0,
+        ttc: 0,
+        type_detail: 'AUCTION',
+        purchase_quantity: 1,
+        autoCompute: action === 'sell',
+      }}
+      onSubmit={submit}
+      formKey={`${action}:${lot?.id ?? item.id}`}
+      formClassName={styles.form}
+      pending={pending}
+      onCancel={close}
+      cancelLabel={t('TOOL_EDIT_MODAL.CANCEL')}
+      submitLabel={t('TRANSACTION_MODAL.CONFIRM')}
+      align="right"
     >
-      <GenericForm
-        key={`${action}:${lot?.id ?? item.id}`}
-        schema={schema}
-        defaultValues={{
-          quantity: 1,
-          tt: 0,
-          fee: 0,
-          ttc: 0,
-          type_detail: 'AUCTION',
-          purchase_quantity: 1,
-          autoCompute: action === 'sell',
-        }}
-        onSubmit={submit}
-        className={styles.form}
-      >
-        <TransactionModalInfo
-          item={pricingItem}
-          tier={lot?.tier}
-          stock={stock}
-        />
-        {error ? (
-          <p className={styles.validationError} role="alert">
-            {error}
-          </p>
-        ) : null}
-        <fieldset disabled={pending} className={styles.formFields}>
-          <TransactionForm
-            action={action}
-            isStackable={isStackable}
-            item={pricingItem}
-          />
-        </fieldset>
-        <TransactionSummary
-          stackable={isStackable}
+      <TransactionModalInfo
+        item={pricingItem}
+        tier={lot?.tier}
+        stock={stock}
+      />
+      {error ? (
+        <p className={styles.validationError} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <fieldset disabled={pending} className={styles.formFields}>
+        <TransactionForm
           action={action}
-          itemName={
-            lot?.tier != null ? `${item.name} · T${lot.tier}` : item.name
-          }
+          isStackable={isStackable}
+          item={pricingItem}
         />
-        <FormButtonsSection
-          onCancel={close}
-          cancelLabel={t('TOOL_EDIT_MODAL.CANCEL')}
-          submitLabel={t('TRANSACTION_MODAL.CONFIRM')}
-          submitDisabled={pending}
-          cancelDisabled={pending}
-          align="right"
-        />
-      </GenericForm>
-    </Modal>
+      </fieldset>
+      <TransactionSummary
+        stackable={isStackable}
+        action={action}
+        itemName={
+          lot?.tier != null ? `${item.name} · T${lot.tier}` : item.name
+        }
+      />
+    </ModalForm>
   );
 }
 

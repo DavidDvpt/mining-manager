@@ -18,6 +18,46 @@ export type {
   DataListSelectOption,
   DataListValueOrFactory,
 } from './data-list';
+export {
+  Dialog,
+  DialogBase,
+  DialogClose,
+  DialogCloseBase,
+  DialogContent,
+  DialogContentBase,
+  DialogDescription,
+  DialogDescriptionBase,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogOverlayBase,
+  DialogPortal,
+  DialogPortalBase,
+  DialogTitle,
+  DialogTitleBase,
+  DialogTrigger,
+  DialogTriggerBase,
+} from './dialog';
+export type {
+  DialogBaseProps,
+  DialogCloseBaseProps,
+  DialogCloseProps,
+  DialogContentBaseProps,
+  DialogContentProps,
+  DialogDescriptionBaseProps,
+  DialogDescriptionProps,
+  DialogFooterProps,
+  DialogHeaderProps,
+  DialogOverlayBaseProps,
+  DialogOverlayProps,
+  DialogPortalBaseProps,
+  DialogPortalProps,
+  DialogProps,
+  DialogTitleBaseProps,
+  DialogTitleProps,
+  DialogTriggerBaseProps,
+  DialogTriggerProps,
+} from './dialog';
 export { IconCell } from './icon-cell';
 export type { IconCellProps } from './icon-cell';
 export { RadioGroup, RadioGroupItem } from './radio-group';
@@ -29,6 +69,8 @@ export { Input, InputBase } from './input';
 export type { InputBaseProps, InputProps } from './input';
 export { Label, LabelBase } from './label';
 export type { LabelBaseProps, LabelProps } from './label';
+export { Modal } from './modal';
+export type { ModalProps } from './modal';
 export { NativeSelect, NativeSelectBase } from './native-select';
 export type { NativeSelectBaseProps, NativeSelectProps } from './native-select';
 export { PasswordInput } from './password-input';

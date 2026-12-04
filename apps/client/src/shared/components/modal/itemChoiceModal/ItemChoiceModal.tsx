@@ -2,11 +2,10 @@ import { z } from 'zod';
 import { useFormContext, useWatch } from 'react-hook-form';
 import {
   FormButtonsSection,
-  GenericForm,
+  ModalForm,
   RadioRHF,
   RadioRHFItem,
 } from '@em-app/form-rhf';
-import { Modal } from '@/shared/components/modal';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { getItemImageUrl } from '@/config/images';
 import { formatDecimalValue } from '@/shared/utils';
@@ -69,48 +68,41 @@ export function ItemChoiceModal({
       ),
   });
   return (
-    <Modal
+    <ModalForm<ChoiceValues>
       open
-      onOpenChange={(open): void => {
-        if (!open) onCancel();
+      onOpenChange={(nextOpen): void => {
+        if (!nextOpen) onCancel();
       }}
       title={t('TRANSACTION_MODAL.CHOOSE_INSTANCE')}
+      schema={schema}
+      defaultValues={{ lotId: '' }}
+      onSubmit={({ lotId }): void => onConfirm(lotId)}
+      actions={<ChoiceButtons lots={availableLots} onCancel={onCancel} />}
+      submitLabel={t('TRANSACTION_MODAL.CONFIRM')}
     >
-      <GenericForm<ChoiceValues>
-        schema={schema}
-        defaultValues={{ lotId: '' }}
-        onSubmit={({ lotId }): void => onConfirm(lotId)}
+      {availableLots.length === 0 ? (
+        <p role="alert">{t('TRANSACTION_MODAL.UNAVAILABLE')}</p>
+      ) : null}
+      <RadioRHF
+        name="lotId"
+        className={styles.list}
+        aria-label={t('TRANSACTION_MODAL.CHOOSE_INSTANCE')}
       >
-        {availableLots.length === 0 ? (
-          <p role="alert">{t('TRANSACTION_MODAL.UNAVAILABLE')}</p>
-        ) : null}
-        <RadioRHF
-          name="lotId"
-          className={styles.list}
-          aria-label={t('TRANSACTION_MODAL.CHOOSE_INSTANCE')}
-        >
-          {availableLots.map((lot): import('react').JSX.Element => (
-            <RadioRHFItem
-              key={lot.id}
-              value={lot.id}
-              className={styles.row}
-              card
-            >
-              <EntropiaImage
-                url={getItemImageUrl(lot.item.imgId)}
-                alt={lot.item.name}
-                size="small"
-              />
-              <span>
-                {lot.item.name}
-                {lot.tier !== null ? ` · T${lot.tier}` : ''}
-              </span>
-              <span>TT: {formatDecimalValue(lot.tt)}</span>
-            </RadioRHFItem>
-          ))}
-        </RadioRHF>
-        <ChoiceButtons lots={availableLots} onCancel={onCancel} />
-      </GenericForm>
-    </Modal>
+        {availableLots.map((lot): import('react').JSX.Element => (
+          <RadioRHFItem key={lot.id} value={lot.id} className={styles.row} card>
+            <EntropiaImage
+              url={getItemImageUrl(lot.item.imgId)}
+              alt={lot.item.name}
+              size="small"
+            />
+            <span>
+              {lot.item.name}
+              {lot.tier !== null ? ` · T${lot.tier}` : ''}
+            </span>
+            <span>TT: {formatDecimalValue(lot.tt)}</span>
+          </RadioRHFItem>
+        ))}
+      </RadioRHF>
+    </ModalForm>
   );
 }

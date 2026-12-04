@@ -8,8 +8,8 @@ import {
   usePatchApiV1MiningSessionIdClose,
 } from '@/api/generated/miningManagerAPI';
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
-import { FormButtonsSection, GenericForm } from '@em-app/form-rhf';
-import { Modal } from '@/shared/components';
+import { ModalForm } from '@em-app/form-rhf';
+import { Modal } from '@em-app/ui';
 import { CostSection } from './CostSection';
 import { GainSection } from './GainSection';
 import {
@@ -60,64 +60,75 @@ export function CloseSessionModal({
   const missingLines = session.excavators.some(
     (lot) => !session.excavatorLineIds?.[lot.id],
   );
+  if (
+    lines.isPending ||
+    lines.isError ||
+    missingLines ||
+    session.enhancerRecoveryRequired
+  ) {
+    return (
+      <Modal
+        open
+        onOpenChange={(open) => {
+          if (!open && !mutation.isPending) onCancel();
+        }}
+        noClose={mutation.isPending}
+        title={t('MINING.CLOSE_SESSION')}
+      >
+        {lines.isPending ? (
+          <p>{t('MINING.CLOSE_LOADING')}</p>
+        ) : lines.isError ? (
+          <p role="alert">{t('MINING.CLOSE_LOOT_ERROR')}</p>
+        ) : missingLines ? (
+          <p role="alert">{t('MINING.CLOSE_TOOLS_ERROR')}</p>
+        ) : (
+          <p role="alert">{t('MINING.CLOSE_RECOVERY_REQUIRED')}</p>
+        )}
+      </Modal>
+    );
+  }
   return (
-    <Modal
+    <ModalForm
       open
       onOpenChange={(open) => {
         if (!open && !mutation.isPending) onCancel();
       }}
       noClose={mutation.isPending}
       title={t('MINING.CLOSE_SESSION')}
+      formClassName={styles.form}
+      schema={closeSessionSchema}
+      defaultValues={{
+        decays: Object.fromEntries(
+          session.excavators.map((lot) => [
+            session.excavatorLineIds?.[lot.id] ?? '',
+            0,
+          ]),
+        ),
+        enhancers: Object.fromEntries(
+          enhancers.map((entry) => [entry.item.id, entry.quantity]),
+        ),
+        produced: Object.fromEntries(
+          lines.data.map((line) => [line.id, line.qty ?? 0]),
+        ),
+      }}
+      onSubmit={submit}
+      pending={mutation.isPending}
+      onCancel={onCancel}
+      cancelLabel={t('MINING.LOOT_CANCEL')}
+      submitLabel={t('MINING.CLOSE_SESSION')}
     >
-      {lines.isPending ? (
-        <p>{t('MINING.CLOSE_LOADING')}</p>
-      ) : lines.isError ? (
-        <p role="alert">{t('MINING.CLOSE_LOOT_ERROR')}</p>
-      ) : missingLines ? (
-        <p role="alert">{t('MINING.CLOSE_TOOLS_ERROR')}</p>
-      ) : session.enhancerRecoveryRequired ? (
-        <p role="alert">{t('MINING.CLOSE_RECOVERY_REQUIRED')}</p>
-      ) : (
-        <GenericForm
-          className={styles.form}
-          schema={closeSessionSchema}
-          defaultValues={{
-            decays: Object.fromEntries(
-              session.excavators.map((lot) => [
-                session.excavatorLineIds?.[lot.id] ?? '',
-                0,
-              ]),
-            ),
-            enhancers: Object.fromEntries(
-              enhancers.map((entry) => [entry.item.id, entry.quantity]),
-            ),
-            produced: Object.fromEntries(
-              lines.data.map((line) => [line.id, line.qty ?? 0]),
-            ),
-          }}
-          onSubmit={submit}
-        >
-          <CostSection session={session} />
-          <GainSection lines={lines.data} />
-          <FormButtonsSection
-            onCancel={onCancel}
-            cancelLabel={t('MINING.LOOT_CANCEL')}
-            submitLabel={t('MINING.CLOSE_SESSION')}
-            submitDisabled={mutation.isPending}
-            cancelDisabled={mutation.isPending}
-          />
-          {mutation.error && (
-            <p role="alert">
-              {mutation.error.message === 'Tool decay exceeds the available TT'
-                ? t('MINING.CLOSE_DECAY_EXCEEDS_TT')
-                : mutation.error.message ===
-                    'Insufficient enhancer quantity available'
-                  ? t('MINING.CLOSE_ENHANCER_INSUFFICIENT')
-                  : t('MINING.CLOSE_ERROR')}
-            </p>
-          )}
-        </GenericForm>
+      <CostSection session={session} />
+      <GainSection lines={lines.data} />
+      {mutation.error && (
+        <p role="alert">
+          {mutation.error.message === 'Tool decay exceeds the available TT'
+            ? t('MINING.CLOSE_DECAY_EXCEEDS_TT')
+            : mutation.error.message ===
+                'Insufficient enhancer quantity available'
+              ? t('MINING.CLOSE_ENHANCER_INSUFFICIENT')
+              : t('MINING.CLOSE_ERROR')}
+        </p>
       )}
-    </Modal>
+    </ModalForm>
   );
 }

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DataList } from '@em-app/ui';
 import type { DataListColumn } from '@em-app/ui';
-import { Modal } from '@/shared/components/modal';
+import { Modal } from '@em-app/ui';
 import {
   getGetApiV1TransactionRunningQueryKey,
   useGetApiV1TransactionRunning,

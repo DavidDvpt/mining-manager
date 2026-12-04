@@ -4,12 +4,10 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { useQueryClient, useQueries } from '@tanstack/react-query';
-import { Modal } from '@/shared/components/modal';
 import { Label } from '@em-app/ui';
 import {
-  FormButtonsSection,
-  GenericForm,
   InputRHF,
+  ModalForm,
   RadioRHF,
   RadioRHFItem,
   SelectRHF,
@@ -205,117 +203,110 @@ export function RefinageModal({
     });
   const lots = refinerQueries.flatMap((query) => query.data ?? []);
   return (
-    <Modal
+    <ModalForm<Values>
       open
-      onOpenChange={(open): void => {
-        if (!open) onCancel();
+      onOpenChange={(nextOpen): void => {
+        if (!nextOpen) onCancel();
       }}
       title={t('MINING.LOOT_REFINE')}
+      schema={schema}
+      defaultValues={{ recipeId: '', refinerLotId: '', quantity: 0 }}
+      pending={refine.isPending}
+      onCancel={onCancel}
+      cancelLabel={t('TOOL_EDIT_MODAL.CANCEL')}
+      submitLabel={t('TRANSACTION_MODAL.CONFIRM')}
+      align="right"
+      actionsClassName={styles.actions}
+      onSubmit={async (values): Promise<void> => {
+        try {
+          await refine.mutateAsync({
+            data: {
+              recipe_id: values.recipeId,
+              refiner_lot_id: values.refinerLotId,
+              quantity: values.quantity,
+            },
+          });
+          const recipe = recipes.data?.find(
+            (entry) => entry.id === values.recipeId,
+          );
+          const itemIds = new Set([
+            origin.id,
+            ...(recipe?.requirements ?? []).map((entry) => entry.itemId),
+            ...(recipe ? [recipe.result] : []),
+          ]);
+          const refinerItemId = lots.find(
+            (lot) => lot.id === values.refinerLotId,
+          )?.item.id;
+          await Promise.all([
+            queryClient.invalidateQueries({
+              queryKey: getGetApiV1StorageMaterialStockQueryKey(),
+            }),
+            ...Array.from(itemIds).flatMap((itemId) => [
+              queryClient.invalidateQueries({
+                queryKey: getGetApiV1LotsItemIdQueryKey(itemId),
+              }),
+              queryClient.invalidateQueries({
+                queryKey:
+                  getGetApiV1StorageMaterialMaterialIdStockQueryKey(itemId),
+              }),
+            ]),
+            queryClient.invalidateQueries({
+              queryKey: getGetApiV1RefinersStockQueryKey(),
+            }),
+            ...(refinerItemId
+              ? [
+                  queryClient.invalidateQueries({
+                    queryKey:
+                      getGetApiV1LotsUnstackableItemItemIdQueryKey(
+                        refinerItemId,
+                      ),
+                  }),
+                ]
+              : []),
+          ]);
+          onCancel();
+        } catch (error) {
+          toast.error(
+            String(
+              (error as { response?: { data?: { message?: string } } }).response
+                ?.data?.message ?? t('MINING.REFINAGE_ERROR'),
+            ),
+          );
+        }
+      }}
     >
-      <GenericForm<Values>
-        schema={schema}
-        defaultValues={{ recipeId: '', refinerLotId: '', quantity: 0 }}
-        onSubmit={async (values): Promise<void> => {
-          try {
-            await refine.mutateAsync({
-              data: {
-                recipe_id: values.recipeId,
-                refiner_lot_id: values.refinerLotId,
-                quantity: values.quantity,
-              },
-            });
-            const recipe = recipes.data?.find(
-              (entry) => entry.id === values.recipeId,
-            );
-            const itemIds = new Set([
-              origin.id,
-              ...(recipe?.requirements ?? []).map((entry) => entry.itemId),
-              ...(recipe ? [recipe.result] : []),
-            ]);
-            const refinerItemId = lots.find(
-              (lot) => lot.id === values.refinerLotId,
-            )?.item.id;
-            await Promise.all([
-              queryClient.invalidateQueries({
-                queryKey: getGetApiV1StorageMaterialStockQueryKey(),
-              }),
-              ...Array.from(itemIds).flatMap((itemId) => [
-                queryClient.invalidateQueries({
-                  queryKey: getGetApiV1LotsItemIdQueryKey(itemId),
-                }),
-                queryClient.invalidateQueries({
-                  queryKey:
-                    getGetApiV1StorageMaterialMaterialIdStockQueryKey(itemId),
-                }),
-              ]),
-              queryClient.invalidateQueries({
-                queryKey: getGetApiV1RefinersStockQueryKey(),
-              }),
-              ...(refinerItemId
-                ? [
-                    queryClient.invalidateQueries({
-                      queryKey:
-                        getGetApiV1LotsUnstackableItemItemIdQueryKey(
-                          refinerItemId,
-                        ),
-                    }),
-                  ]
-                : []),
-            ]);
-            onCancel();
-          } catch (error) {
-            toast.error(
-              String(
-                (error as { response?: { data?: { message?: string } } })
-                  .response?.data?.message ?? t('MINING.REFINAGE_ERROR'),
-              ),
-            );
-          }
-        }}
-      >
-        <SubSection aria-labelledby="refinage-result-title">
-          <Label id="refinage-result-title">
-            {t('MINING.REFINAGE_RESULT')}
-          </Label>
-          <RadioRHF
-            name="recipeId"
-            aria-label={t('MINING.REFINAGE_RESULT')}
-            className={choiceStyles.list}
-          >
-            {(recipes.data ?? []).map((recipe) => (
-              <RadioRHFItem
-                key={recipe.id}
-                value={recipe.id}
-                card
-                className={`${choiceStyles.row} ${styles.recipe}`}
-                disabled={max(recipe.id) < 1}
-              >
-                <EntropiaImage
-                  url={getItemImageUrl(recipe.resultItem.imgId)}
-                  alt={recipe.resultItem.name}
-                  size="small"
-                />
-                <span>{recipe.resultItem.name}</span>
-                <span>Max: {max(recipe.id)}</span>
-              </RadioRHFItem>
-            ))}
-          </RadioRHF>
-        </SubSection>
-        <RefinageDependentFields
-          lots={lots}
-          max={max}
-          catalogue={refinerCatalogue.data ?? []}
-        />
-        <FormButtonsSection
-          className={styles.actions}
-          align="right"
-          onCancel={onCancel}
-          cancelLabel={t('TOOL_EDIT_MODAL.CANCEL')}
-          submitLabel={t('TRANSACTION_MODAL.CONFIRM')}
-          submitDisabled={refine.isPending}
-        />
-      </GenericForm>
-    </Modal>
+      <SubSection aria-labelledby="refinage-result-title">
+        <Label id="refinage-result-title">{t('MINING.REFINAGE_RESULT')}</Label>
+        <RadioRHF
+          name="recipeId"
+          aria-label={t('MINING.REFINAGE_RESULT')}
+          className={choiceStyles.list}
+        >
+          {(recipes.data ?? []).map((recipe) => (
+            <RadioRHFItem
+              key={recipe.id}
+              value={recipe.id}
+              card
+              className={`${choiceStyles.row} ${styles.recipe}`}
+              disabled={max(recipe.id) < 1}
+            >
+              <EntropiaImage
+                url={getItemImageUrl(recipe.resultItem.imgId)}
+                alt={recipe.resultItem.name}
+                size="small"
+              />
+              <span>{recipe.resultItem.name}</span>
+              <span>Max: {max(recipe.id)}</span>
+            </RadioRHFItem>
+          ))}
+        </RadioRHF>
+      </SubSection>
+      <RefinageDependentFields
+        lots={lots}
+        max={max}
+        catalogue={refinerCatalogue.data ?? []}
+      />
+    </ModalForm>
   );
 }
 

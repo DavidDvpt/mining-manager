@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { GenericForm } from '@em-app/form-rhf';
-import { Modal } from '@/shared/components';
+import { ModalForm } from '@em-app/form-rhf';
 import {
   getGetApiV1MiningCurrentQueryKey,
   getGetApiV1PlanetPlanetIdZoneQueryOptions,
@@ -126,34 +125,35 @@ export function MiningSessionCreateModal(): import('react').JSX.Element {
   if (current.data)
     return <Navigate to={`/mining/${current.data.id}/current`} replace />;
   return (
-    <Modal
+    <ModalForm<MiningSessionFormValues>
       open
-      onOpenChange={(open) => {
-        if (!open) close();
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) close();
       }}
       noClose={isSaving}
       title={t('MINING.SETUP.TITLE')}
       className={styles.modal}
+      schema={miningSessionFormSchema.superRefine((values, context) => {
+        for (const issue of calculateMiningSession(values, equipment).issues)
+          context.addIssue({
+            code: 'custom',
+            path: issue.path.split('.'),
+            message: t(issue.message),
+          });
+      })}
+      defaultValues={miningSessionFormDefaultValues}
+      onSubmit={submit}
+      formClassName={styles.form}
+      pending={isSaving}
+      submitLabel={t('MINING.SETUP.SUBMIT')}
+      actions={null}
     >
       {isPending || current.isPending ? (
         <p role="status">{t('MINING.SETUP.LOADING')}</p>
       ) : isError || current.isError ? (
         <p role="alert">{t('MINING.SETUP.LOAD_ERROR')}</p>
       ) : (
-        <GenericForm<MiningSessionFormValues>
-          schema={miningSessionFormSchema.superRefine((values, context) => {
-            for (const issue of calculateMiningSession(values, equipment)
-              .issues)
-              context.addIssue({
-                code: 'custom',
-                path: issue.path.split('.'),
-                message: t(issue.message),
-              });
-          })}
-          defaultValues={miningSessionFormDefaultValues}
-          onSubmit={submit}
-          className={styles.form}
-        >
+        <>
           <MiningSessionFormContent
             equipment={equipment}
             onCancel={close}
@@ -169,9 +169,9 @@ export function MiningSessionCreateModal(): import('react').JSX.Element {
               {mutation.error.message}
             </p>
           )}
-        </GenericForm>
+        </>
       )}
-    </Modal>
+    </ModalForm>
   );
 }
 export default MiningSessionCreateModal;

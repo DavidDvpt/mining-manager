@@ -1,5 +1,7 @@
 export { GenericForm, useSafeFormContext } from './generic-form';
 export type { GenericFormProps } from './generic-form';
+export { ModalForm } from './modal-form';
+export type { ModalFormProps } from './modal-form';
 export { FormButtonsSection } from './form-buttons-section';
 export type { FormButtonsSectionProps } from './form-buttons-section';
 export { InputRHF } from './input-rhf';

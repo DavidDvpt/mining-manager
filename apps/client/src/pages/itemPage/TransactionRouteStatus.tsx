@@ -1,5 +1,4 @@
-import { Modal } from '@/shared/components/modal';
-import { Button } from '@em-app/ui';
+import { Button, Modal } from '@em-app/ui';
 import { useTranslations } from '@/i18n/useTranslations';
 
 /** Keep loading, missing-resource, and API error states visible and dismissible. */

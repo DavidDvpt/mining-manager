@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { useTranslations } from '@/i18n/useTranslations';
-import { FormButtonsSection, GenericForm, InputRHF } from '@em-app/form-rhf';
-import { Modal } from '@/shared/components/modal';
+import { InputRHF, ModalForm } from '@em-app/form-rhf';
 import styles from './mining-loot-panel.module.scss';
 
 const quantitySchema = z.object({ quantity: z.number().int().min(0) });
@@ -24,35 +23,30 @@ export function MiningLootQuantityModal({
 }) {
   const { t } = useTranslations();
   return (
-    <Modal
+    <ModalForm
       open
-      onOpenChange={(open) => {
-        if (!open) onCancel();
+      onOpenChange={(nextOpen): void => {
+        if (!nextOpen) onCancel();
       }}
       title={name}
+      schema={quantitySchema}
+      defaultValues={{ quantity }}
+      onSubmit={onSave}
+      pending={pending}
+      onCancel={onCancel}
+      cancelLabel={t('MINING.LOOT_CANCEL')}
+      submitLabel={t('MINING.LOOT_SAVE')}
     >
-      <GenericForm
-        schema={quantitySchema}
-        defaultValues={{ quantity }}
-        onSubmit={onSave}
-      >
-        {error && <p role="alert">{t('MINING.LOOT_ERROR')}</p>}
-        <div className={styles.lootQuantityField}>
-          <InputRHF
-            type="number"
-            min={0}
-            step={1}
-            name="quantity"
-            label={t('MINING.LOOT_QUANTITY')}
-          />
-        </div>
-        <FormButtonsSection
-          onCancel={onCancel}
-          cancelLabel={t('MINING.LOOT_CANCEL')}
-          submitLabel={t('MINING.LOOT_SAVE')}
-          submitDisabled={pending}
+      {error && <p role="alert">{t('MINING.LOOT_ERROR')}</p>}
+      <div className={styles.lootQuantityField}>
+        <InputRHF
+          type="number"
+          min={0}
+          step={1}
+          name="quantity"
+          label={t('MINING.LOOT_QUANTITY')}
         />
-      </GenericForm>
-    </Modal>
+      </div>
+    </ModalForm>
   );
 }
