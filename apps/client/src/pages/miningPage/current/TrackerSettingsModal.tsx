@@ -1,32 +1,57 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ModalForm } from '@em-app/form-rhf';
 import { Button } from '@em-app/ui';
-import { ChatLogReader, chatParserConfig, createBrowserChatLogSource, type ChatLogReaderError } from '@em-app/workers';
+import {
+  ChatLogReader,
+  chatParserConfig,
+  createBrowserChatLogSource,
+  type ChatEvent,
+  type ChatLogReaderError,
+} from '@em-app/workers';
 import { z } from 'zod';
 import {
   getGetApiV1ProfileQueryKey,
   useGetApiV1Profile,
   usePatchApiV1Profile,
 } from '@/api/generated/miningManagerAPI';
+import type { ProfileResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { TranslationKey } from '@/i18n/types';
 import { TrackerFields, type Values } from './TrackerFields';
-import { getTrackerFileAvailability, pickTrackerFile, type TrackerFile } from './TrackerFileAccess';
+import {
+  getTrackerFileAvailability,
+  pickTrackerFile,
+  trackerAvailabilityMessage,
+  type TrackerFile,
+} from './TrackerFileAccess';
 
-/** Translate reader failures into permission recovery or restart instructions. */
-function readerErrorKey(error: ChatLogReaderError): TranslationKey {
-  if (error.code === 'permission-required') return 'TRACKER.PERMISSION_REQUIRED';
-  return error.reconnectRequired ? 'TRACKER.RECONNECT_REQUIRED' : 'TRACKER.RESTART_REQUIRED';
+type TrackerStatus =
+  'inactive' | 'starting' | 'running' | 'reconnect' | 'read-error';
+type TrackerState = { status: TrackerStatus; message?: TranslationKey };
+
+/** Map reader failures to a local recovery state without exposing file or chat data. */
+function readerFailure(error: ChatLogReaderError): TrackerState {
+  if (error.code === 'permission-required')
+    return { status: 'reconnect', message: 'TRACKER.PERMISSION_REQUIRED' };
+  if (error.code === 'file-unavailable')
+    return { status: 'reconnect', message: 'TRACKER.RECONNECT_REQUIRED' };
+  return { status: 'read-error', message: 'TRACKER.RESTART_REQUIRED' };
 }
 
-/** Offer tracker settings and own the explicitly started reader for this session view. */
+/** Manage the selected file and reader for one mounted session, forwarding only parsed events. */
 export function TrackerSettingsModal({
   requested,
   onRequestHandled,
+  onEvent,
+  activity,
+  latest,
 }: {
   requested: boolean;
-  onRequestHandled: () => void;
+  onRequestHandled?: () => void;
+  onEvent: (event: ChatEvent) => void;
+  activity: string;
+  latest?: string;
 }) {
   const { t } = useTranslations();
   const profile = useGetApiV1Profile();
@@ -36,11 +61,22 @@ export function TrackerSettingsModal({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<TranslationKey>();
   const [file, setFile] = useState<TrackerFile>();
-  const [running, setRunning] = useState(false);
-  const [eventCount, setEventCount] = useState(0);
+  const [state, setState] = useState<TrackerState>();
   const offered = useRef(false);
   const reader = useRef<ChatLogReader>(undefined);
+  const operation = useRef<symbol>(undefined);
   const availability = getTrackerFileAvailability();
+  const consent = profile.data?.chatTrackerConsent;
+
+  /** Dispose of the current reader and publish its new status. */
+  const stopTracking = useCallback(
+    (next: TrackerState = { status: 'inactive', message: 'TRACKER.INACTIVE' }) => {
+      reader.current?.dispose();
+      reader.current = undefined;
+      setState(next);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!offered.current && profile.data) {
@@ -51,28 +87,44 @@ export function TrackerSettingsModal({
   useEffect(() => {
     if (requested && profile.data) {
       setOpen(true);
-      onRequestHandled();
+      onRequestHandled?.();
     }
   }, [requested, profile.data, onRequestHandled]);
-  useEffect(() => () => {
-    reader.current?.dispose();
-    reader.current = undefined;
-  }, []);
+  useLayoutEffect(
+    () => () => {
+      operation.current = undefined;
+      reader.current?.dispose();
+      reader.current = undefined;
+    },
+    [],
+  );
+  useLayoutEffect(() => {
+    if (consent !== true && reader.current) stopTracking();
+  }, [consent, stopTracking]);
 
   const schema = z.object({
     avatarName: z.string().max(100, t('TRACKER.AVATAR_ERROR')),
     consent: z.boolean().refine(Boolean, t('TRACKER.CONSENT_ERROR')),
   });
 
-  /** Release the current reader and discard its local event count. */
-  function stopTracking(): void {
-    reader.current?.dispose();
-    reader.current = undefined;
-    setRunning(false);
-    setEventCount(0);
+  /** Lock the local operation before awaiting a picker or profile request. */
+  function beginOperation(): symbol | undefined {
+    if (operation.current) return;
+    const token = Symbol();
+    operation.current = token;
+    setPending(true);
+    setError(undefined);
+    return token;
   }
 
-  /** Close the settings and release the draft handle while keeping an active reader alive. */
+  /** Release the lock once the current operation finishes, ignoring results after unmount. */
+  function finishOperation(token: symbol): void {
+    if (operation.current !== token) return;
+    operation.current = undefined;
+    setPending(false);
+  }
+
+  /** Close the settings and release its draft handle while keeping an active reader alive. */
   function changeOpen(nextOpen: boolean): void {
     if (!nextOpen) {
       setFile(undefined);
@@ -81,115 +133,178 @@ export function TrackerSettingsModal({
     setOpen(nextOpen);
   }
 
-  /** Select a single chat.log from the user gesture, without opening it for reading. */
+  /** Select a single chat.log from the user gesture without opening it for reading. */
   async function selectFile(): Promise<void> {
-    if (getTrackerFileAvailability() !== 'available' || pending) return;
-    setPending(true);
-    setError(undefined);
+    if (availability !== 'available') return;
+    const token = beginOperation();
+    if (!token) return;
     try {
       const selected = await pickTrackerFile();
-      if (!selected) return;
+      if (operation.current !== token || !selected) return;
       if (selected.name.toLowerCase() !== 'chat.log') {
         setFile(undefined);
         setError('TRACKER.WRONG_FILE');
       } else {
         setFile(selected);
+        if (!reader.current) setState(undefined);
       }
     } catch (reason) {
-      if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
+      if (
+        operation.current === token &&
+        !(reason instanceof DOMException && reason.name === 'AbortError')
+      ) {
         setError('TRACKER.PICK_ERROR');
       }
     } finally {
-      setPending(false);
+      finishOperation(token);
     }
   }
 
-  /** Save only the profile preference and avatar, returning whether the mutation succeeded. */
-  async function save(name: string, consent: boolean): Promise<boolean> {
+  /** Update tracker preferences and return the saved profile, or surface the save failure. */
+  async function save(
+    avatarName: string | null,
+    chatTrackerConsent: boolean,
+    token: symbol,
+  ): Promise<ProfileResponse | undefined> {
     try {
       const updated = await mutation.mutateAsync({
-        data: { avatarName: name.trim() || null, chatTrackerConsent: consent },
+        data: { avatarName, chatTrackerConsent },
       });
       queryClient.setQueryData(getGetApiV1ProfileQueryKey(), updated);
-      return true;
+      return updated;
     } catch {
-      setError('TRACKER.ERROR');
-      return false;
+      if (operation.current === token) setError('TRACKER.ERROR');
+      return undefined;
     }
   }
 
-  /** Start local tracking only after a validated form submission and a successful permission check. */
+  /** Verify local access and persisted consent before following a selected file from EOF. */
   async function activate({ avatarName }: Values): Promise<void> {
-    if (getTrackerFileAvailability() !== 'available' || pending) return;
-    setError(undefined);
+    if (availability !== 'available' || operation.current) return;
     if (!file) {
       setError('TRACKER.FILE_ERROR');
       return;
     }
+    const token = beginOperation();
+    if (!token) return;
+    stopTracking({ status: 'starting', message: 'TRACKER.STARTING' });
 
-    setPending(true);
-    stopTracking();
     const source = createBrowserChatLogSource(file);
-    const next = new ChatLogReader(source, {
-      parsing: { categories: { ...chatParserConfig, claims: true, receivedItems: true, globals: true } },
-      onEvent: () => setEventCount((count) => count + 1),
-      onError: (failure) => {
-        stopTracking();
-        setFile(undefined);
-        setError(readerErrorKey(failure));
-      },
-    });
-    reader.current = next;
-    let started = false;
     try {
-      if (!(await source.hasReadPermission())) {
-        setError('TRACKER.PERMISSION_REQUIRED');
-        setFile(undefined);
+      const name = avatarName.trim() || null;
+      const profileKey = getGetApiV1ProfileQueryKey();
+      const saved =
+        queryClient.getQueryData<ProfileResponse>(profileKey) ?? profile.data;
+      if (
+        saved?.chatTrackerConsent !== true ||
+        (saved.avatarName ?? null) !== name
+      ) {
+        const allowed = await source.hasReadPermission().catch(() => false);
+        if (operation.current !== token) return;
+        if (!allowed) {
+          stopTracking(
+            readerFailure({
+              code: 'permission-required',
+              reconnectRequired: true,
+            }),
+          );
+          setFile(undefined);
+          return;
+        }
+        const result = await save(name, true, token);
+        if (operation.current !== token) return;
+        if (result?.chatTrackerConsent !== true) {
+          if (result) setError('TRACKER.ERROR');
+          stopTracking();
+          return;
+        }
+      }
+      const updated =
+        queryClient.getQueryData<ProfileResponse>(profileKey) ?? profile.data;
+      if (updated?.chatTrackerConsent !== true) {
+        stopTracking();
         return;
       }
-      if (reader.current !== next || !(await save(avatarName, true))) return;
+
+      const next = new ChatLogReader(source, {
+        parsing: {
+          categories: {
+            ...chatParserConfig,
+            claims: true,
+            receivedItems: true,
+            globals: true,
+          },
+        },
+        onEvent,
+        /** Release the failed reader and report the recovery action for this session. */
+        onError(failure) {
+          if (reader.current !== next) return;
+          stopTracking(readerFailure(failure));
+        },
+      });
+      reader.current = next;
       const result = await next.start();
       if (reader.current !== next) return;
-      if (result.status === 'error') {
-        setError(readerErrorKey(result.error));
-        setFile(undefined);
-      } else if (result.status === 'running') {
-        started = true;
-        setRunning(true);
+      if (result.status === 'running') {
+        setState({ status: 'running' });
         changeOpen(false);
+      } else {
+        stopTracking(
+          result.status === 'error' ? readerFailure(result.error) : undefined,
+        );
+        setFile(undefined);
       }
-    } catch {
-      setFile(undefined);
-      setError('TRACKER.PERMISSION_REQUIRED');
     } finally {
-      if (reader.current === next && !started) stopTracking();
-      setPending(false);
+      finishOperation(token);
     }
   }
 
-  /** Stop the local tracker and persist refusal without requiring a selected file. */
+  /** Stop local tracking and persist refusal without requiring a selected file. */
   async function refuse(name: string): Promise<void> {
-    if (pending) return;
+    const token = beginOperation();
+    if (!token) return;
     stopTracking();
     setFile(undefined);
-    setError(undefined);
-    setPending(true);
     try {
-      if (await save(name, false)) changeOpen(false);
+      const updated = await save(name.trim() || null, false, token);
+      if (operation.current === token && updated?.chatTrackerConsent === false)
+        changeOpen(false);
     } finally {
-      setPending(false);
+      finishOperation(token);
     }
   }
+
+  const statusMessage =
+    availability !== 'available'
+      ? trackerAvailabilityMessage[availability]
+      : (state?.message ??
+        (consent === true ? 'TRACKER.CONNECT_REQUIRED' : 'TRACKER.INACTIVE'));
+  const alert = state?.status === 'reconnect' || state?.status === 'read-error';
 
   return (
     <>
-      {running && (
-        <p>
-          {t('TRACKER.RUNNING').replace('{count}', String(eventCount))}{' '}
-          <Button type="button" variant="ternary" size="small" onClick={stopTracking}>{t('TRACKER.STOP')}</Button>
-        </p>
+      {!open && (
+        <div>
+          <p role={alert ? 'alert' : 'status'}>
+            {state?.status === 'running' ? activity : t(statusMessage)}
+          </p>
+          {state?.status === 'running' && (
+            <>
+              {latest && (
+                <p>{t('TRACKER.LATEST').replace('{category}', latest)}</p>
+              )}
+              <Button
+                type="button"
+                variant="ternary"
+                size="small"
+                onClick={() => stopTracking()}
+              >
+                {t('TRACKER.STOP')}
+              </Button>
+            </>
+          )}
+        </div>
       )}
-      {error && !open && <p role="alert">{t(error)}</p>}
       {profile.data && open && (
         <ModalForm<Values>
           open
@@ -197,12 +312,19 @@ export function TrackerSettingsModal({
           title={t('TRACKER.TITLE')}
           description={t('TRACKER.DESCRIPTION')}
           schema={schema}
-          defaultValues={{ avatarName: profile.data.avatarName ?? '', consent: false }}
+          defaultValues={{
+            avatarName: profile.data.avatarName ?? '',
+            consent: consent === true,
+          }}
           onSubmit={activate}
           pending={pending}
           submitLabel={t('TRACKER.ACTIVATE')}
           actions={null}
         >
+          {state?.status === 'starting' && (
+            <p role="status">{t('TRACKER.STARTING')}</p>
+          )}
+          {alert && state?.message && <p role="alert">{t(state.message)}</p>}
           {error && <p role="alert">{t(error)}</p>}
           <TrackerFields
             availability={availability}

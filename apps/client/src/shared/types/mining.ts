@@ -1,4 +1,10 @@
-import { EnhancerResponse, ExcavatorResponse, FinderAmplifierResponse, FinderResponse, UnstackableLotResponse } from "@/api/generated/model";
+import {
+  EnhancerResponse,
+  ExcavatorResponse,
+  FinderAmplifierResponse,
+  FinderResponse,
+  UnstackableLotResponse,
+} from '@/api/generated/model';
 
 /** Supported mining resource search modes. */
 export type MiningSearchType = 'E' | 'O' | 'OE';

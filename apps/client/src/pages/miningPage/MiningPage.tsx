@@ -4,10 +4,14 @@ import { toast } from 'sonner';
 import { SidebarLayout } from '@/layouts/sidebarLayout';
 import { useTranslations } from '@/i18n/useTranslations';
 import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
-import { TrackerSettingsModal } from './current/TrackerSettingsModal';
 import { miningButtons } from './constants';
 
-/** Render mining navigation, disabling creation while a session is open or unknown. */
+export type MiningOutletContext = {
+  trackerRequested: boolean;
+  onTrackerRequestHandled: () => void;
+};
+
+/** Render mining navigation and forward tracker settings requests to the matching session route. */
 export function MiningPage(): import('react').JSX.Element {
   const { t } = useTranslations();
   const current = useGetApiV1MiningCurrent();
@@ -15,8 +19,11 @@ export function MiningPage(): import('react').JSX.Element {
   const location = useLocation();
   const locationRef = useRef(location);
   locationRef.current = location;
-  const [trackerRequested, setTrackerRequested] = useState(false);
-  const isCurrentRoute = Boolean(current.data?.id && location.pathname === `/mining/${current.data.id}/current`);
+  const [trackerSessionId, setTrackerSessionId] = useState<string>();
+  const isCurrentRoute = Boolean(
+    current.data?.id &&
+    location.pathname === `/mining/${current.data.id}/current`,
+  );
   const [navigationError, setNavigationError] = useState(false);
   const manualRequest = useRef(false);
   const initialErrorNotified = useRef(false);
@@ -56,10 +63,14 @@ export function MiningPage(): import('react').JSX.Element {
       buttons={miningButtons(t, {
         currentSessionId: current.data?.id,
         openCurrentSession,
+        /** Open tracker settings for the current session, navigating to it when needed. */
         openTrackerSettings: () => {
           if (!current.data) return;
-          setTrackerRequested(true);
-          if (!isCurrentRoute) navigate(`/mining/${current.data.id}/current`, { state: { session: current.data } });
+          setTrackerSessionId(current.data.id);
+          if (!isCurrentRoute)
+            navigate(`/mining/${current.data.id}/current`, {
+              state: { session: current.data },
+            });
         },
         hasCurrentSession:
           Boolean(current.data) || current.isPending || current.isError,
@@ -67,8 +78,15 @@ export function MiningPage(): import('react').JSX.Element {
       sidebarLabel={t('MINING.SIDEBAR_LABEL')}
     >
       {navigationError && <p role="alert">{t('MINING.CURRENT_LOAD_ERROR')}</p>}
-      {isCurrentRoute && <TrackerSettingsModal key={current.data?.id} requested={trackerRequested} onRequestHandled={() => setTrackerRequested(false)} />}
-      <Outlet />
+      <Outlet
+        context={
+          {
+            trackerRequested: isCurrentRoute && trackerSessionId === current.data?.id,
+            /** Clear the sidebar request after the session handles it. */
+            onTrackerRequestHandled: () => setTrackerSessionId(undefined),
+          } satisfies MiningOutletContext
+        }
+      />
     </SidebarLayout>
   );
 }

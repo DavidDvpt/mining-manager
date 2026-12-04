@@ -52,7 +52,14 @@ export type TranslationSchema = {
     PERMISSION_REQUIRED: string;
     RECONNECT_REQUIRED: string;
     RESTART_REQUIRED: string;
+    INACTIVE: string;
+    STARTING: string;
+    CONNECT_REQUIRED: string;
     RUNNING: string;
+    LATEST: string;
+    CLAIMS: string;
+    RECEIVED_ITEMS: string;
+    GLOBALS: string;
     STOP: string;
     ACTIVATE: string;
     DECLINE: string;

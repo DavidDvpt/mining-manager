@@ -1,22 +1,32 @@
 import { CloseSessionModal } from './closeSession/CloseSessionModal';
 import { Panel, Section } from '@/shared/components';
 import { useTranslations } from '@/i18n/useTranslations';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from 'react-router-dom';
 import {
   getGetApiV1MiningCurrentQueryKey,
   useGetApiV1MiningCurrent,
 } from '@/api/generated/miningManagerAPI';
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { CurrentMiningLoot } from './current/CurrentMiningLoot';
+import { CurrentSessionTracker } from './current/CurrentSessionTracker';
+import type { MiningOutletContext } from './MiningPage';
 import { MiningCockpit } from './current/cockpitPanel/MiningCockpit';
 import styles from './sessionsList/mining-sessions-list.module.scss';
 
-/** Display the loot and cockpit for the session identified by the current route. */
-export function MiningSessionCurrent({ close = false }: { close?: boolean } = {}): import('react').JSX.Element {
+/** Display the matching open session and mount its tracker only on the current session route. */
+export function MiningSessionCurrent({
+  close = false,
+}: { close?: boolean } = {}): import('react').JSX.Element {
   const { t } = useTranslations();
   const navigate = useNavigate();
   const { sessionId } = useParams();
   const location = useLocation();
+  const trackerSettings = useOutletContext<MiningOutletContext | null>();
   const state = location.state as {
     session?: CurrentMiningSessionResponse;
   } | null;
@@ -39,11 +49,19 @@ export function MiningSessionCurrent({ close = false }: { close?: boolean } = {}
     <Panel className={styles.page}>
       <Section className={styles.loots} aria-labelledby="mining-title">
         <h1 id="mining-title">{t('MINING.LOOTS')}</h1>
+        {session && !close && (
+          <CurrentSessionTracker key={session.id} settings={trackerSettings} />
+        )}
         {session && <CurrentMiningLoot session={session} />}
       </Section>
       <Section className={styles.cockpit} aria-labelledby="cockpit-title">
         <h2 id="cockpit-title">{t('MINING.COCKPIT')}</h2>
-        {session && close && <CloseSessionModal session={session} onCancel={() => navigate(`/mining/${session.id}/current`)} />}
+        {session && close && (
+          <CloseSessionModal
+            session={session}
+            onCancel={() => navigate(`/mining/${session.id}/current`)}
+          />
+        )}
         <MiningCockpit
           session={session}
           isPending={current.isPending}

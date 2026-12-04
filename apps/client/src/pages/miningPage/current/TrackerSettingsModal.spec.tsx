@@ -1,31 +1,67 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { TrackerSettingsModal } from './TrackerSettingsModal';
+import { Link, MemoryRouter, Outlet, Route, Routes, useParams } from 'react-router-dom';
+import { ChatLogReader } from '@em-app/workers';
+import { MiningSessionCurrent } from '../MiningSessionCurrent';
 
 class TestResizeObserver { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); }
 const picker = vi.fn();
 
-const api = vi.hoisted(() => ({ profile: vi.fn(), save: vi.fn() }));
+const api = vi.hoisted(() => ({ save: vi.fn(), current: vi.fn(), manualRender: vi.fn() }));
 vi.mock('@/api/generated/miningManagerAPI', () => ({
-  useGetApiV1Profile: api.profile,
+  useGetApiV1Profile: () => useQuery({ queryKey: ['profile'], queryFn: vi.fn(), enabled: false }),
   usePatchApiV1Profile: () => ({ mutateAsync: api.save, isPending: false }),
   getGetApiV1ProfileQueryKey: () => ['profile'],
+  useGetApiV1MiningCurrent: api.current,
+  getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
 }));
+vi.mock('./CurrentMiningLoot', () => ({
+  /** Count renders of the manual loot entry alongside the tracker. */
+  CurrentMiningLoot: () => {
+    api.manualRender();
+    return <button>Manual entry</button>;
+  },
+}));
+vi.mock('./cockpitPanel/MiningCockpit', () => ({ MiningCockpit: () => null }));
+vi.mock('../closeSession/CloseSessionModal', () => ({ CloseSessionModal: () => <p>Close session</p> }));
 
-/** Provide a sidebar-like trigger for the controlled settings dialog. */
+/** Expose navigation and the tracker settings request used by the session outlet. */
 function Harness() {
   const [requested, setRequested] = useState(false);
-  return <><button onClick={() => setRequested(true)}>Tracker settings</button><TrackerSettingsModal requested={requested} onRequestHandled={() => setRequested(false)} /><div>Manual entry</div></>;
+  return (
+    <>
+      <button onClick={() => setRequested(true)}>Tracker settings</button>
+      <Link to="/mining/open/close">Go to close</Link>
+      <Link to="/mining/other/current">Go to other session</Link>
+      <Outlet context={{ trackerRequested: requested, onTrackerRequestHandled: () => setRequested(false) }} />
+    </>
+  );
 }
 
-/** Render the settings with an isolated query cache. */
+/** Render the current session routes and seed the isolated profile cache with saved consent. */
 function mount(consent: boolean | null) {
-  api.profile.mockReturnValue({ data: { avatarName: 'Existing Avatar', chatTrackerConsent: consent } });
-  return render(<QueryClientProvider client={new QueryClient()}><Harness /></QueryClientProvider>);
+  const client = new QueryClient();
+  client.setQueryData(['profile'], { avatarName: 'Existing Avatar', chatTrackerConsent: consent });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/mining/open/current']}>
+        <Routes>
+          <Route path="/mining" element={<Harness />}>
+            <Route path=":sessionId">
+              <Route path="current" element={<MiningSessionCurrent />} />
+              <Route path="close" element={<MiningSessionCurrent close />} />
+            </Route>
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return { ...view, client };
 }
 beforeEach(() => {
+  api.current.mockImplementation(() => ({ data: { id: useParams().sessionId } }));
   api.save.mockReset();
   api.save.mockResolvedValue({ avatarName: 'Existing Avatar', chatTrackerConsent: false });
   picker.mockReset();
@@ -41,6 +77,14 @@ afterEach(() => {
 });
 
 describe('tracker settings', () => {
+  it.each([null, false])('does not start or request access with saved consent %s', (consent) => {
+    const start = vi.spyOn(ChatLogReader.prototype, 'start');
+    mount(consent);
+    expect(picker).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])('does not automatically open for consent %s', (consent) => {
     mount(consent);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -58,6 +102,8 @@ describe('tracker settings', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
   it('requires explicit consent and a file before activation', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    api.save.mockResolvedValue({ avatarName: 'Existing Avatar', chatTrackerConsent: true });
     let bytes = new Uint8Array();
     const queryPermission = vi.fn().mockResolvedValue('granted');
     /** Capture the current file data and simulate byte slices without browser picker UI. */
@@ -92,13 +138,95 @@ describe('tracker settings', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(queryPermission).toHaveBeenCalledWith({ mode: 'read' });
     expect(getFile).toHaveBeenCalledTimes(1);
+    const manualRenders = api.manualRender.mock.calls.length;
     bytes = new TextEncoder().encode('You have claimed a resource! (Oil)\r\n');
     await screen.findByText('Tracker active · Events detected: 1', {}, { timeout: 2000 });
+    expect(screen.getByText('Latest event category: Claims')).toBeTruthy();
+    expect(api.manualRender).toHaveBeenCalledTimes(manualRenders);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(api.save).toHaveBeenCalledExactlyOnceWith({ data: { avatarName: 'Existing Avatar', chatTrackerConsent: true } });
 
     queryPermission.mockResolvedValue('denied');
     await screen.findByText(/Read permission is missing/, {}, { timeout: 2000 });
     expect(screen.getByText('Manual entry')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Stop tracking' })).toBeNull();
+  });
+
+  it.each(['Go to close', 'Go to other session'])('cleans up the active reader on navigation to %s', async (destination) => {
+    const start = vi.spyOn(ChatLogReader.prototype, 'start');
+    const dispose = vi.spyOn(ChatLogReader.prototype, 'dispose');
+    const getFile = vi.fn().mockResolvedValue({ size: 0, lastModified: 0 });
+    picker.mockResolvedValue([{ name: 'chat.log', queryPermission: vi.fn().mockResolvedValue('granted'), getFile }]);
+    mount(true);
+    expect(screen.getByText(/Connect chat.log in tracker settings/)).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Tracker settings' }));
+    expect(screen.getByRole('checkbox', { name: 'I authorize the tracker to read my local chat.log' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Select chat.log' }));
+    await screen.findByText('chat.log selected.');
+    const activate = screen.getByRole('button', { name: 'Activate tracker' });
+    fireEvent.click(activate);
+    fireEvent.click(activate);
+    await screen.findByText('Tracker active · Events detected: 0');
+    expect(start).toHaveBeenCalledOnce();
+    expect(getFile).toHaveBeenCalledOnce();
+    expect(api.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('link', { name: destination }));
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/Tracker active/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Manual entry' })).toBeTruthy();
+  });
+
+  it('disposes of a pending reader when the session page unmounts', async () => {
+    const dispose = vi.spyOn(ChatLogReader.prototype, 'dispose');
+    let grant!: (value: PermissionState) => void;
+    const permission = new Promise<PermissionState>((resolve) => { grant = resolve; });
+    const getFile = vi.fn();
+    picker.mockResolvedValue([{ name: 'chat.log', queryPermission: () => permission, getFile }]);
+    const view = mount(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tracker settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select chat.log' }));
+    await screen.findByText('chat.log selected.');
+    fireEvent.click(screen.getByRole('button', { name: 'Activate tracker' }));
+    await screen.findByText(/Starting the tracker/);
+    view.unmount();
+    await act(async () => { grant('granted'); });
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(getFile).not.toHaveBeenCalled();
+  });
+
+  it('does not start while the saved consent is pending or when the response declines it', async () => {
+    const start = vi.spyOn(ChatLogReader.prototype, 'start');
+    let respond!: (profile: { avatarName: string; chatTrackerConsent: boolean }) => void;
+    api.save.mockReturnValue(new Promise((resolve) => { respond = resolve; }));
+    const getFile = vi.fn();
+    picker.mockResolvedValue([{ name: 'chat.log', queryPermission: vi.fn().mockResolvedValue('granted'), getFile }]);
+    mount(null);
+    fireEvent.click(screen.getByLabelText('I authorize the tracker to read my local chat.log'));
+    fireEvent.click(screen.getByRole('button', { name: 'Select chat.log' }));
+    await screen.findByText('chat.log selected.');
+    fireEvent.click(screen.getByRole('button', { name: 'Activate tracker' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+    expect(start).not.toHaveBeenCalled();
+    await act(async () => { respond({ avatarName: 'Existing Avatar', chatTrackerConsent: false }); });
+    expect(await screen.findByText(/Unable to save your choice/)).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+    expect(getFile).not.toHaveBeenCalled();
+  });
+
+  it('reports read failures separately from a missing permission', async () => {
+    picker.mockResolvedValue([{
+      name: 'chat.log',
+      queryPermission: vi.fn().mockResolvedValue('granted'),
+      getFile: vi.fn().mockRejectedValue(new DOMException('Private local filename', 'NotReadableError')),
+    }]);
+    mount(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tracker settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select chat.log' }));
+    await screen.findByText('chat.log selected.');
+    fireEvent.click(screen.getByRole('button', { name: 'Activate tracker' }));
+    expect(await screen.findByText(/Chat log read error/)).toBeTruthy();
+    expect(screen.queryByText(/Private local filename/)).toBeNull();
   });
 
   it('explains unavailable local file access and allows manual entry', async () => {
@@ -111,6 +239,15 @@ describe('tracker settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue without tracker' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByText('Manual entry')).toBeTruthy();
+  });
+
+  it('shows an incompatible browser even when consent was already saved', () => {
+    const start = vi.spyOn(ChatLogReader.prototype, 'start');
+    vi.stubGlobal('showOpenFilePicker', undefined);
+    mount(true);
+    expect(screen.getByText(/This browser does not provide the local file access/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Manual entry' })).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
   });
 
   it('requires a secure context even if the native picker is present', () => {

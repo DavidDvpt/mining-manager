@@ -1,9 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import { MiningPage } from './MiningPage';
-
-vi.mock('./current/TrackerSettingsModal', () => ({ TrackerSettingsModal: ({ requested }: { requested: boolean }) => requested ? <div>Tracker dialog requested</div> : null }));
+import { MiningPage, type MiningOutletContext } from './MiningPage';
 
 const query = vi.hoisted(() => ({ refetch: vi.fn(), isError: false, data: { id: 'old' } as { id: string } | undefined }));
 const toastError = vi.hoisted(() => vi.fn());
@@ -26,6 +24,12 @@ function Location() {
       <output data-testid="session">{location.state?.session?.id}</output>
     </>
   );
+}
+
+/** Expose the sidebar's tracker request from the current session outlet. */
+function TrackerRequest() {
+  const { trackerRequested } = useOutletContext<MiningOutletContext>();
+  return trackerRequested ? <div>Tracker dialog requested</div> : null;
 }
 
 it('fetches the open session and passes it to the current route', async () => {
@@ -126,7 +130,7 @@ it('expands the current session menu when opening its route directly', async () 
 
 it('places tracker settings before close and opens it from the sidebar', async () => {
   render(<MemoryRouter initialEntries={['/mining/old/current']}><Routes>
-    <Route path="/mining" element={<MiningPage />}><Route path="*" element={<Location />} /></Route>
+    <Route path="/mining" element={<MiningPage />}><Route path=":sessionId/current" element={<TrackerRequest />} /></Route>
   </Routes></MemoryRouter>);
   const tracker = await screen.findByRole('button', { name: /tracker settings|paramètres du tracker/i });
   const close = screen.getByRole('link', { name: /close|clôturer/i });

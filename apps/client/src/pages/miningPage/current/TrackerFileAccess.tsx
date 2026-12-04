@@ -1,5 +1,8 @@
 import { Button } from '@em-app/ui';
-import { canPickBrowserChatLog, type BrowserChatLogHandle } from '@em-app/workers';
+import {
+  canPickBrowserChatLog,
+  type BrowserChatLogHandle,
+} from '@em-app/workers';
 import { useTranslations } from '@/i18n/useTranslations';
 
 export type TrackerFile = BrowserChatLogHandle & { readonly name: string };
@@ -17,9 +20,17 @@ export function getTrackerFileAvailability() {
 
 /** Open the native picker during a user gesture and return the selected handle. */
 export async function pickTrackerFile(): Promise<TrackerFile | undefined> {
-  const files = await (window as TrackerWindow).showOpenFilePicker?.({ multiple: false });
+  const files = await (window as TrackerWindow).showOpenFilePicker?.({
+    multiple: false,
+  });
   return files?.[0];
 }
+
+export const trackerAvailabilityMessage = {
+  'windows-required': 'TRACKER.WINDOWS_REQUIRED',
+  'secure-context-required': 'TRACKER.SECURE_CONTEXT_REQUIRED',
+  'picker-unavailable': 'TRACKER.PICKER_UNAVAILABLE',
+} as const;
 
 /** Explain the local prerequisites and offer selection once the user checks consent. */
 export function TrackerFileAccess({
@@ -36,16 +47,20 @@ export function TrackerFileAccess({
   onPick: () => void;
 }) {
   const { t } = useTranslations();
-  if (availability === 'windows-required') return <p>{t('TRACKER.WINDOWS_REQUIRED')}</p>;
-  if (availability === 'secure-context-required') return <p>{t('TRACKER.SECURE_CONTEXT_REQUIRED')}</p>;
-  if (availability === 'picker-unavailable') return <p>{t('TRACKER.PICKER_UNAVAILABLE')}</p>;
+  if (availability !== 'available')
+    return <p>{t(trackerAvailabilityMessage[availability])}</p>;
   return (
     <>
       {/* Render the game settings tutorial here when verified instructions are available. */}
       <p>{t('TRACKER.PREREQUISITES')}</p>
       {consent && (
         <>
-          <Button type="button" variant="ternary" disabled={pending} onClick={onPick}>
+          <Button
+            type="button"
+            variant="ternary"
+            disabled={pending}
+            onClick={onPick}
+          >
             {t('TRACKER.FILE')}
           </Button>
           {file && <p role="status">{t('TRACKER.FILE_SELECTED')}</p>}
