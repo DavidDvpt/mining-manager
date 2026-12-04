@@ -3,7 +3,7 @@
 from uuid import UUID
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,6 +22,7 @@ class Profile(Base):
     firstname: Mapped[str | None] = mapped_column(String(100), nullable=True)
     lastname: Mapped[str | None] = mapped_column(String(100), nullable=True)
     avatar_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    chat_tracker_consent: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="profile")

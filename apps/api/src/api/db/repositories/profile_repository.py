@@ -26,3 +26,10 @@ class ProfileRepository:
         return await self._session.scalar(
             select(Profile).where(Profile.user_id == user_id)
         )
+
+    async def update(self, profile: Profile, values: dict) -> Profile:
+        """Persist supplied profile fields and return the updated profile."""
+        for field, value in values.items():
+            setattr(profile, field, value)
+        await self._session.flush()
+        return profile

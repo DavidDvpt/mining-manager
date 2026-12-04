@@ -84,6 +84,7 @@ export * from './miningSessionListResponse.js';
 export * from './planetResponse.js';
 export * from './postApiV1Signup201.js';
 export * from './profileResponse.js';
+export * from './profileUpdateRequest.js';
 export * from './recoverMiningEnhancersRequest.js';
 export * from './recoverMiningEnhancersRequestQuantities.js';
 export * from './refinageRecipeRequirementResponse.js';

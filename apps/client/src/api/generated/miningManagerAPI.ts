@@ -70,6 +70,7 @@ import type {
   PlanetResponse,
   PostApiV1Signup201,
   ProfileResponse,
+  ProfileUpdateRequest,
   RecoverMiningEnhancersRequest,
   RefinageRecipeResponse,
   RefinerResponse,
@@ -455,6 +456,7 @@ export function useGetApiV1Me<TData = Awaited<ReturnType<typeof getApiV1Me>>, TE
 
 
 /**
+ * Return the authenticated user's profile or a 404 if missing.
  * @summary Profile
  */
 export const getApiV1Profile = (
@@ -522,6 +524,75 @@ export function useGetApiV1Profile<TData = Awaited<ReturnType<typeof getApiV1Pro
 
 
 
+
+/**
+ * Update supplied tracker preferences for the authenticated user's profile.
+ * @summary Update Profile
+ */
+export const patchApiV1Profile = (
+    profileUpdateRequest: BodyType<ProfileUpdateRequest>,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProfileResponse>(
+      {url: `/api/v1/profile`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: profileUpdateRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPatchApiV1ProfileMutationKey = () => ['patchApiV1Profile'] as const;
+
+export const getPatchApiV1ProfileMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiV1Profile>>, TError,PatchApiV1ProfileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchApiV1Profile>>, TError,PatchApiV1ProfileMutationVariables, TContext> => {
+
+const mutationKey = getPatchApiV1ProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchApiV1Profile>>, PatchApiV1ProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  patchApiV1Profile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchApiV1ProfileMutationResult = NonNullable<Awaited<ReturnType<typeof patchApiV1Profile>>>
+    export type PatchApiV1ProfileMutationBody = BodyType<ProfileUpdateRequest>
+    export type PatchApiV1ProfileMutationError = ErrorType<HTTPValidationError>
+    export type PatchApiV1ProfileMutationVariables = {data: BodyType<ProfileUpdateRequest>}
+
+    /**
+ * @summary Update Profile
+ */
+export const usePatchApiV1Profile = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiV1Profile>>, TError,PatchApiV1ProfileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof patchApiV1Profile>>,
+        TError,
+        PatchApiV1ProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPatchApiV1ProfileMutationOptions(options));
+    }
 
 /**
  * Return every planet in the catalogue.

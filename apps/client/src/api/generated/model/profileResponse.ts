@@ -8,5 +8,6 @@ export interface ProfileResponse {
   firstName?: string | null;
   lastName?: string | null;
   avatarName?: string | null;
+  chatTrackerConsent?: boolean | null;
   email: string;
 }

@@ -16,6 +16,7 @@ def upgrade() -> None:
         sa.Column("firstname", sa.String(length=100), nullable=True),
         sa.Column("lastname", sa.String(length=100), nullable=True),
         sa.Column("avatar_name", sa.String(length=100), nullable=True),
+        sa.Column("chat_tracker_consent", sa.Boolean(), nullable=True),
         sa.Column("email", sa.String(length=320), nullable=False),
         sa.ForeignKeyConstraint(["user_id"], ["user.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("user_id"),
