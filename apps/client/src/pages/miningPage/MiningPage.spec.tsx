@@ -3,6 +3,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { MiningPage } from './MiningPage';
 
+vi.mock('./current/TrackerSettingsModal', () => ({ TrackerSettingsModal: ({ requested }: { requested: boolean }) => requested ? <div>Tracker dialog requested</div> : null }));
+
 const query = vi.hoisted(() => ({ refetch: vi.fn(), isError: false, data: { id: 'old' } as { id: string } | undefined }));
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('sonner', () => ({ toast: { error: toastError } }));
@@ -119,4 +121,16 @@ it('expands the current session menu when opening its route directly', async () 
     </MemoryRouter>,
   );
   expect((await screen.findByRole('link', { name: /close|clôturer/i })).getAttribute('href')).toBe('/mining/old/close');
+});
+
+
+it('places tracker settings before close and opens it from the sidebar', async () => {
+  render(<MemoryRouter initialEntries={['/mining/old/current']}><Routes>
+    <Route path="/mining" element={<MiningPage />}><Route path="*" element={<Location />} /></Route>
+  </Routes></MemoryRouter>);
+  const tracker = await screen.findByRole('button', { name: /tracker settings|paramètres du tracker/i });
+  const close = screen.getByRole('link', { name: /close|clôturer/i });
+  expect(tracker.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.click(tracker);
+  expect(screen.getByText('Tracker dialog requested')).toBeTruthy();
 });

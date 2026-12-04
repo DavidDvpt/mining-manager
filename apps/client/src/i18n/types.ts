@@ -32,6 +32,7 @@ export type TranslationSchema = {
     PROFILE: string;
     LOGOUT: string;
   };
+  TRACKER: { SETTINGS: string; TITLE: string; DESCRIPTION: string; AVATAR: string; AVATAR_ERROR: string; CONSENT: string; CONSENT_ERROR: string; FILE: string; FILE_ERROR: string; ACTIVATE: string; DECLINE: string; ERROR: string };
   TRANSACTIONS: {
     TITLE: string;
     SIDEBAR_LABEL: string;

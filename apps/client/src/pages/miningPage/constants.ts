@@ -4,12 +4,13 @@ import type { SidebarButtonType } from '@/shared/types/layout';
 type Translate = (key: TranslationKey) => string;
 
 export type MiningButtonId =
-  'create-session' | 'current-session' | 'close' | 'sessions-sessions';
+  'create-session' | 'current-session' | 'tracker-settings' | 'close' | 'sessions-sessions';
 
 type MiningNavigationOptions = {
   hasCurrentSession: boolean;
   currentSessionId?: string;
   openCurrentSession: () => void;
+  openTrackerSettings: () => void;
 };
 
 /** Build mining navigation and disable actions that do not match session state. */
@@ -19,6 +20,7 @@ export const miningButtons = (
     hasCurrentSession,
     currentSessionId,
     openCurrentSession,
+    openTrackerSettings,
   }: MiningNavigationOptions,
 ): SidebarButtonType<MiningButtonId>[] => [
   {
@@ -40,6 +42,11 @@ export const miningButtons = (
     disabled: !hasCurrentSession,
     children: currentSessionId
       ? [
+          {
+            id: 'tracker-settings',
+            label: t('TRACKER.SETTINGS'),
+            onClick: openTrackerSettings,
+          },
           {
             id: 'close',
             linkTo: `/mining/${currentSessionId}/close`,

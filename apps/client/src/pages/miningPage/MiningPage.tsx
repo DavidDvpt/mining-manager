@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { SidebarLayout } from '@/layouts/sidebarLayout';
 import { useTranslations } from '@/i18n/useTranslations';
 import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
+import { TrackerSettingsModal } from './current/TrackerSettingsModal';
 import { miningButtons } from './constants';
 
 /** Render mining navigation, disabling creation while a session is open or unknown. */
@@ -14,6 +15,8 @@ export function MiningPage(): import('react').JSX.Element {
   const location = useLocation();
   const locationRef = useRef(location);
   locationRef.current = location;
+  const [trackerRequested, setTrackerRequested] = useState(false);
+  const isCurrentRoute = Boolean(current.data?.id && location.pathname === `/mining/${current.data.id}/current`);
   const [navigationError, setNavigationError] = useState(false);
   const manualRequest = useRef(false);
   const initialErrorNotified = useRef(false);
@@ -53,12 +56,18 @@ export function MiningPage(): import('react').JSX.Element {
       buttons={miningButtons(t, {
         currentSessionId: current.data?.id,
         openCurrentSession,
+        openTrackerSettings: () => {
+          if (!current.data) return;
+          setTrackerRequested(true);
+          if (!isCurrentRoute) navigate(`/mining/${current.data.id}/current`, { state: { session: current.data } });
+        },
         hasCurrentSession:
           Boolean(current.data) || current.isPending || current.isError,
       })}
       sidebarLabel={t('MINING.SIDEBAR_LABEL')}
     >
       {navigationError && <p role="alert">{t('MINING.CURRENT_LOAD_ERROR')}</p>}
+      {isCurrentRoute && <TrackerSettingsModal requested={trackerRequested} onRequestHandled={() => setTrackerRequested(false)} />}
       <Outlet />
     </SidebarLayout>
   );

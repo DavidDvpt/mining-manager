@@ -8,6 +8,7 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
   useGetApiV1MiningCurrent: query.useCurrent,
   getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
 }));
+vi.mock('./current/TrackerSettingsModal', () => ({ TrackerSettingsModal: () => <div>Tracker settings</div> }));
 vi.mock('./closeSession/CloseSessionModal', () => ({
   CloseSessionModal: ({ onCancel }: { onCancel: () => void }) => <button onClick={onCancel}>Annuler la clôture</button>,
 }));
