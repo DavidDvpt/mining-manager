@@ -11,6 +11,9 @@
     },
     {
       "path": "./packages/form-rhf"
+    },
+    {
+      "path": "./packages/workers"
     }
   ],
   "compilerOptions": {}
