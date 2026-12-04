@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useOutletContext } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import { MiningPage, type MiningOutletContext } from './MiningPage';
+import { MiningPage } from './MiningPage';
+import type { MiningOutletContext } from '@/shared/types/mining';
 
 const query = vi.hoisted(() => ({ refetch: vi.fn(), isError: false, data: { id: 'old' } as { id: string } | undefined }));
 const toastError = vi.hoisted(() => vi.fn());

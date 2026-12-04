@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { ChatEvent } from '@em-app/workers';
 import { useTranslations } from '@/i18n/useTranslations';
-import type { MiningOutletContext } from '../MiningPage';
+import type { MiningOutletContext } from '@/shared/types/mining';
 import { TrackerSettingsModal } from './TrackerSettingsModal';
 
 const categoryLabels = {

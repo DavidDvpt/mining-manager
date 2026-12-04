@@ -6,10 +6,7 @@ import { useTranslations } from '@/i18n/useTranslations';
 import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
 import { miningButtons } from './constants';
 
-export type MiningOutletContext = {
-  trackerRequested: boolean;
-  onTrackerRequestHandled: () => void;
-};
+import type { MiningOutletContext } from '@/shared/types/mining';
 
 /** Render mining navigation and forward tracker settings requests to the matching session route. */
 export function MiningPage(): import('react').JSX.Element {

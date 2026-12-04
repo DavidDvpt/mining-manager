@@ -1,11 +1,8 @@
 import { CheckboxRHF, FormButtonsSection, InputRHF, useSafeFormContext } from '@em-app/form-rhf';
 import { useTranslations } from '@/i18n/useTranslations';
-import { TrackerFileAccess, type getTrackerFileAvailability, type TrackerFile } from './TrackerFileAccess';
-
-export type Values = {
-  avatarName: string;
-  consent: boolean;
-};
+import type { TrackerFile, TrackerFormValues } from '@/shared/types/tracker';
+import type { getTrackerFileAvailability } from '@/shared/utils/tracker';
+import { TrackerFileAccess } from './TrackerFileAccess';
 
 /** Render the profile fields, local file action and refusal action in the tracker form. */
 export function TrackerFields({
@@ -22,7 +19,7 @@ export function TrackerFields({
   onRefuse: (name: string) => Promise<void>;
 }) {
   const { t } = useTranslations();
-  const form = useSafeFormContext<Values>();
+  const form = useSafeFormContext<TrackerFormValues>();
   const consent = form.watch('consent');
   const available = availability === 'available';
   return (

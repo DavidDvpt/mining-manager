@@ -7,7 +7,6 @@ import {
   chatParserConfig,
   createBrowserChatLogSource,
   type ChatEvent,
-  type ChatLogReaderError,
 } from '@em-app/workers';
 import { z } from 'zod';
 import {
@@ -18,28 +17,10 @@ import {
 import type { ProfileResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { TranslationKey } from '@/i18n/types';
-import { TrackerFields, type Values } from './TrackerFields';
+import type { TrackerFile, TrackerState, TrackerFormValues } from '@/shared/types/tracker';
+import { getTrackerFileAvailability, pickTrackerFile, readerFailure, trackerAvailabilityMessage } from '@/shared/utils/tracker';
+import { TrackerFields } from './TrackerFields';
 import { TrackerHelp } from './TrackerHelp';
-import {
-  getTrackerFileAvailability,
-  pickTrackerFile,
-  trackerAvailabilityMessage,
-  type TrackerFile,
-} from './TrackerFileAccess';
-
-type TrackerStatus =
-  'inactive' | 'starting' | 'running' | 'reconnect' | 'read-error';
-type TrackerState = { status: TrackerStatus; message?: TranslationKey };
-
-/** Map reader failures to a local recovery state without exposing file or chat data. */
-function readerFailure(error: ChatLogReaderError): TrackerState {
-  if (error.code === 'permission-required')
-    return { status: 'reconnect', message: 'TRACKER.PERMISSION_REQUIRED' };
-  if (error.code === 'file-unavailable')
-    return { status: 'reconnect', message: 'TRACKER.RECONNECT_REQUIRED' };
-  return { status: 'read-error', message: 'TRACKER.RESTART_REQUIRED' };
-}
-
 /** Manage the selected file and reader for one mounted session, forwarding only parsed events. */
 export function TrackerSettingsModal({
   requested,
@@ -180,7 +161,7 @@ export function TrackerSettingsModal({
   }
 
   /** Verify local access and persisted consent before following a selected file from EOF. */
-  async function activate({ avatarName }: Values): Promise<void> {
+  async function activate({ avatarName }: TrackerFormValues): Promise<void> {
     if (availability !== 'available' || operation.current) return;
     if (!file) {
       setError('TRACKER.FILE_ERROR');
@@ -308,7 +289,7 @@ export function TrackerSettingsModal({
         </div>
       )}
       {profile.data && open && (
-        <ModalForm<Values>
+        <ModalForm<TrackerFormValues>
           open
           onOpenChange={changeOpen}
           title={t('TRACKER.TITLE')}

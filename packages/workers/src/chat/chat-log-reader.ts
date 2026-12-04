@@ -1,51 +1,10 @@
-import type { ChatEvent } from './chat-event.types.ts';
 import type { ChatLogSnapshot, ChatLogSource } from './chat-log-source.ts';
-import { parseChatLine, type ChatParsingOptions } from './parse-chat-line.ts';
+import { parseChatLine } from './parse-chat-line.ts';
+import { advanceCheckpoint, CHECKPOINT_BYTES } from './chat-log-reader.utils.ts';
+import type { ChatLogReaderError, ChatLogReaderOptions, ChatLogStartResult, Run } from './chat-log-reader.types.ts';
+export type { ChatLogReaderError, ChatLogReaderOptions, ChatLogStartResult } from './chat-log-reader.types.ts';
 
-const CHECKPOINT_BYTES = 64;
 const DEFAULT_POLL_INTERVAL_MS = 1000;
-
-export type ChatLogReaderError =
-  | { readonly code: 'permission-required' | 'file-unavailable' | 'read-failed'; readonly reconnectRequired: true }
-  | { readonly code: 'processing-failed'; readonly reconnectRequired: false };
-
-export type ChatLogStartResult =
-  | { readonly status: 'running' | 'already-active' | 'stopped' | 'disposed' }
-  | { readonly status: 'error'; readonly error: ChatLogReaderError };
-
-export interface ChatLogReaderOptions {
-  readonly parsing?: ChatParsingOptions;
-  readonly pollIntervalMs?: number;
-  readonly onEvent: (event: ChatEvent) => void;
-  readonly onError: (error: ChatLogReaderError) => void;
-}
-
-type Cursor = {
-  offset: number;
-  identity?: string;
-  lastModified?: number;
-  checkpoint: Uint8Array;
-};
-
-type Run = {
-  source: ChatLogSource;
-  cursor?: Cursor;
-  timer?: ReturnType<typeof setTimeout>;
-  decoder: TextDecoder;
-  partialLine: string;
-  skipFirstLine: boolean;
-};
-
-/** Keep at most the last CHECKPOINT_BYTES from the old checkpoint and the appended bytes. */
-function advanceCheckpoint(previous: Uint8Array, appended: Uint8Array): Uint8Array {
-  if (appended.length >= CHECKPOINT_BYTES) return appended.slice(-CHECKPOINT_BYTES);
-
-  const prior = previous.subarray(-(CHECKPOINT_BYTES - appended.length));
-  const checkpoint = new Uint8Array(prior.length + appended.length);
-  checkpoint.set(prior);
-  checkpoint.set(appended, prior.length);
-  return checkpoint;
-}
 
 /** Read the requested half-open byte range and reject incomplete views before advancing the cursor. */
 async function readRange(snapshot: ChatLogSnapshot, start: number, end: number): Promise<Uint8Array> {

@@ -14,7 +14,7 @@ import {
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { CurrentMiningLoot } from './current/CurrentMiningLoot';
 import { CurrentSessionTracker } from './current/CurrentSessionTracker';
-import type { MiningOutletContext } from './MiningPage';
+import type { MiningOutletContext } from '@/shared/types/mining';
 import { MiningCockpit } from './current/cockpitPanel/MiningCockpit';
 import styles from './sessionsList/mining-sessions-list.module.scss';
 

@@ -31,3 +31,9 @@ export type MiningEquipment = {
   enhancerStock: Record<string, number>;
   finderPurchasePrices?: Record<string, { tt: number; ttc: number }>;
 };
+
+/** Tracker settings request passed to the current mining route. */
+export type MiningOutletContext = {
+  trackerRequested: boolean;
+  onTrackerRequestHandled: () => void;
+};
