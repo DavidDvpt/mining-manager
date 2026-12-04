@@ -133,6 +133,13 @@ export type {
   SwitchProps,
   SwitchThumbBaseProps,
 } from './switch';
+export { Tab, TabContent, TabList, Tabs } from './tabs';
+export type {
+  TabContentProps,
+  TabListProps,
+  TabProps,
+  TabsProps,
+} from './tabs';
 export {
   Tooltip,
   TooltipArrow,

@@ -67,26 +67,32 @@
   gap: 0.25rem;
   margin-bottom: 1rem;
   border-bottom: 1px solid var(--border);
+}
 
-  button {
-    padding: 0.5rem 0.75rem;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    cursor: pointer;
+.tab {
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
 
-    &:hover,
-    &[aria-selected='true'] {
-      background: var(--surface-hover);
-      color: var(--text);
-    }
-
-    &[aria-selected='true'] {
-      border-bottom-color: var(--border-active);
-    }
+  &:hover {
+    background: var(--surface-hover);
+    color: var(--text);
   }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.tabSelected {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-bottom-color: var(--border-active);
 }
 
 .excavation {
