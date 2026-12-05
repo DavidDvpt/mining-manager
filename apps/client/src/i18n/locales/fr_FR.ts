@@ -38,6 +38,9 @@ export const fr_FR: TranslationSchema = {
     LOGOUT: 'Se déconnecter',
   },
   TRACKER: {
+    MENU_TITLE: 'Chat tracker',
+    SETTINGS_MENU: 'Configuration',
+    TROUBLESHOOTING: 'Dépannage',
     HELP_TITLE: 'Aide à la configuration et au dépannage',
     HELP_OPTIONAL:
       'Le tracker est facultatif. Vous pouvez toujours saisir les données de session manuellement.',

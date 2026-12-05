@@ -35,6 +35,9 @@ export const en_EN: TranslationSchema = {
     LOGOUT: 'Log out',
   },
   TRACKER: {
+    MENU_TITLE: 'Chat tracker',
+    SETTINGS_MENU: 'Settings',
+    TROUBLESHOOTING: 'Troubleshooting',
     HELP_TITLE: 'Tracker setup and troubleshooting',
     HELP_OPTIONAL:
       'The tracker is optional. You can always enter session data manually.',

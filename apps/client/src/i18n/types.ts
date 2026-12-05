@@ -33,6 +33,9 @@ export type TranslationSchema = {
     LOGOUT: string;
   };
   TRACKER: {
+    MENU_TITLE: string;
+    SETTINGS_MENU: string;
+    TROUBLESHOOTING: string;
     SETTINGS: string;
     HELP_TITLE: string;
     HELP_OPTIONAL: string;

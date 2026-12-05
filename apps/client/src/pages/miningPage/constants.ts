@@ -1,16 +1,8 @@
 import type { TranslationKey } from '@/i18n/types';
 import type { SidebarButtonType } from '@/shared/types/layout';
+import { chatTrackerMenu } from '@/shared/chat-tracker';
 
 type Translate = (key: TranslationKey) => string;
-
-export type MiningButtonId =
-  | 'create-session'
-  | 'current-session'
-  | 'tracker-help'
-  | 'tracker-settings'
-  | 'tracker-toggle'
-  | 'close'
-  | 'sessions-sessions';
 
 type MiningNavigationOptions = {
   hasCurrentSession: boolean;
@@ -34,7 +26,7 @@ export const miningButtons = (
     toggleTracker,
     openTrackerHelp,
   }: MiningNavigationOptions,
-): SidebarButtonType<MiningButtonId>[] => [
+): SidebarButtonType[] => [
   {
     id: 'create-session',
     linkTo: '/mining/create',
@@ -55,21 +47,6 @@ export const miningButtons = (
     children: currentSessionId
       ? [
           {
-            id: 'tracker-help',
-            label: t('TRACKER.HELP_TITLE'),
-            onClick: openTrackerHelp,
-          },
-          {
-            id: 'tracker-settings',
-            label: t('TRACKER.SETTINGS'),
-            onClick: openTrackerSettings,
-          },
-          {
-            id: 'tracker-toggle',
-            label: t(trackerRunning ? 'TRACKER.STOP' : 'TRACKER.START'),
-            onClick: toggleTracker,
-          },
-          {
             id: 'close',
             linkTo: `/mining/${currentSessionId}/close`,
             label: t('MINING.CLOSE'),
@@ -78,6 +55,13 @@ export const miningButtons = (
         ]
       : [],
   },
+  chatTrackerMenu(t, {
+    running: trackerRunning,
+    onSettings: openTrackerSettings,
+    onTroubleshooting: openTrackerHelp,
+    onToggle: toggleTracker,
+    disabled: !currentSessionId,
+  }),
   {
     id: 'sessions-sessions',
     linkTo: '/mining/sessions',
