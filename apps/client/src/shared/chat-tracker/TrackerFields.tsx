@@ -1,13 +1,13 @@
 import {
   CheckboxRHF,
   FormButtonsSection,
-  InputRHF,
   useSafeFormContext,
 } from '@em-app/form-rhf';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { TrackerFile, TrackerFormValues } from './tracker.types';
 import type { getTrackerFileAvailability } from './tracker.utils';
 import { TrackerFileAccess } from './TrackerFileAccess';
+import { TrackerAvatarField } from './TrackerAvatarField';
 
 /** Render the profile fields, local file action and refusal action in the tracker form. */
 export function TrackerFields({
@@ -29,7 +29,7 @@ export function TrackerFields({
   const available = availability === 'available';
   return (
     <>
-      <InputRHF name="avatarName" label={t('TRACKER.AVATAR')} maxLength={100} />
+      <TrackerAvatarField />
       {available && <CheckboxRHF name="consent" label={t('TRACKER.CONSENT')} />}
       {form.formState.errors.consent && (
         <p role="alert">{form.formState.errors.consent.message}</p>

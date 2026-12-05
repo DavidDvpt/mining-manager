@@ -9,7 +9,7 @@ type TrackerWindow = Window & {
 };
 
 /** Detect whether this browser can open the local file picker without prompting. */
-export function getTrackerFileAvailability() {
+export function getTrackerFileAvailability(): 'secure-context-required' | 'available' | 'picker-unavailable' {
   if (!window.isSecureContext) return 'secure-context-required';
   return canPickBrowserChatLog() ? 'available' : 'picker-unavailable';
 }

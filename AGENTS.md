@@ -42,6 +42,14 @@
 
 <!-- nx configuration end-->
 
+# JavaScript, TypeScript, and React readability
+
+- Leave a blank line after the imports before the first declaration or component.
+- Separate logical blocks inside functions and components with a blank line. Group related statements, such as state declarations, derived values, and event handlers.
+- Leave at least one blank line before and after each built-in React hook call, including `useState`, `useEffect`, and `useMemo`. A single blank line can separate two consecutive hook calls.
+- Leave a blank line before the render `return` of a React component with a block body.
+- Keep code easy to read by using descriptive names and straightforward control flow. When a React component file becomes hard to scan, extract focused helpers or split distinct UI sections into smaller components.
+
 # Repository Architecture
 
 ## Backend API layering

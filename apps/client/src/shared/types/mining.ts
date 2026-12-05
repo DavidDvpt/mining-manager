@@ -1,4 +1,4 @@
-import type { ClaimTracker } from '@/pages/miningPage/current/tracker/claim-tracker';
+import type { ClaimTracker } from '@/shared/chat-tracker/claims/claim-tracker';
 import {
   EnhancerResponse,
   ExcavatorResponse,
@@ -38,10 +38,7 @@ export type MiningOutletContext = {
   claimTracker?: ClaimTracker;
   trackerRequested: boolean;
   onTrackerRequestHandled: () => void;
-  trackerRunning: boolean;
   onTrackerRunningChange: (running: boolean) => void;
   trackerToggleRequested: boolean;
   onTrackerToggleHandled: () => void;
-  trackerHelpRequested: boolean;
-  onTrackerHelpHandled: () => void;
 };

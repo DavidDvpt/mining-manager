@@ -5,8 +5,8 @@ import { SidebarLayout } from '@/layouts/sidebarLayout';
 import { useTranslations } from '@/i18n/useTranslations';
 import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
 import { miningButtons } from './constants';
-import { ClaimTracker } from './current/tracker/claim-tracker';
-import { TrackerHelp } from './current/tracker/TrackerHelp';
+import { ClaimTracker } from '@/shared/chat-tracker/claims/claim-tracker';
+import { TrackerHelp } from '@/shared/chat-tracker';
 
 import type { MiningOutletContext } from '@/shared/types/mining';
 
@@ -107,12 +107,9 @@ export function MiningPage(): import('react').JSX.Element {
               isCurrentRoute && trackerSessionId === current.data?.id,
             /** Clear the sidebar request after the session handles it. */
             onTrackerRequestHandled: () => setTrackerSessionId(undefined),
-            trackerRunning,
             onTrackerRunningChange: setTrackerRunning,
             trackerToggleRequested,
             onTrackerToggleHandled: () => setTrackerToggleRequested(false),
-            trackerHelpRequested,
-            onTrackerHelpHandled: () => setTrackerHelpRequested(false),
           } satisfies MiningOutletContext
         }
       />

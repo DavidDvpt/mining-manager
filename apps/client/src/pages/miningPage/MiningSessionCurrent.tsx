@@ -13,7 +13,7 @@ import {
 } from '@/api/generated/miningManagerAPI';
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { CurrentMiningLoot } from './current/CurrentMiningLoot';
-import { CurrentSessionTracker } from './current/tracker/CurrentSessionTracker';
+import { MiningChatTracker } from './current/MiningChatTracker';
 import type { MiningOutletContext } from '@/shared/types/mining';
 import { MiningCockpit } from './current/cockpitPanel/MiningCockpit';
 import styles from './sessionsList/mining-sessions-list.module.scss';
@@ -49,7 +49,7 @@ export function MiningSessionCurrent({
       <Section className={styles.loots} aria-labelledby="mining-title">
         <h1 id="mining-title">{t('MINING.LOOTS')}</h1>
         {session && !close && (
-          <CurrentSessionTracker key={session.id} settings={trackerSettings} />
+          <MiningChatTracker key={session.id} settings={trackerSettings} />
         )}
         {session && <CurrentMiningLoot session={session} />}
       </Section>

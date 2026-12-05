@@ -5,7 +5,7 @@ type TrackerPreferences = { file: TrackerFile; enabled: boolean };
 const storeName = 'preferences';
 const preferencesByUser = new Map<string, TrackerPreferences | undefined>();
 
-/** Open the local handle store, creating it on first use. */
+/** Open the existing local handle store so previously saved preferences remain available. */
 function openTrackerStorage(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('mining-chat-tracker', 1);

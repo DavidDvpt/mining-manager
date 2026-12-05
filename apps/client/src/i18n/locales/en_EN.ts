@@ -43,7 +43,7 @@ export const en_EN: TranslationSchema = {
     HELP_PERMISSION:
       'Your browser asks for local file access so the tracker can read the selected file. The consent saved in your profile records your choice; it does not grant browser permission. Allow local access when the browser asks.',
     HELP_STATUS:
-      'Selecting the file alone does not start reading. Starting means permission is being checked; tracking begins only when the status says the tracker is active. Tracking stops when you leave Current and resumes when you return while browser access is granted.',
+      'Selecting the file alone does not start reading. Starting means permission is being checked; tracking begins only when the status says the tracker is active. Tracking stops when you leave the current session and resumes when you return while browser access is granted.',
     HELP_RECOVERY:
       'If permission is denied or lost, or the file becomes unavailable, open tracker settings, select chat.log again and activate. For a read error, try the same steps. Use a secure connection if required.',
     HELP_BROWSERS:

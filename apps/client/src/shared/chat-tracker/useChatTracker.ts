@@ -6,14 +6,11 @@ import {
   useState,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ModalForm } from '@em-app/form-rhf';
 import {
   ChatLogReader,
   chatParserConfig,
   createBrowserChatLogSource,
-  type ChatEvent,
 } from '@em-app/workers';
-import { z } from 'zod';
 import {
   getGetApiV1ProfileQueryKey,
   useGetApiV1Me,
@@ -21,9 +18,9 @@ import {
   usePatchApiV1Profile,
 } from '@/api/generated/miningManagerAPI';
 import type { ProfileResponse } from '@/api/generated/model';
-import { useTranslations } from '@/i18n/useTranslations';
 import type { TranslationKey } from '@/i18n/types';
 import type {
+  ChatTrackerProps,
   TrackerFile,
   TrackerState,
   TrackerFormValues,
@@ -32,34 +29,23 @@ import {
   getTrackerFileAvailability,
   pickTrackerFile,
   readerFailure,
-  trackerAvailabilityMessage,
 } from './tracker.utils';
 import {
   loadTrackerPreferences,
   saveTrackerPreferences,
 } from './tracker-storage';
-import { TrackerFields } from './TrackerFields';
-/** Restore local tracker preferences and manage the reader while Current is mounted. */
-export function TrackerSettingsModal({
-  requested,
+
+
+/** Manage profile consent, local file access, and the reader lifecycle for a session. */
+export function useChatTracker({
+  categories,
+  requested = false,
   onRequestHandled,
   onEvent,
-  activity,
-  latest,
   onRunningChange,
-  toggleRequested,
+  toggleRequested = false,
   onToggleHandled,
-}: {
-  requested: boolean;
-  onRunningChange?: (running: boolean) => void;
-  toggleRequested: boolean;
-  onToggleHandled?: () => void;
-  onRequestHandled?: () => void;
-  onEvent: (event: ChatEvent) => void;
-  activity: string;
-  latest?: string;
-}) {
-  const { t } = useTranslations();
+}: ChatTrackerProps) {
   const userId = useGetApiV1Me().data?.id;
   const profileKey = [...getGetApiV1ProfileQueryKey(), userId];
   const profile = useGetApiV1Profile({
@@ -77,6 +63,12 @@ export function TrackerSettingsModal({
   const offered = useRef(false);
   const reader = useRef<ChatLogReader>(undefined);
   const operation = useRef<symbol>(undefined);
+  const callbacks = useRef({ onEvent, onRunningChange });
+  const parserCategories = useRef(categories);
+  useLayoutEffect(() => {
+    callbacks.current = { onEvent, onRunningChange };
+    parserCategories.current = categories;
+  }, [categories, onEvent, onRunningChange]);
   const availability = getTrackerFileAvailability();
   const consent = profile.data
     ? (profile.data.chatTrackerConsent ?? null)
@@ -88,10 +80,10 @@ export function TrackerSettingsModal({
     ) => {
       reader.current?.dispose();
       reader.current = undefined;
-      onRunningChange?.(false);
+      callbacks.current.onRunningChange?.(false);
       setState(next);
     },
-    [onRunningChange],
+    [],
   );
 
   /** Follow the supplied handle from EOF and report permission or read failures. */
@@ -102,12 +94,13 @@ export function TrackerSettingsModal({
         parsing: {
           categories: {
             ...chatParserConfig,
-            claims: true,
-            receivedItems: true,
-            globals: true,
+            ...parserCategories.current,
           },
         },
-        onEvent,
+        /** Deliver events to the latest handler without restarting the reader. */
+        onEvent(event) {
+          callbacks.current.onEvent(event);
+        },
         /** Report errors only from the reader that currently owns the session. */
         onError(failure) {
           if (reader.current === next) stopTracking(readerFailure(failure));
@@ -117,7 +110,7 @@ export function TrackerSettingsModal({
       const result = await next.start();
       if (reader.current !== next) return false;
       if (result.status === 'running') {
-        onRunningChange?.(true);
+        callbacks.current.onRunningChange?.(true);
         setState({ status: 'running' });
         return true;
       }
@@ -126,7 +119,7 @@ export function TrackerSettingsModal({
       );
       return false;
     },
-    [onEvent, onRunningChange, stopTracking],
+    [stopTracking],
   );
 
   /** Resume the remembered file when tracking is enabled. */
@@ -177,19 +170,18 @@ export function TrackerSettingsModal({
   useLayoutEffect(
     () => () => {
       operation.current = undefined;
-      reader.current?.dispose();
+      const current = reader.current;
       reader.current = undefined;
+      if (current) {
+        current.dispose();
+        callbacks.current.onRunningChange?.(false);
+      }
     },
     [],
   );
   useLayoutEffect(() => {
     if (consent !== true && reader.current) stopTracking();
   }, [consent, stopTracking]);
-
-  const schema = z.object({
-    avatarName: z.string().max(100, t('TRACKER.AVATAR_ERROR')),
-    consent: z.boolean().refine(Boolean, t('TRACKER.CONSENT_ERROR')),
-  });
 
   /** Lock the local operation before awaiting a picker or profile request. */
   function beginOperation(): symbol | undefined {
@@ -346,59 +338,5 @@ export function TrackerSettingsModal({
     }
   }
 
-  const statusMessage =
-    availability !== 'available'
-      ? trackerAvailabilityMessage[availability]
-      : (state?.message ??
-        (consent === true ? 'TRACKER.CONNECT_REQUIRED' : 'TRACKER.INACTIVE'));
-  const alert = state?.status === 'reconnect' || state?.status === 'read-error';
-
-  return (
-    <>
-      {!open && (
-        <div>
-          <p role={alert ? 'alert' : 'status'}>
-            {state?.status === 'running' ? activity : t(statusMessage)}
-          </p>
-          {state?.status === 'running' && (
-            <>
-              {latest && (
-                <p>{t('TRACKER.LATEST').replace('{category}', latest)}</p>
-              )}
-            </>
-          )}
-        </div>
-      )}
-      {profile.data && open && (
-        <ModalForm<TrackerFormValues>
-          open
-          onOpenChange={changeOpen}
-          title={t('TRACKER.TITLE')}
-          description={t('TRACKER.DESCRIPTION')}
-          schema={schema}
-          defaultValues={{
-            avatarName: profile.data.avatarName ?? '',
-            consent: consent === true,
-          }}
-          onSubmit={activate}
-          pending={pending}
-          submitLabel={t('TRACKER.ACTIVATE')}
-          actions={null}
-        >
-          {state?.status === 'starting' && (
-            <p role="status">{t('TRACKER.STARTING')}</p>
-          )}
-          {alert && state?.message && <p role="alert">{t(state.message)}</p>}
-          {error && <p role="alert">{t(error)}</p>}
-          <TrackerFields
-            availability={availability}
-            file={file}
-            pending={pending}
-            onPick={() => void selectFile()}
-            onRefuse={refuse}
-          />
-        </ModalForm>
-      )}
-    </>
-  );
+  return { open, pending, error, file, state, availability, consent, profile: profile.data, changeOpen, selectFile, activate, refuse };
 }
