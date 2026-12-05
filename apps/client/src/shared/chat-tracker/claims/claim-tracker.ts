@@ -10,9 +10,8 @@ export class ClaimTracker {
   readonly diagnostics: string[] = [];
   private pendingDeed?: TrackedClaim['type'] | 'ambiguous';
   private lastExtracted?: string;
-  private sequence = 0;
 
-  /** Apply one parsed event and return a transition or diagnostic when applicable. */
+  /** Apply one parsed event and freeze depleted totals until the caller confirms finalization. */
   process(event: ChatEvent): ClaimResult | undefined {
     if (event.category === 'receivedItems' && event.type === 'item-received') {
       const payload = (event as ReceivedItemEvent).payload;
@@ -30,7 +29,7 @@ export class ClaimTracker {
       }
       this.pendingDeed = undefined;
       const matches = this.active.filter(
-        (claim) => claim.resource === payload.item,
+        (claim) => claim.status === 'active' && claim.resource === payload.item,
       );
       if (new Set(matches.map((claim) => claim.type)).size > 1) {
         return this.diagnostic('ambiguous-extraction');
@@ -41,7 +40,7 @@ export class ClaimTracker {
       if (payload.ttValue !== undefined)
         claim.tt = addDecimal(claim.tt, payload.ttValue);
       this.lastExtracted = claim.id;
-      return;
+      return { kind: 'extracted', claimId: claim.id };
     }
 
     if (event.category === 'claims' && event.type === 'claim-found') {
@@ -52,7 +51,7 @@ export class ClaimTracker {
       if (!type || type === 'ambiguous')
         return this.diagnostic('unmatched-claim');
       const claim: TrackedClaim = {
-        id: String(++this.sequence),
+        id: crypto.randomUUID(),
         resource: payload.resource,
         type,
         timestamp: payload.timestamp,
@@ -66,17 +65,31 @@ export class ClaimTracker {
 
     this.pendingDeed = undefined;
     if (event.category === 'claims' && event.type === 'claim-depleted') {
-      const index = this.active.findIndex(
+      const claim = this.active.find(
         (claim) => claim.id === this.lastExtracted,
       );
       this.lastExtracted = undefined;
-      if (index < 0) return this.diagnostic('unmatched-depletion');
-      const [claim] = this.active.splice(index, 1);
-      const finalized: TrackedClaim = { ...claim, status: 'depleted' };
-      this.finalized.push(finalized);
-      return { kind: 'depleted', claim: finalized };
+      if (!claim) return this.diagnostic('unmatched-depletion');
+      claim.status = 'finalizing';
+      return { kind: 'depleted', claim: { ...claim } };
     }
     return undefined;
+  }
+
+  /** Link a local claim, including one awaiting finalization, to its creation response ID. */
+  bindPersistedId(id: string, persistedId: string): void {
+    const claim = this.active.find((entry) => entry.id === id);
+    if (claim) claim.persistedId = persistedId;
+  }
+
+  /** Move a pending depletion to the finalized collection after confirmation. */
+  confirmDepletion(id: string): void {
+    const index = this.active.findIndex(
+      (claim) => claim.id === id && claim.status === 'finalizing',
+    );
+    if (index < 0) return;
+    const [claim] = this.active.splice(index, 1);
+    this.finalized.push({ ...claim, status: 'depleted' });
   }
 
   /** Record an unresolvable correlation and return it for the caller. */

@@ -2,6 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ChatEvent } from '@em-app/workers';
 import { useClaimNotifications } from './useClaimNotifications';
+import { ClaimTracker } from './claim-tracker';
+import type { ClaimTransition } from '@/shared/types/claim';
 
 const mocked = vi.hoisted(() => ({ notify: vi.fn(), success: vi.fn() }));
 vi.mock('sonner', () => ({
@@ -27,11 +29,26 @@ function found(resource: string): ChatEvent {
   return { category: 'claims', type: 'claim-found', payload: { resource } };
 }
 
+/** Confirm a detected depletion synchronously for this presentation-only test. */
+function mountNotifications(tracker: ClaimTracker) {
+  /** Simulate a successful write so presentation can emit the depletion toast. */
+  function persist(transition: ClaimTransition, onDepleted: () => void) {
+    if (transition.kind === 'depleted') {
+      tracker.confirmDepletion(transition.claim.id);
+      onDepleted();
+    }
+  }
+
+  return renderHook(() =>
+    useClaimNotifications(tracker, ResourceIcon, persist),
+  );
+}
+
 describe('session claim notifications', () => {
   it('stacks discoveries and notifies once on a successful depletion across renders', () => {
     mocked.notify.mockClear();
     mocked.success.mockClear();
-    const view = renderHook(() => useClaimNotifications(undefined, ResourceIcon));
+    const view = mountNotifications(new ClaimTracker());
     act(() => {
       view.result.current(item('Mineral Resource Deed'));
       view.result.current(found('Stone'));
@@ -63,7 +80,7 @@ describe('session claim notifications', () => {
     expect(mocked.success).toHaveBeenCalledTimes(1);
     expect(mocked.success.mock.calls[0][0]).toMatch(/Stone.*2.*0.10/);
     view.unmount();
-    const next = renderHook(() => useClaimNotifications(undefined, ResourceIcon));
+    const next = mountNotifications(new ClaimTracker());
     act(() =>
       next.result.current({
         category: 'claims',

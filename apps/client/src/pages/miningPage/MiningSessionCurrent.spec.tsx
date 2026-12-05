@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { MiningSessionCurrent } from './MiningSessionCurrent';
@@ -9,6 +10,10 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
   useGetApiV1MiningCurrent: query.useCurrent,
   getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
   useGetApiV1LootMining: () => ({}),
+  useGetApiV1Me: () => ({}),
+  getGetApiV1MiningSessionIdClaimsQueryKey: () => ['claims'],
+  usePostApiV1MiningSessionIdClaims: () => ({}),
+  usePatchApiV1MiningSessionIdClaimsClaimId: () => ({}),
 }));
 vi.mock('@/shared/chat-tracker', () => ({
   ChatTrackerFormModal: tracker.render,
@@ -32,16 +37,18 @@ vi.mock('./current/cockpitPanel/MiningCockpit', () => ({
 /** Mount the session route with optional navigation state. */
 function renderSession(state?: object) {
   return render(
-    <MemoryRouter
-      initialEntries={[{ pathname: '/mining/open/current', state }]}
-    >
-      <Routes>
-        <Route
-          path="/mining/:sessionId/current"
-          element={<MiningSessionCurrent />}
-        />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter
+        initialEntries={[{ pathname: '/mining/open/current', state }]}
+      >
+        <Routes>
+          <Route
+            path="/mining/:sessionId/current"
+            element={<MiningSessionCurrent />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

@@ -94,7 +94,23 @@ export const fr_FR: TranslationSchema = {
     LATEST: 'Catégorie du dernier événement : {category}',
     ACTIVE: 'Tracker actif',
     CLAIM_FOUND: 'Claim trouvé : {resource} ({type})',
-    CLAIM_DEPLETED: 'Claim épuisé : {resource} · {quantity} extraits · {tt} PED',
+    CLAIM_DEPLETED:
+      'Claim épuisé : {resource} · {quantity} extraits · {tt} PED',
+    CLAIM_SYNC_CATALOGUE:
+      'Impossible d’identifier la ressource {resource} dans le catalogue de mining.',
+    CLAIM_SYNC_CREATE: 'Le serveur a rejeté la création du claim {resource}.',
+    CLAIM_SYNC_CREATE_UNKNOWN:
+      'Impossible de confirmer la création du claim {resource}. Consultez la liste des claims avant de le saisir manuellement.',
+    CLAIM_SYNC_DEPLETE:
+      'Le serveur a rejeté la mise à jour finale du claim {resource}. Les totaux extraits sont conservés dans cette session.',
+    CLAIM_SYNC_DEPLETE_UNKNOWN:
+      'Impossible de confirmer la finalisation du claim {resource}. Vérifiez son état sur le serveur pour le récupérer.',
+    CLAIM_SYNC_QUANTITY:
+      'La quantité extraite pour {resource} dépasse la plage acceptée.',
+    CLAIM_SYNC_VERIFY: 'Vérifier l’état',
+    CLAIM_SYNC_RETRY: 'Réessayer',
+    CLAIM_JOURNAL_ERROR:
+      'Certains événements de mining n’ont pas pu être enregistrés dans le journal local.',
     CLAIMS: 'Claims',
     RECEIVED_ITEMS: 'Objets reçus',
     GLOBALS: 'Globals',
@@ -206,6 +222,18 @@ export const fr_FR: TranslationSchema = {
     VALUATION_TTC_RESULT: 'Résultat TTC',
     VALUATION_RETURN: 'Retour',
     COCKPIT_CLAIMS: 'Claims',
+    CLAIMS_ADD: 'Ajouter un claim',
+    CLAIMS_RESOURCE: 'Ressource',
+    CLAIMS_QUANTITY: 'Quantité',
+    CLAIMS_DEPTH: 'Profondeur (m)',
+    CLAIMS_EDIT_DEPTH: 'Modifier la profondeur de {resource}',
+    CLAIMS_SET_DEPTH: 'Saisir la profondeur',
+    CLAIMS_EDIT: 'Modifier le claim {resource}',
+    CLAIMS_EMPTY: 'Aucun claim ouvert.',
+    CLAIMS_LOADING: 'Chargement des claims…',
+    CLAIMS_LOAD_ERROR:
+      'Impossible de charger les claims ou le catalogue des ressources.',
+    CLAIMS_SAVE_ERROR: 'Impossible d’enregistrer le claim.',
     CURRENT_LOADING: 'Chargement de la session actuelle…',
     CURRENT_LOAD_ERROR: 'Impossible de charger la session actuelle.',
     CURRENT_UNAVAILABLE: 'Cette session n’est plus ouverte.',

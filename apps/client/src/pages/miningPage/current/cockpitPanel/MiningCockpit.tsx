@@ -5,6 +5,7 @@ import { useTranslations } from '@/i18n/useTranslations';
 
 import { SessionOverview } from './SessionOverviewTab';
 import { ValuationsTab } from './ValuationsTab';
+import { ClaimsTab } from './claim-tab/ClaimsTab';
 
 import styles from './mining-session-cockpit.module.scss';
 
@@ -56,7 +57,9 @@ export function MiningCockpit({
       <TabContent value="valuations">
         {session && <ValuationsTab session={session} />}
       </TabContent>
-      <TabContent value="claims" />
+      <TabContent value="claims">
+        {session && <ClaimsTab key={session.id} sessionId={session.id} />}
+      </TabContent>
     </Tabs>
   );
 }

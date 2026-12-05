@@ -5,20 +5,23 @@ import { SidebarLayout } from '@/layouts/sidebarLayout';
 import { useTranslations } from '@/i18n/useTranslations';
 import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
 import { miningButtons } from './constants';
-import { ClaimTracker } from '@/shared/chat-tracker/claims/claim-tracker';
+import { ClaimPersistence } from '@/shared/chat-tracker/claims/claim-persistence';
 import { TrackerHelp } from '@/shared/chat-tracker';
 
 import type { MiningOutletContext } from '@/shared/types/mining';
 
-/** Render mining navigation and forward tracker settings requests to the matching session route. */
+/** Render mining navigation and keep the open session's claim tracker and writes across child routes. */
 export function MiningPage(): import('react').JSX.Element {
   const { t } = useTranslations();
   const current = useGetApiV1MiningCurrent();
-  const claimsBySession = useRef<{ id: string; tracker: ClaimTracker } | undefined>(undefined);
+  const claimsBySession = useRef<
+    { id: string; persistence: ClaimPersistence } | undefined
+  >(undefined);
+
   if (current.data?.id && claimsBySession.current?.id !== current.data.id) {
     claimsBySession.current = {
       id: current.data.id,
-      tracker: new ClaimTracker(),
+      persistence: new ClaimPersistence(),
     };
   }
   if (!current.isPending && !current.isError && !current.data) {
@@ -102,7 +105,7 @@ export function MiningPage(): import('react').JSX.Element {
       <Outlet
         context={
           {
-            claimTracker: claimsBySession.current?.tracker,
+            claimPersistence: claimsBySession.current?.persistence,
             trackerRequested:
               isCurrentRoute && trackerSessionId === current.data?.id,
             /** Clear the sidebar request after the session handles it. */

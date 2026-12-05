@@ -28,6 +28,13 @@
   }
 }
 
+.imageCell {
+  padding: 0;
+  .claimImage {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
 /* socket group */
 .sockets {
   display: flex;
@@ -62,46 +69,47 @@
   }
 }
 
+.claimRow {
+  font-size: 0.8rem;
+}
+
 .tabs {
   display: flex;
   gap: 0.25rem;
   margin-bottom: 1rem;
   border-bottom: 1px solid var(--border);
-}
 
-.tab {
-  padding: 0.5rem 0.75rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  cursor: pointer;
+  .tab {
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
 
-  &:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+    .tabSelected {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-bottom-color: var(--border-active);
+    }
+
+    &:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
   }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-}
-
-.tabSelected {
-  background: var(--surface-hover);
-  color: var(--text);
-  border-bottom-color: var(--border-active);
 }
 
 .excavation {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
-}
-
-.excavation {
   margin-top: 0.5rem;
 }
 
@@ -149,4 +157,12 @@
   .valuationNegative {
     color: var(--danger);
   }
+}
+
+.claimMuted {
+  color: var(--text-muted);
+}
+
+.iconCell {
+  padding: 0;
 }

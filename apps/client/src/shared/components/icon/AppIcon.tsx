@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Save,
   ShoppingCart,
+  Target,
   Trash2,
   X,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ export const AppIconName = {
   RefreshCw: 'RefreshCw',
   Save: 'Save',
   ShoppingCart: 'ShoppingCart',
+  Target: 'Target',
   Trash2: 'Trash2',
   X: 'X',
 } as const;
@@ -55,6 +57,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   [AppIconName.RefreshCw]: RefreshCw,
   [AppIconName.Save]: Save,
   [AppIconName.ShoppingCart]: ShoppingCart,
+  [AppIconName.Target]: Target,
   [AppIconName.Trash2]: Trash2,
   [AppIconName.X]: X,
 };

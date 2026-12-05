@@ -89,7 +89,24 @@ export const en_EN: TranslationSchema = {
     LATEST: 'Latest event category: {category}',
     ACTIVE: 'Tracker active',
     CLAIM_FOUND: 'Claim found: {resource} ({type})',
-    CLAIM_DEPLETED: 'Claim depleted: {resource} · {quantity} extracted · {tt} PED',
+    CLAIM_DEPLETED:
+      'Claim depleted: {resource} · {quantity} extracted · {tt} PED',
+    CLAIM_SYNC_CATALOGUE:
+      'Unable to identify {resource} in the mining catalogue.',
+    CLAIM_SYNC_CREATE:
+      'The server rejected the creation of the {resource} claim.',
+    CLAIM_SYNC_CREATE_UNKNOWN:
+      'Could not confirm creation of the {resource} claim. Check the Claims list before adding it manually.',
+    CLAIM_SYNC_DEPLETE:
+      'The server rejected the final update of the {resource} claim. The extracted totals are saved in this session.',
+    CLAIM_SYNC_DEPLETE_UNKNOWN:
+      'Could not confirm finalization of the {resource} claim. Check its server status to recover it.',
+    CLAIM_SYNC_QUANTITY:
+      'The extracted quantity for {resource} exceeds the supported range.',
+    CLAIM_SYNC_VERIFY: 'Check status',
+    CLAIM_SYNC_RETRY: 'Retry',
+    CLAIM_JOURNAL_ERROR:
+      'Some mining events could not be saved to the local journal.',
     CLAIMS: 'Claims',
     RECEIVED_ITEMS: 'Received items',
     GLOBALS: 'Globals',
@@ -197,6 +214,17 @@ export const en_EN: TranslationSchema = {
     VALUATION_TTC_RESULT: 'TTC result',
     VALUATION_RETURN: 'Return',
     COCKPIT_CLAIMS: 'Claims',
+    CLAIMS_ADD: 'Add claim',
+    CLAIMS_RESOURCE: 'Resource',
+    CLAIMS_QUANTITY: 'Quantity',
+    CLAIMS_DEPTH: 'Depth (m)',
+    CLAIMS_EDIT_DEPTH: 'Edit depth for {resource}',
+    CLAIMS_SET_DEPTH: 'Set depth',
+    CLAIMS_EDIT: 'Edit {resource} claim',
+    CLAIMS_EMPTY: 'No open claims.',
+    CLAIMS_LOADING: 'Loading claims…',
+    CLAIMS_LOAD_ERROR: 'Could not load claims or the resource catalogue.',
+    CLAIMS_SAVE_ERROR: 'Could not save the claim.',
     CURRENT_LOADING: 'Loading the current session…',
     CURRENT_LOAD_ERROR: 'Unable to load the current session.',
     CURRENT_UNAVAILABLE: 'This session is no longer open.',

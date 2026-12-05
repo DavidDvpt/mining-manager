@@ -1,4 +1,4 @@
-import type { ClaimTracker } from '@/shared/chat-tracker/claims/claim-tracker';
+import type { ClaimPersistence } from '@/shared/chat-tracker/claims/claim-persistence';
 import {
   EnhancerResponse,
   ExcavatorResponse,
@@ -35,7 +35,7 @@ export type MiningEquipment = {
 
 /** Tracker settings request passed to the current mining route. */
 export type MiningOutletContext = {
-  claimTracker?: ClaimTracker;
+  claimPersistence?: ClaimPersistence;
   trackerRequested: boolean;
   onTrackerRequestHandled: () => void;
   onTrackerRunningChange: (running: boolean) => void;

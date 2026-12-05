@@ -49,7 +49,11 @@ export function MiningSessionCurrent({
       <Section className={styles.loots} aria-labelledby="mining-title">
         <h1 id="mining-title">{t('MINING.LOOTS')}</h1>
         {session && !close && (
-          <MiningChatTracker key={session.id} settings={trackerSettings} />
+          <MiningChatTracker
+            key={session.id}
+            sessionId={session.id}
+            settings={trackerSettings}
+          />
         )}
         {session && <CurrentMiningLoot session={session} />}
       </Section>

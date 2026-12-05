@@ -1,7 +1,7 @@
-import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { formatDecimalValue } from '@/shared/utils';
 import type { TransactionItem } from '@/shared/types/modal';
 import styles from './transaction-modal.module.scss';
+import { EntropiaImage } from '../../entropiaImage';
 
 type TransactionModalInfoProps = {
   item: TransactionItem;

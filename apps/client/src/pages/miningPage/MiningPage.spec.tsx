@@ -129,13 +129,22 @@ it('expands the current session menu when opening its route directly', async () 
 });
 
 
-it('places tracker settings before close and opens it from the sidebar', async () => {
-  render(<MemoryRouter initialEntries={['/mining/old/current']}><Routes>
-    <Route path="/mining" element={<MiningPage />}><Route path=":sessionId/current" element={<TrackerRequest />} /></Route>
-  </Routes></MemoryRouter>);
-  const tracker = await screen.findByRole('button', { name: /tracker settings|paramètres du tracker/i });
-  const close = screen.getByRole('link', { name: /close|clôturer/i });
-  expect(tracker.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+it('opens tracker settings from the chat tracker menu in the sidebar', async () => {
+  render(
+    <MemoryRouter initialEntries={['/mining/old/current']}>
+      <Routes>
+        <Route path="/mining" element={<MiningPage />}>
+          <Route path=":sessionId/current" element={<TrackerRequest />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: /chat tracker|suivi du chat/i }),
+  );
+  const tracker = await screen.findByRole('button', {
+    name: /settings|configuration/i,
+  });
   fireEvent.click(tracker);
   expect(screen.getByText('Tracker dialog requested')).toBeTruthy();
 });

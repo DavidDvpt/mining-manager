@@ -3,14 +3,23 @@ import type { TrackerFile } from './tracker.types';
 type TrackerPreferences = { file: TrackerFile; enabled: boolean };
 
 const storeName = 'preferences';
+export const miningChatJournalStore = 'mining-chat-journal';
+export const miningChatSessionIndex = 'session';
 const preferencesByUser = new Map<string, TrackerPreferences | undefined>();
 
-/** Open the existing local handle store so previously saved preferences remain available. */
-function openTrackerStorage(): Promise<IDBDatabase> {
+/** Open tracker storage and add the mining journal alongside any version-one preferences. */
+export function openTrackerStorage(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('mining-chat-tracker', 1);
+    const request = indexedDB.open('mining-chat-tracker', 2);
     request.onupgradeneeded = () => {
-      request.result.createObjectStore(storeName);
+      const db = request.result;
+      if (!db.objectStoreNames.contains(storeName))
+        db.createObjectStore(storeName);
+      const journal = db.createObjectStore(miningChatJournalStore, {
+        keyPath: 'sequence',
+        autoIncrement: true,
+      });
+      journal.createIndex(miningChatSessionIndex, ['userId', 'sessionId']);
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

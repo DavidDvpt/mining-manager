@@ -36,6 +36,14 @@ vi.mock('../CurrentMiningLoot', () => ({ CurrentMiningLoot: () => null }));
 
 vi.mock('@/api/generated/miningManagerAPI', () => ({
   getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
+  getGetApiV1MiningSessionIdClaimsQueryKey: () => ['claims'],
+  usePostApiV1MiningSessionIdClaims: () => ({}),
+  usePatchApiV1MiningSessionIdClaimsClaimId: () => ({}),
+  useGetApiV1LootMining: () => ({}),
+  useGetApiV1MiningSessionIdClaims: () => ({
+    data: { claims: [], result: [] },
+    isSuccess: true,
+  }),
   usePostApiV1MiningSessionIdEnhancersItemIdConsume: () => ({
     mutate: hooks.increment,
   }),
@@ -189,6 +197,7 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
   );
   fireEvent.click(screen.getByRole('tab', { name: 'Claims' }));
   expect(screen.getByRole('tabpanel', { name: 'Claims' })).toBeTruthy();
+  expect(screen.getByText('No open claims.')).toBeTruthy();
   expect(screen.queryByRole('tabpanel', { name: 'Tools' })).toBeNull();
 });
 

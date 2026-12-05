@@ -1,42 +1,53 @@
-import { useState, type ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import { toast } from 'sonner';
 import type { ChatEvent } from '@em-app/workers';
 import { useTranslations } from '@/i18n/useTranslations';
-import { ClaimTracker } from './claim-tracker';
+import type { ClaimTracker } from './claim-tracker';
+import type { ClaimResult, ClaimTransition } from '@/shared/types/claim';
 
 /** Return an event handler that updates claims and shows notifications with consumer-provided icons. */
 export function useClaimNotifications(
-  tracker: ClaimTracker | undefined,
+  tracker: ClaimTracker,
   ResourceIcon: ComponentType<{ resource: string }>,
+  persist: (transition: ClaimTransition, onDepleted: () => void) => void,
+  record?: (event: ChatEvent, result: ClaimResult | undefined) => void,
 ): (event: ChatEvent) => void {
   const { t } = useTranslations();
-  const [localTracker] = useState(() => new ClaimTracker());
-  const claimTracker = tracker ?? localTracker;
 
   /** Apply each event once and notify the user of claim transitions. */
   return (event) => {
-    const result = claimTracker.process(event);
-    if (result?.kind === 'found') {
+    const result = tracker.process(event);
+    record?.(event, result);
+    if (!result || result.kind === 'diagnostic' || result.kind === 'extracted')
+      return;
+
+    const { claim } = result;
+    if (result.kind === 'found') {
       toast(
         t('TRACKER.CLAIM_FOUND')
-          .replace('{resource}', result.claim.resource)
-          .replace('{type}', result.claim.type),
+          .replace('{resource}', claim.resource)
+          .replace('{type}', claim.type),
         {
           className: 'app-toast-claim app-toast-resource',
-          icon: <ResourceIcon resource={result.claim.resource} />,
-        },
-      );
-    } else if (result?.kind === 'depleted') {
-      toast.success(
-        t('TRACKER.CLAIM_DEPLETED')
-          .replace('{resource}', result.claim.resource)
-          .replace('{quantity}', result.claim.quantity)
-          .replace('{tt}', result.claim.tt),
-        {
-          className: 'app-toast-resource',
-          icon: <ResourceIcon resource={result.claim.resource} />,
+          icon: <ResourceIcon resource={claim.resource} />,
         },
       );
     }
+
+    /** Show the frozen extraction totals once the server confirms the depletion. */
+    function notifyDepleted() {
+      toast.success(
+        t('TRACKER.CLAIM_DEPLETED')
+          .replace('{resource}', claim.resource)
+          .replace('{quantity}', claim.quantity)
+          .replace('{tt}', claim.tt),
+        {
+          className: 'app-toast-resource',
+          icon: <ResourceIcon resource={claim.resource} />,
+        },
+      );
+    }
+
+    persist(result, notifyDepleted);
   };
 }
