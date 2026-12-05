@@ -11,6 +11,7 @@ import { DataListColumn } from '@em-app/ui';
 import styles from '../mining-session-cockpit.module.scss';
 import { cn } from '@/lib/utils/styles';
 
+/** Build claim columns with the Roman deposit size, or a dash when unavailable, and edit actions. */
 export const claimColumns = (
   t: (value: TranslationKey) => string,
   edit: (claim: ClaimResponse | 'new', depthOnly: boolean) => void,
@@ -31,11 +32,11 @@ export const claimColumns = (
       ),
     },
     {
-      key: 'quantity',
-      label: t('MINING.CLAIMS_QUANTITY'),
+      key: 'size',
+      label: '',
       align: 'right',
       flex: '0 1 6rem',
-      render: (claim) => claim.qty,
+      render: (claim) => claim.depositSize?.romanSize ?? '-',
     },
     {
       key: 'value',
@@ -50,7 +51,7 @@ export const claimColumns = (
       align: 'right',
       flex: '0 1 8rem',
       render: (claim) =>
-        claim.depth != null ? `${formatDecimalValue(claim.depth)} m` : '—',
+        claim.depth != null ? `${formatDecimalValue(claim.depth, 1)}` : '—',
     },
     {
       key: 'set-depth',

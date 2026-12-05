@@ -31,7 +31,7 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
     depthOnly: boolean;
   } | null>(null);
 
-  const claimRows = claims.data?.claims ?? [];
+  const claimRows = [...(claims.data?.claims ?? [])].reverse();
   const resources = (catalogue.data ?? []).filter((item) =>
     item.type.split('/').some((type) => type === 'O' || type === 'E'),
   );

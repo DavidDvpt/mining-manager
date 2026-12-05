@@ -1,7 +1,7 @@
 export type EditableNumber = number | undefined;
 
 /** Format a decimal with a comma, preserving significant digits and at least two decimals. */
-export function formatDecimalValue(value: unknown): string {
+export function formatDecimalValue(value: unknown, decimalCount = 2): string {
   if (value === null || value === undefined || value === '') {
     return '—';
   }
@@ -10,7 +10,7 @@ export function formatDecimalValue(value: unknown): string {
     .replace(',', '.')
     .split('.');
   const fraction = rawFraction.replace(/0+$/, '');
-  const paddedFraction = fraction.padEnd(2, '0');
+  const paddedFraction = fraction.padEnd(decimalCount, '0');
 
   return `${integerPart},${paddedFraction}`;
 }
