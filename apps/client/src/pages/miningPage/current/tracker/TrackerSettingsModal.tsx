@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ModalForm } from '@em-app/form-rhf';
-import { Button } from '@em-app/ui';
 import {
   ChatLogReader,
   chatParserConfig,
@@ -11,61 +16,158 @@ import {
 import { z } from 'zod';
 import {
   getGetApiV1ProfileQueryKey,
+  useGetApiV1Me,
   useGetApiV1Profile,
   usePatchApiV1Profile,
 } from '@/api/generated/miningManagerAPI';
 import type { ProfileResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { TranslationKey } from '@/i18n/types';
-import type { TrackerFile, TrackerState, TrackerFormValues } from '@/shared/types/tracker';
-import { getTrackerFileAvailability, pickTrackerFile, readerFailure, trackerAvailabilityMessage } from '@/shared/utils/tracker';
+import type {
+  TrackerFile,
+  TrackerState,
+  TrackerFormValues,
+} from './tracker.types';
+import {
+  getTrackerFileAvailability,
+  pickTrackerFile,
+  readerFailure,
+  trackerAvailabilityMessage,
+} from './tracker.utils';
+import {
+  loadTrackerPreferences,
+  saveTrackerPreferences,
+} from './tracker-storage';
 import { TrackerFields } from './TrackerFields';
-import { TrackerHelp } from './TrackerHelp';
-/** Manage the selected file and reader for one mounted session, forwarding only parsed events. */
+/** Restore local tracker preferences and manage the reader while Current is mounted. */
 export function TrackerSettingsModal({
   requested,
   onRequestHandled,
   onEvent,
   activity,
   latest,
+  onRunningChange,
+  toggleRequested,
+  onToggleHandled,
 }: {
   requested: boolean;
+  onRunningChange?: (running: boolean) => void;
+  toggleRequested: boolean;
+  onToggleHandled?: () => void;
   onRequestHandled?: () => void;
   onEvent: (event: ChatEvent) => void;
   activity: string;
   latest?: string;
 }) {
   const { t } = useTranslations();
-  const profile = useGetApiV1Profile();
+  const userId = useGetApiV1Me().data?.id;
+  const profileKey = [...getGetApiV1ProfileQueryKey(), userId];
+  const profile = useGetApiV1Profile({
+    query: { queryKey: profileKey, enabled: Boolean(userId) },
+  });
   const mutation = usePatchApiV1Profile();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<TranslationKey>();
-  const [file, setFile] = useState<TrackerFile>();
+  const [selectedFile, setSelectedFile] = useState<TrackerFile>();
+  const [savedFile, setSavedFile] = useState<TrackerFile>();
+  const file = selectedFile ?? savedFile;
   const [state, setState] = useState<TrackerState>();
   const offered = useRef(false);
   const reader = useRef<ChatLogReader>(undefined);
   const operation = useRef<symbol>(undefined);
   const availability = getTrackerFileAvailability();
-  const consent = profile.data?.chatTrackerConsent;
-
+  const consent = profile.data
+    ? (profile.data.chatTrackerConsent ?? null)
+    : undefined;
   /** Dispose of the current reader and publish its new status. */
   const stopTracking = useCallback(
-    (next: TrackerState = { status: 'inactive', message: 'TRACKER.INACTIVE' }) => {
+    (
+      next: TrackerState = { status: 'inactive', message: 'TRACKER.INACTIVE' },
+    ) => {
       reader.current?.dispose();
       reader.current = undefined;
+      onRunningChange?.(false);
       setState(next);
     },
-    [],
+    [onRunningChange],
   );
 
+  /** Follow the supplied handle from EOF and report permission or read failures. */
+  const startTracking = useCallback(
+    async (handle: TrackerFile): Promise<boolean> => {
+      stopTracking({ status: 'starting', message: 'TRACKER.STARTING' });
+      const next = new ChatLogReader(createBrowserChatLogSource(handle), {
+        parsing: {
+          categories: {
+            ...chatParserConfig,
+            claims: true,
+            receivedItems: true,
+            globals: true,
+          },
+        },
+        onEvent,
+        /** Report errors only from the reader that currently owns the session. */
+        onError(failure) {
+          if (reader.current === next) stopTracking(readerFailure(failure));
+        },
+      });
+      reader.current = next;
+      const result = await next.start();
+      if (reader.current !== next) return false;
+      if (result.status === 'running') {
+        onRunningChange?.(true);
+        setState({ status: 'running' });
+        return true;
+      }
+      stopTracking(
+        result.status === 'error' ? readerFailure(result.error) : undefined,
+      );
+      return false;
+    },
+    [onEvent, onRunningChange, stopTracking],
+  );
+
+  /** Resume the remembered file when tracking is enabled. */
   useEffect(() => {
-    if (!offered.current && profile.data) {
-      offered.current = true;
-      if (profile.data.chatTrackerConsent === null) setOpen(true);
+    if (consent !== true || availability !== 'available' || !userId) return;
+    let active = true;
+    void loadTrackerPreferences(userId).then((preferences) => {
+      if (!active || !preferences) return;
+      setSavedFile(preferences.file);
+      if (reader.current || operation.current) return;
+      if (preferences.enabled) void startTracking(preferences.file);
+      else stopTracking();
+    });
+    return () => {
+      active = false;
+    };
+  }, [availability, consent, userId, startTracking, stopTracking]);
+
+  useEffect(() => {
+    if (!toggleRequested) return;
+    onToggleHandled?.();
+    if (reader.current) {
+      stopManually();
+      return;
     }
-  }, [profile.data]);
+    if (file)
+      void activate({
+        avatarName: profile.data?.avatarName ?? '',
+        consent: true,
+      });
+    else {
+      setOpen(true);
+    }
+  }, [toggleRequested]);
+
+  useEffect(() => {
+    if (!offered.current && consent !== undefined) {
+      offered.current = true;
+      if (consent === null) setOpen(true);
+    }
+  }, [consent]);
   useEffect(() => {
     if (requested && profile.data) {
       setOpen(true);
@@ -106,16 +208,16 @@ export function TrackerSettingsModal({
     setPending(false);
   }
 
-  /** Close the settings and release its draft handle while keeping an active reader alive. */
+  /** Close the settings and discard unsaved changes without disrupting the reader. */
   function changeOpen(nextOpen: boolean): void {
     if (!nextOpen) {
-      setFile(undefined);
+      setSelectedFile(undefined);
       setError(undefined);
     }
     setOpen(nextOpen);
   }
 
-  /** Select a single chat.log from the user gesture without opening it for reading. */
+  /** Select and validate the name of a chat.log handle from a user gesture. */
   async function selectFile(): Promise<void> {
     if (availability !== 'available') return;
     const token = beginOperation();
@@ -124,10 +226,10 @@ export function TrackerSettingsModal({
       const selected = await pickTrackerFile();
       if (operation.current !== token || !selected) return;
       if (selected.name.toLowerCase() !== 'chat.log') {
-        setFile(undefined);
+        setSelectedFile(undefined);
         setError('TRACKER.WRONG_FILE');
       } else {
-        setFile(selected);
+        setSelectedFile(selected);
         if (!reader.current) setState(undefined);
       }
     } catch (reason) {
@@ -152,7 +254,7 @@ export function TrackerSettingsModal({
       const updated = await mutation.mutateAsync({
         data: { avatarName, chatTrackerConsent },
       });
-      queryClient.setQueryData(getGetApiV1ProfileQueryKey(), updated);
+      queryClient.setQueryData(profileKey, updated);
       return updated;
     } catch {
       if (operation.current === token) setError('TRACKER.ERROR');
@@ -174,7 +276,6 @@ export function TrackerSettingsModal({
     const source = createBrowserChatLogSource(file);
     try {
       const name = avatarName.trim() || null;
-      const profileKey = getGetApiV1ProfileQueryKey();
       const saved =
         queryClient.getQueryData<ProfileResponse>(profileKey) ?? profile.data;
       if (
@@ -190,7 +291,7 @@ export function TrackerSettingsModal({
               reconnectRequired: true,
             }),
           );
-          setFile(undefined);
+          setSelectedFile(undefined);
           return;
         }
         const result = await save(name, true, token);
@@ -208,34 +309,11 @@ export function TrackerSettingsModal({
         return;
       }
 
-      const next = new ChatLogReader(source, {
-        parsing: {
-          categories: {
-            ...chatParserConfig,
-            claims: true,
-            receivedItems: true,
-            globals: true,
-          },
-        },
-        onEvent,
-        /** Release the failed reader and report the recovery action for this session. */
-        onError(failure) {
-          if (reader.current !== next) return;
-          stopTracking(readerFailure(failure));
-        },
-      });
-      reader.current = next;
-      const result = await next.start();
-      if (reader.current !== next) return;
-      if (result.status === 'running') {
-        setState({ status: 'running' });
-        changeOpen(false);
-      } else {
-        stopTracking(
-          result.status === 'error' ? readerFailure(result.error) : undefined,
-        );
-        setFile(undefined);
-      }
+      const running = await startTracking(file);
+      if (!running || operation.current !== token) return;
+      setSavedFile(file);
+      if (userId) void saveTrackerPreferences(userId, { file, enabled: true });
+      changeOpen(false);
     } finally {
       finishOperation(token);
     }
@@ -246,13 +324,25 @@ export function TrackerSettingsModal({
     const token = beginOperation();
     if (!token) return;
     stopTracking();
-    setFile(undefined);
+    setSelectedFile(undefined);
     try {
       const updated = await save(name.trim() || null, false, token);
-      if (operation.current === token && updated?.chatTrackerConsent === false)
+      if (updated?.chatTrackerConsent !== false) return;
+      if (userId) void saveTrackerPreferences(userId);
+      if (operation.current === token) {
+        setSavedFile(undefined);
         changeOpen(false);
+      }
     } finally {
       finishOperation(token);
+    }
+  }
+
+  /** Stop the reader and retain the handle for an explicit restart. */
+  function stopManually(): void {
+    stopTracking();
+    if (userId && savedFile) {
+      void saveTrackerPreferences(userId, { file: savedFile, enabled: false });
     }
   }
 
@@ -270,20 +360,11 @@ export function TrackerSettingsModal({
           <p role={alert ? 'alert' : 'status'}>
             {state?.status === 'running' ? activity : t(statusMessage)}
           </p>
-          {state?.status !== 'running' && <TrackerHelp />}
           {state?.status === 'running' && (
             <>
               {latest && (
                 <p>{t('TRACKER.LATEST').replace('{category}', latest)}</p>
               )}
-              <Button
-                type="button"
-                variant="ternary"
-                size="small"
-                onClick={() => stopTracking()}
-              >
-                {t('TRACKER.STOP')}
-              </Button>
             </>
           )}
         </div>
@@ -309,7 +390,6 @@ export function TrackerSettingsModal({
           )}
           {alert && state?.message && <p role="alert">{t(state.message)}</p>}
           {error && <p role="alert">{t(error)}</p>}
-          <TrackerHelp />
           <TrackerFields
             availability={availability}
             file={file}

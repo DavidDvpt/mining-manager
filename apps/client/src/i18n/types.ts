@@ -69,6 +69,7 @@ export type TranslationSchema = {
     RECEIVED_ITEMS: string;
     GLOBALS: string;
     STOP: string;
+    START: string;
     ACTIVATE: string;
     DECLINE: string;
     ERROR: string;

@@ -13,7 +13,7 @@ import {
 } from '@/api/generated/miningManagerAPI';
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { CurrentMiningLoot } from './current/CurrentMiningLoot';
-import { CurrentSessionTracker } from './current/CurrentSessionTracker';
+import { CurrentSessionTracker } from './current/tracker/CurrentSessionTracker';
 import type { MiningOutletContext } from '@/shared/types/mining';
 import { MiningCockpit } from './current/cockpitPanel/MiningCockpit';
 import styles from './sessionsList/mining-sessions-list.module.scss';
@@ -34,7 +34,6 @@ export function MiningSessionCurrent({
     state?.session && state.session.id === sessionId
       ? state.session
       : undefined;
-
   const current = useGetApiV1MiningCurrent({
     query: {
       queryKey: getGetApiV1MiningCurrentQueryKey(),

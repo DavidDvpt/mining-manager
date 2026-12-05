@@ -40,6 +40,9 @@ export function CurrentSessionTracker({
     <TrackerSettingsModal
       requested={settings?.trackerRequested ?? false}
       onRequestHandled={settings?.onTrackerRequestHandled}
+      onRunningChange={settings?.onTrackerRunningChange}
+      toggleRequested={settings?.trackerToggleRequested ?? false}
+      onToggleHandled={settings?.onTrackerToggleHandled}
       onEvent={receiveEvent}
       activity={t('TRACKER.RUNNING').replace(
         '{count}',

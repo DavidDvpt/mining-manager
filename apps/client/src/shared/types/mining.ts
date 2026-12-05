@@ -36,4 +36,10 @@ export type MiningEquipment = {
 export type MiningOutletContext = {
   trackerRequested: boolean;
   onTrackerRequestHandled: () => void;
+  trackerRunning: boolean;
+  onTrackerRunningChange: (running: boolean) => void;
+  trackerToggleRequested: boolean;
+  onTrackerToggleHandled: () => void;
+  trackerHelpRequested: boolean;
+  onTrackerHelpHandled: () => void;
 };

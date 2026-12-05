@@ -1,11 +1,23 @@
+import { Modal } from '@em-app/ui';
 import { useTranslations } from '@/i18n/useTranslations';
 
-/** Explain optional setup, browser requirements and recovery without requesting file access. */
-export function TrackerHelp() {
+/** Show tracker setup and troubleshooting information in a controlled modal. */
+export function TrackerHelp({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslations();
   return (
-    <details>
-      <summary>{t('TRACKER.HELP_TITLE')}</summary>
+    <Modal
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+      title={t('TRACKER.HELP_TITLE')}
+    >
       <p>{t('TRACKER.HELP_OPTIONAL')}</p>
       <p>{t('TRACKER.HELP_SETUP')}</p>
       <p>{t('TRACKER.HELP_PERMISSION')}</p>
@@ -13,6 +25,6 @@ export function TrackerHelp() {
       <p>{t('TRACKER.HELP_RECOVERY')}</p>
       <p>{t('TRACKER.HELP_BROWSERS')}</p>
       <p>{t('TRACKER.HELP_DISABLE')}</p>
-    </details>
+    </Modal>
   );
 }

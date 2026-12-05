@@ -87,8 +87,9 @@ export class ChatLogReader {
     }, this.pollIntervalMs);
   }
 
-  /** Read and emit one batch, or stop and report a typed polling failure. */
+  /** Read and process one batch, or stop and report a typed polling failure. */
   private async poll(run: Run): Promise<void> {
+    if (this.run !== run) return;
     let appended: Uint8Array | undefined;
     try {
       appended = await this.readWithRetry(run);
@@ -144,7 +145,9 @@ export class ChatLogReader {
     }
 
     if (snapshot.size === cursor.offset && snapshot.lastModified !== undefined && cursor.lastModified !== undefined) {
-      if (snapshot.lastModified !== cursor.lastModified) await this.resetCursor(run, snapshot);
+      if (snapshot.lastModified !== cursor.lastModified) {
+        await this.resetCursor(run, snapshot);
+      }
       return;
     }
 
@@ -173,7 +176,7 @@ export class ChatLogReader {
     return appended;
   }
 
-  /** Rebase at EOF using a complete bounded tail sample and discard historical line fragments. */
+  /** Rebase at EOF using a bounded tail sample and discard historical line fragments. */
   private async resetCursor(run: Run, snapshot: ChatLogSnapshot): Promise<void> {
     const start = Math.max(0, snapshot.size - CHECKPOINT_BYTES);
     const checkpoint = snapshot.size ? await readRange(snapshot, start, snapshot.size) : new Uint8Array();
@@ -184,7 +187,7 @@ export class ChatLogReader {
     run.skipFirstLine = checkpoint.length > 0 && checkpoint[checkpoint.length - 1] !== 0x0a;
   }
 
-  /** Decode appended bytes across reads, keeping the final fragment until its LF or CRLF arrives. */
+  /** Log each complete line and its parsed events while retaining any unfinished line. */
   private emitCompleteLines(run: Run, appended: Uint8Array): void {
     const lines = (run.partialLine + run.decoder.decode(appended, { stream: true })).split('\n');
     run.partialLine = lines.pop() ?? '';
@@ -195,11 +198,14 @@ export class ChatLogReader {
     }
 
     for (const line of lines) {
-      for (const event of parseChatLine(line.replace(/\r$/, ''), this.options.parsing)) {
-        if (this.run !== run) return;
-        this.options.onEvent(event);
-      }
+      const events = parseChatLine(line.replace(/\r$/, ''), this.options.parsing);
       if (this.run !== run) return;
+      console.log('[chat-worker] line read', { matchedEvents: events.length });
+      for (const event of events) {
+        console.log('[chat-worker] event detected', event);
+        this.options.onEvent(event);
+        if (this.run !== run) return;
+      }
     }
   }
 }

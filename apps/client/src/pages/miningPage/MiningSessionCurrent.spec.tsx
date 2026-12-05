@@ -8,9 +8,13 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
   useGetApiV1MiningCurrent: query.useCurrent,
   getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
 }));
-vi.mock('./current/TrackerSettingsModal', () => ({ TrackerSettingsModal: () => <div>Tracker settings</div> }));
+vi.mock('./current/tracker/TrackerSettingsModal', () => ({
+  TrackerSettingsModal: () => <div>Tracker settings</div>,
+}));
 vi.mock('./closeSession/CloseSessionModal', () => ({
-  CloseSessionModal: ({ onCancel }: { onCancel: () => void }) => <button onClick={onCancel}>Annuler la clôture</button>,
+  CloseSessionModal: ({ onCancel }: { onCancel: () => void }) => (
+    <button onClick={onCancel}>Annuler la clôture</button>
+  ),
 }));
 vi.mock('./current/CurrentMiningLoot', () => ({
   CurrentMiningLoot: ({ session }: { session: { id: string } }) => (
@@ -90,13 +94,26 @@ it('does not display a different current session for the requested ID', () => {
   expect(screen.getByText('Cockpit unavailable')).toBeTruthy();
 });
 
-
 it('opens the close modal from its route and returns to the session on cancel', () => {
-  query.useCurrent.mockReturnValue({ data: { id: 'open' }, isPending: false, isError: false });
-  render(<MemoryRouter initialEntries={['/mining/open/close']}><Routes>
-    <Route path="/mining/:sessionId/close" element={<MiningSessionCurrent close />} />
-    <Route path="/mining/:sessionId/current" element={<div>Session actuelle</div>} />
-  </Routes></MemoryRouter>);
+  query.useCurrent.mockReturnValue({
+    data: { id: 'open' },
+    isPending: false,
+    isError: false,
+  });
+  render(
+    <MemoryRouter initialEntries={['/mining/open/close']}>
+      <Routes>
+        <Route
+          path="/mining/:sessionId/close"
+          element={<MiningSessionCurrent close />}
+        />
+        <Route
+          path="/mining/:sessionId/current"
+          element={<div>Session actuelle</div>}
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
   expect(screen.getByText('Cockpit open')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Annuler la clôture' }));
   expect(screen.getByText('Session actuelle')).toBeTruthy();

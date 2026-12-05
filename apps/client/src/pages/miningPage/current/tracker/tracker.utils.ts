@@ -1,13 +1,15 @@
-import { canPickBrowserChatLog, type ChatLogReaderError } from '@em-app/workers';
-import type { TrackerFile, TrackerState } from '@/shared/types/tracker';
+import {
+  canPickBrowserChatLog,
+  type ChatLogReaderError,
+} from '@em-app/workers';
+import type { TrackerFile, TrackerState } from './tracker.types';
 
 type TrackerWindow = Window & {
   showOpenFilePicker?: (options: { multiple: false }) => Promise<TrackerFile[]>;
 };
 
-/** Identify the Windows prerequisite and detect the local picker without prompting. */
+/** Detect whether this browser can open the local file picker without prompting. */
 export function getTrackerFileAvailability() {
-  if (!/^Win/.test(window.navigator.platform)) return 'windows-required';
   if (!window.isSecureContext) return 'secure-context-required';
   return canPickBrowserChatLog() ? 'available' : 'picker-unavailable';
 }

@@ -38,45 +38,65 @@ export const fr_FR: TranslationSchema = {
     LOGOUT: 'Se déconnecter',
   },
   TRACKER: {
-    HELP_TITLE: "Aide à la configuration et au dépannage",
-    HELP_OPTIONAL: "Le tracker est facultatif. Vous pouvez toujours saisir les données de session manuellement.",
-    HELP_SETUP: "Dans Entropia Universe, activez la journalisation du chat et retrouvez le fichier chat.log créé par le jeu dans votre installation. Dans les paramètres du tracker, cochez le consentement, choisissez Sélectionner chat.log, sélectionnez ce fichier puis activez le tracker.",
-    HELP_PERMISSION: "Le navigateur demande un accès local pour que le tracker puisse lire le fichier choisi. Le consentement enregistré dans votre profil mémorise votre choix ; il ne donne pas la permission du navigateur. Autorisez l’accès local lorsque le navigateur le demande.",
-    HELP_STATUS: "La sélection du fichier ne lance pas la lecture. Le démarrage correspond à la vérification de l’autorisation ; le suivi commence seulement lorsque l’état indique que le tracker est actif.",
-    HELP_RECOVERY: "Si l’autorisation est refusée ou perdue, ou si le fichier devient inaccessible, ouvrez les paramètres du tracker, sélectionnez à nouveau chat.log et activez le tracker. Après avoir quitté la session, reconnectez le fichier si nécessaire. En cas d’erreur de lecture, réessayez de la même façon. Utilisez une connexion sécurisée si nécessaire.",
-    HELP_BROWSERS: "Sous Windows, Chrome et Microsoft Edge sont recommandés pour le suivi continu. Brave peut ne pas exposer l’API d’accès aux fichiers nécessaire ; dans ce cas, utilisez Chrome ou Edge. Firefox ne fournit actuellement pas l’API nécessaire au suivi continu.",
-    HELP_DISABLE: "Pour arrêter le suivi de cette session, choisissez Arrêter le suivi lorsqu’il est actif. Pour désactiver le tracker et enregistrer votre choix, ouvrez ses paramètres et choisissez Continuer sans tracker. La saisie manuelle reste disponible.",
-    SETTINGS: "Paramètres du tracker",
-    TITLE: "Tracker de chat facultatif",
-    DESCRIPTION: "Le suivi démarre après la sélection du fichier et l’activation du tracker. La saisie manuelle reste possible à tout moment.",
-    AVATAR: "Nom de l’avatar Entropia Universe",
-    AVATAR_ERROR: "Le nom de l’avatar ne peut pas dépasser 100 caractères.",
-    CONSENT: "J’autorise le tracker à lire mon fichier chat.log local",
-    CONSENT_ERROR: "Autorisez l’accès pour activer le tracker.",
-    FILE: "Sélectionner chat.log",
-    FILE_ERROR: "Sélectionnez un fichier pour activer le tracker.",
-    FILE_SELECTED: "Fichier chat.log sélectionné.",
-    WRONG_FILE: "Sélectionnez le fichier chat.log généré par Entropia Universe.",
-    PICK_ERROR: "Le sélecteur de fichiers n’a pas pu s’ouvrir. Réessayez ou continuez en saisie manuelle.",
-    WINDOWS_REQUIRED: "Le suivi continu est actuellement disponible sous Windows. Vous pouvez continuer en saisie manuelle.",
-    SECURE_CONTEXT_REQUIRED: "Le suivi continu exige une connexion sécurisée. Vous pouvez continuer en saisie manuelle.",
-    PICKER_UNAVAILABLE: "Ce navigateur ne donne pas l’accès au fichier local nécessaire au suivi continu. Vous pouvez continuer en saisie manuelle.",
-    PREREQUISITES: "Activez la journalisation du chat dans Entropia Universe, puis sélectionnez le fichier chat.log créé par le jeu.",
-    PERMISSION_REQUIRED: "L’autorisation de lecture est manquante. Sélectionnez à nouveau chat.log pour le reconnecter ou continuez en saisie manuelle.",
-    RECONNECT_REQUIRED: "Le tracker a perdu l’accès à chat.log. Rouvrez les paramètres du tracker pour le reconnecter ou continuez en saisie manuelle.",
-    RESTART_REQUIRED: "Erreur de lecture du fichier de chat. Rouvrez les paramètres du tracker pour le relancer ou continuez en saisie manuelle.",
-    INACTIVE: "Tracker inactif.",
-    STARTING: "Démarrage du tracker et vérification de l’autorisation de lecture locale…",
-    CONNECT_REQUIRED: "Connectez chat.log dans les paramètres du tracker pour démarrer le suivi. Vous pouvez continuer en saisie manuelle.",
-    RUNNING: "Tracker actif · Événements détectés : {count}",
-    LATEST: "Catégorie du dernier événement : {category}",
-    CLAIMS: "Claims",
-    RECEIVED_ITEMS: "Objets reçus",
-    GLOBALS: "Globals",
-    STOP: "Arrêter le suivi",
-    ACTIVATE: "Activer le tracker",
-    DECLINE: "Continuer sans tracker",
-    ERROR: "Impossible d’enregistrer votre choix. Réessayez.",
+    HELP_TITLE: 'Aide à la configuration et au dépannage',
+    HELP_OPTIONAL:
+      'Le tracker est facultatif. Vous pouvez toujours saisir les données de session manuellement.',
+    HELP_SETUP:
+      'Dans Entropia Universe, activez la journalisation du chat et retrouvez le fichier chat.log créé par le jeu dans votre installation. Dans les paramètres du tracker, cochez le consentement, choisissez Sélectionner chat.log, sélectionnez ce fichier puis activez le tracker.',
+    HELP_PERMISSION:
+      'Le navigateur demande un accès local pour que le tracker puisse lire le fichier choisi. Le consentement enregistré dans votre profil mémorise votre choix ; il ne donne pas la permission du navigateur. Autorisez l’accès local lorsque le navigateur le demande.',
+    HELP_STATUS:
+      'La sélection du fichier ne lance pas la lecture. Le démarrage correspond à la vérification de l’autorisation ; le suivi commence seulement lorsque l’état indique que le tracker est actif. Le suivi s’arrête lorsque vous quittez la session en cours et reprend à votre retour si le navigateur autorise toujours l’accès au fichier.',
+    HELP_RECOVERY:
+      'Si l’autorisation est refusée ou perdue, ou si le fichier devient inaccessible, ouvrez les paramètres du tracker, sélectionnez à nouveau chat.log et activez le tracker. En cas d’erreur de lecture, réessayez de la même façon. Utilisez une connexion sécurisée si nécessaire.',
+    HELP_BROWSERS:
+      'Sous Windows, Chrome et Microsoft Edge sont recommandés pour le suivi continu. Brave peut ne pas exposer l’API d’accès aux fichiers nécessaire ; dans ce cas, utilisez Chrome ou Edge. Firefox ne fournit actuellement pas l’API nécessaire au suivi continu.',
+    HELP_DISABLE:
+      'Choisissez Arrêter le suivi pour le suspendre jusqu’à sa réactivation dans les paramètres. Choisissez Continuer sans tracker dans les paramètres pour retirer votre consentement.',
+    SETTINGS: 'Paramètres du tracker',
+    TITLE: 'Tracker de chat facultatif',
+    DESCRIPTION:
+      'Le suivi démarre après la sélection du fichier et l’activation du tracker. La saisie manuelle reste possible à tout moment.',
+    AVATAR: 'Nom de l’avatar Entropia Universe',
+    AVATAR_ERROR: 'Le nom de l’avatar ne peut pas dépasser 100 caractères.',
+    CONSENT: 'J’autorise le tracker à lire mon fichier chat.log local',
+    CONSENT_ERROR: 'Autorisez l’accès pour activer le tracker.',
+    FILE: 'Sélectionner chat.log',
+    FILE_ERROR: 'Sélectionnez un fichier pour activer le tracker.',
+    FILE_SELECTED: 'Fichier chat.log sélectionné.',
+    WRONG_FILE:
+      'Sélectionnez le fichier chat.log généré par Entropia Universe.',
+    PICK_ERROR:
+      'Le sélecteur de fichiers n’a pas pu s’ouvrir. Réessayez ou continuez en saisie manuelle.',
+    WINDOWS_REQUIRED:
+      'Le suivi continu est actuellement disponible sous Windows. Vous pouvez continuer en saisie manuelle.',
+    SECURE_CONTEXT_REQUIRED:
+      'Le suivi continu exige une connexion sécurisée. Vous pouvez continuer en saisie manuelle.',
+    PICKER_UNAVAILABLE:
+      'Ce navigateur ne donne pas l’accès au fichier local nécessaire au suivi continu. Vous pouvez continuer en saisie manuelle.',
+    PREREQUISITES:
+      'Activez la journalisation du chat dans Entropia Universe, puis sélectionnez le fichier chat.log créé par le jeu.',
+    PERMISSION_REQUIRED:
+      'L’autorisation de lecture est manquante. Sélectionnez à nouveau chat.log pour le reconnecter ou continuez en saisie manuelle.',
+    RECONNECT_REQUIRED:
+      'Le tracker a perdu l’accès à chat.log. Rouvrez les paramètres du tracker pour le reconnecter ou continuez en saisie manuelle.',
+    RESTART_REQUIRED:
+      'Erreur de lecture du fichier de chat. Rouvrez les paramètres du tracker pour le relancer ou continuez en saisie manuelle.',
+    INACTIVE: 'Tracker inactif.',
+    STARTING:
+      'Démarrage du tracker et vérification de l’autorisation de lecture locale…',
+    CONNECT_REQUIRED:
+      'Connectez chat.log dans les paramètres du tracker pour démarrer le suivi. Vous pouvez continuer en saisie manuelle.',
+    RUNNING: 'Tracker actif · Événements détectés : {count}',
+    LATEST: 'Catégorie du dernier événement : {category}',
+    CLAIMS: 'Claims',
+    RECEIVED_ITEMS: 'Objets reçus',
+    GLOBALS: 'Globals',
+    STOP: 'Arrêter le suivi',
+    START: 'Démarrer le suivi',
+    ACTIVATE: 'Activer le tracker',
+    DECLINE: 'Continuer sans tracker',
+    ERROR: 'Impossible d’enregistrer votre choix. Réessayez.',
   },
   TRANSACTIONS: {
     TITLE: 'Transactions',

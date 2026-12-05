@@ -4,13 +4,22 @@ import type { SidebarButtonType } from '@/shared/types/layout';
 type Translate = (key: TranslationKey) => string;
 
 export type MiningButtonId =
-  'create-session' | 'current-session' | 'tracker-settings' | 'close' | 'sessions-sessions';
+  | 'create-session'
+  | 'current-session'
+  | 'tracker-help'
+  | 'tracker-settings'
+  | 'tracker-toggle'
+  | 'close'
+  | 'sessions-sessions';
 
 type MiningNavigationOptions = {
   hasCurrentSession: boolean;
   currentSessionId?: string;
   openCurrentSession: () => void;
   openTrackerSettings: () => void;
+  trackerRunning: boolean;
+  toggleTracker: () => void;
+  openTrackerHelp: () => void;
 };
 
 /** Build mining navigation and disable actions that do not match session state. */
@@ -21,6 +30,9 @@ export const miningButtons = (
     currentSessionId,
     openCurrentSession,
     openTrackerSettings,
+    trackerRunning,
+    toggleTracker,
+    openTrackerHelp,
   }: MiningNavigationOptions,
 ): SidebarButtonType<MiningButtonId>[] => [
   {
@@ -43,9 +55,19 @@ export const miningButtons = (
     children: currentSessionId
       ? [
           {
+            id: 'tracker-help',
+            label: t('TRACKER.HELP_TITLE'),
+            onClick: openTrackerHelp,
+          },
+          {
             id: 'tracker-settings',
             label: t('TRACKER.SETTINGS'),
             onClick: openTrackerSettings,
+          },
+          {
+            id: 'tracker-toggle',
+            label: t(trackerRunning ? 'TRACKER.STOP' : 'TRACKER.START'),
+            onClick: toggleTracker,
           },
           {
             id: 'close',

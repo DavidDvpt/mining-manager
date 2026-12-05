@@ -5,6 +5,7 @@ import { SidebarLayout } from '@/layouts/sidebarLayout';
 import { useTranslations } from '@/i18n/useTranslations';
 import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
 import { miningButtons } from './constants';
+import { TrackerHelp } from './current/tracker/TrackerHelp';
 
 import type { MiningOutletContext } from '@/shared/types/mining';
 
@@ -17,6 +18,9 @@ export function MiningPage(): import('react').JSX.Element {
   const locationRef = useRef(location);
   locationRef.current = location;
   const [trackerSessionId, setTrackerSessionId] = useState<string>();
+  const [trackerRunning, setTrackerRunning] = useState(false);
+  const [trackerToggleRequested, setTrackerToggleRequested] = useState(false);
+  const [trackerHelpRequested, setTrackerHelpRequested] = useState(false);
   const isCurrentRoute = Boolean(
     current.data?.id &&
     location.pathname === `/mining/${current.data.id}/current`,
@@ -69,18 +73,34 @@ export function MiningPage(): import('react').JSX.Element {
               state: { session: current.data },
             });
         },
+        trackerRunning,
+        toggleTracker: () => {
+          if (isCurrentRoute) setTrackerToggleRequested(true);
+        },
+        openTrackerHelp: () => setTrackerHelpRequested(true),
         hasCurrentSession:
           Boolean(current.data) || current.isPending || current.isError,
       })}
       sidebarLabel={t('MINING.SIDEBAR_LABEL')}
     >
+      <TrackerHelp
+        open={trackerHelpRequested}
+        onClose={() => setTrackerHelpRequested(false)}
+      />
       {navigationError && <p role="alert">{t('MINING.CURRENT_LOAD_ERROR')}</p>}
       <Outlet
         context={
           {
-            trackerRequested: isCurrentRoute && trackerSessionId === current.data?.id,
+            trackerRequested:
+              isCurrentRoute && trackerSessionId === current.data?.id,
             /** Clear the sidebar request after the session handles it. */
             onTrackerRequestHandled: () => setTrackerSessionId(undefined),
+            trackerRunning,
+            onTrackerRunningChange: setTrackerRunning,
+            trackerToggleRequested,
+            onTrackerToggleHandled: () => setTrackerToggleRequested(false),
+            trackerHelpRequested,
+            onTrackerHelpHandled: () => setTrackerHelpRequested(false),
           } satisfies MiningOutletContext
         }
       />

@@ -1,6 +1,6 @@
 # Chat log reader
 
-`ChatLogReader` follows a user-selected UTF-8 chat log with LF or CRLF line endings. Its only data output is the `onEvent` callback with a `ChatEvent` from `parseChatLine`. Choose the categories through the `parsing` options since the existing parser defaults disable all categories. Global events retain their existing announcement-message field. File contents, the handle and the cursor stay in memory during the reader lifecycle. The package makes no network requests and uses no persistent storage.
+`ChatLogReader` follows a user-selected UTF-8 chat log with LF or CRLF line endings. It passes each `ChatEvent` from `parseChatLine` to the `onEvent` callback and logs the parsed event in the developer console. The console also logs each complete new line, including lines with zero matching events. Choose the categories through the `parsing` options since the existing parser defaults disable all categories. Global events retain their existing announcement-message field. File contents, the handle and the cursor stay in memory during the reader lifecycle. The package makes no network requests and uses no persistent storage.
 
 ## Local file access on Windows
 
@@ -16,7 +16,7 @@ Call `canPickBrowserChatLog()` in the page to detect a secure context with `wind
 
 ## Lifecycle
 
-- Create the source and reader after the user chooses the file. Call `start()` on explicit activation. Construction performs no file access or polling.
+- Create the source and reader after the user chooses the file. Call `start()` after explicit activation or when resuming with saved consent and a remembered handle. Construction performs no file access or polling.
 - The browser adapter uses `queryPermission({ mode: 'read' })` on startup and before each poll. A startup failure returns `{ status: 'error', error }`. Later failures stop polling and call `onError`. When `reconnectRequired` is true, the caller can offer file selection or permission recovery from a user gesture and keep manual entry available. Supply a synchronous, non-throwing `onError` handler.
 - `stop()` cancels polling and discards pending text. Restarting establishes a fresh baseline, so it skips activity during the pause. `dispose()` also releases the selected source and prevents restart. Reads already in progress may settle, but their results are discarded.
 - Implement `ChatLogSource` to use another file access mechanism. If available, provide a snapshot identity that changes on replacement or reset.

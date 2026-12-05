@@ -31,7 +31,7 @@ vi.mock('@/shared/hooks/useMiningEnhancerInventory', () => ({
   }),
 }));
 
-vi.mock('../TrackerSettingsModal', () => ({ TrackerSettingsModal: () => null }));
+vi.mock('../tracker/TrackerSettingsModal', () => ({ TrackerSettingsModal: () => null }));
 vi.mock('../CurrentMiningLoot', () => ({ CurrentMiningLoot: () => null }));
 
 vi.mock('@/api/generated/miningManagerAPI', () => ({

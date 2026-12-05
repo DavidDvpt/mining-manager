@@ -1,7 +1,12 @@
-import { CheckboxRHF, FormButtonsSection, InputRHF, useSafeFormContext } from '@em-app/form-rhf';
+import {
+  CheckboxRHF,
+  FormButtonsSection,
+  InputRHF,
+  useSafeFormContext,
+} from '@em-app/form-rhf';
 import { useTranslations } from '@/i18n/useTranslations';
-import type { TrackerFile, TrackerFormValues } from '@/shared/types/tracker';
-import type { getTrackerFileAvailability } from '@/shared/utils/tracker';
+import type { TrackerFile, TrackerFormValues } from './tracker.types';
+import type { getTrackerFileAvailability } from './tracker.utils';
 import { TrackerFileAccess } from './TrackerFileAccess';
 
 /** Render the profile fields, local file action and refusal action in the tracker form. */
@@ -29,7 +34,13 @@ export function TrackerFields({
       {form.formState.errors.consent && (
         <p role="alert">{form.formState.errors.consent.message}</p>
       )}
-      <TrackerFileAccess availability={availability} file={file} consent={consent} pending={pending} onPick={onPick} />
+      <TrackerFileAccess
+        availability={availability}
+        file={file}
+        consent={consent}
+        pending={pending}
+        onPick={onPick}
+      />
       <FormButtonsSection
         submitLabel={t('TRACKER.ACTIVATE')}
         cancelLabel={t('TRACKER.DECLINE')}

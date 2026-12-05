@@ -141,6 +141,58 @@ describe('ChatLogReader', () => {
     }
   });
 
+  it('logs ordinary chat and emits mining data from new browser file snapshots', async () => {
+    const historical = '[System] [12:00:00] You have claimed a resource! (Historical)\n';
+    const initial = new File([historical], 'chat.log', { lastModified: 1 });
+    const updated = new File([
+      historical,
+      '[Local] [12:00:01] Test message\n',
+      `[System] [12:00:02] ${claim}\r\n`,
+    ], 'chat.log', { lastModified: 2 });
+    const getFile = vi.fn().mockResolvedValue(initial);
+    const source = createBrowserChatLogSource({
+      queryPermission: vi.fn().mockResolvedValue('granted'),
+      getFile,
+    });
+    const onEvent = vi.fn();
+    const reader = new ChatLogReader(source, {
+      onEvent,
+      onError: vi.fn(),
+      pollIntervalMs: INTERVAL,
+      parsing: { categories: { ...chatParserConfig, claims: true } },
+    });
+    const log = vi.spyOn(console, 'log');
+
+    try {
+      await reader.start();
+      await poll();
+      expect(log).not.toHaveBeenCalled();
+      expect(onEvent).not.toHaveBeenCalled();
+
+      getFile.mockResolvedValue(updated);
+      await poll();
+      await poll();
+
+      expect(log.mock.calls.filter(([message]) => message === '[chat-worker] line read'))
+        .toEqual([
+          ['[chat-worker] line read', { matchedEvents: 0 }],
+          ['[chat-worker] line read', { matchedEvents: 1 }],
+        ]);
+      expect(onEvent).toHaveBeenCalledExactlyOnceWith({
+        ...oilEvent,
+        payload: { ...oilEvent.payload, timestamp: '12:00:02' },
+      });
+
+      log.mockClear();
+      reader.stop();
+      await poll();
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      reader.dispose();
+      log.mockRestore();
+    }
+  });
+
   it('buffers an incomplete line, including split UTF-8 characters and a split CRLF', async () => {
     const { reader, append, onEvent } = setup();
     await reader.start();

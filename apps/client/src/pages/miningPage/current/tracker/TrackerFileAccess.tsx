@@ -1,7 +1,10 @@
 import { Button } from '@em-app/ui';
 import { useTranslations } from '@/i18n/useTranslations';
-import type { TrackerFile } from '@/shared/types/tracker';
-import { getTrackerFileAvailability, trackerAvailabilityMessage } from '@/shared/utils/tracker';
+import type { TrackerFile } from './tracker.types';
+import {
+  getTrackerFileAvailability,
+  trackerAvailabilityMessage,
+} from './tracker.utils';
 
 /** Explain the local prerequisites and offer selection once the user checks consent. */
 export function TrackerFileAccess({
