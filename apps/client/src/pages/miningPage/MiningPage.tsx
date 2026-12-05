@@ -5,6 +5,7 @@ import { SidebarLayout } from '@/layouts/sidebarLayout';
 import { useTranslations } from '@/i18n/useTranslations';
 import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
 import { miningButtons } from './constants';
+import { ClaimTracker } from './current/tracker/claim-tracker';
 import { TrackerHelp } from './current/tracker/TrackerHelp';
 
 import type { MiningOutletContext } from '@/shared/types/mining';
@@ -13,6 +14,16 @@ import type { MiningOutletContext } from '@/shared/types/mining';
 export function MiningPage(): import('react').JSX.Element {
   const { t } = useTranslations();
   const current = useGetApiV1MiningCurrent();
+  const claimsBySession = useRef<{ id: string; tracker: ClaimTracker } | undefined>(undefined);
+  if (current.data?.id && claimsBySession.current?.id !== current.data.id) {
+    claimsBySession.current = {
+      id: current.data.id,
+      tracker: new ClaimTracker(),
+    };
+  }
+  if (!current.isPending && !current.isError && !current.data) {
+    claimsBySession.current = undefined;
+  }
   const navigate = useNavigate();
   const location = useLocation();
   const locationRef = useRef(location);
@@ -91,6 +102,7 @@ export function MiningPage(): import('react').JSX.Element {
       <Outlet
         context={
           {
+            claimTracker: claimsBySession.current?.tracker,
             trackerRequested:
               isCurrentRoute && trackerSessionId === current.data?.id,
             /** Clear the sidebar request after the session handles it. */

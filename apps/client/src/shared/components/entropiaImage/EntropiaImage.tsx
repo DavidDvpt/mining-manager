@@ -6,17 +6,19 @@ import { useTranslations } from '@/i18n/useTranslations';
 import type { EntropiaImageProps } from '@/shared/types/image';
 import styles from './entropia-image.module.scss';
 
-/** Render an item image at the requested display size, using the normal source by default. */
+/** Render an item image with a configurable loading strategy and fallback on failure. */
 export function EntropiaImage({
   url,
   imageId,
   imageVariant = 'normal',
   alt,
   size = 'medium',
+  loading = 'lazy',
   className,
 }: EntropiaImageProps): import('react').JSX.Element {
   const { t } = useTranslations();
-  const imageUrl = imageId === undefined ? url : getItemImageUrl(imageId, imageVariant);
+  const imageUrl =
+    imageId === undefined ? url : getItemImageUrl(imageId, imageVariant);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const hasError = failedUrl === imageUrl;
 
@@ -27,7 +29,7 @@ export function EntropiaImage({
           src={imageUrl}
           alt={alt}
           className={styles.image}
-          loading="lazy"
+          loading={loading}
           onError={(): void => setFailedUrl(imageUrl)}
         />
       ) : (

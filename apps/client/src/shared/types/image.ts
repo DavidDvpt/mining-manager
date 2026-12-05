@@ -21,6 +21,8 @@ export type EntropiaImageProps = (
   alt: string;
   /** Display size: 40px, 80px, or 160px square. */
   size?: EntropiaImageSize;
+  /** Browser loading strategy; defaults to lazy. */
+  loading?: 'lazy' | 'eager';
   /** Optional class names applied to the image container. */
   className?: string;
 };

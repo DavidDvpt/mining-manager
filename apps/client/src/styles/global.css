@@ -93,6 +93,16 @@ body {
   animation: toast-slide-in 300ms ease-out both;
 }
 
+.toast-container [data-sonner-toast].app-toast-claim {
+  background: var(--primary-700);
+  color: white;
+}
+
+.toast-container [data-sonner-toast].app-toast-resource [data-icon] {
+  width: 40px;
+  height: 40px;
+}
+
 .toast-container .app-toast-success {
   background: var(--success);
   color: var(--text);

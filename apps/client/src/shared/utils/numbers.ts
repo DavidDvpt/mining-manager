@@ -57,3 +57,14 @@ export function parseInputValue(value: string): EditableNumber {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.max(0, parsed) : undefined;
 }
+
+/** Add nonnegative decimal strings exactly, preserving their largest decimal scale. */
+export function addDecimal(left: string, right: string): string {
+  const [wholeLeft, fractionLeft = ''] = left.split('.');
+  const [wholeRight, fractionRight = ''] = right.split('.');
+  const scale = Math.max(fractionLeft.length, fractionRight.length);
+  const a = BigInt(wholeLeft + fractionLeft.padEnd(scale, '0'));
+  const b = BigInt(wholeRight + fractionRight.padEnd(scale, '0'));
+  const result = (a + b).toString().padStart(scale + 1, '0');
+  return scale ? `${result.slice(0, -scale)}.${result.slice(-scale)}` : result;
+}

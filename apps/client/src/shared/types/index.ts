@@ -5,3 +5,4 @@ export * from './listItem';
 export * from './modal';
 export * from './mining';
 export * from './route';
+export * from './claim';

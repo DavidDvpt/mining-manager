@@ -12,6 +12,8 @@ export function App(): import('react').JSX.Element {
       <Toaster
         className="toast-container"
         position="bottom-right"
+        expand
+        visibleToasts={10}
         duration={4000}
         toastOptions={{
           classNames: {

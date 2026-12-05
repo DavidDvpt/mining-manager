@@ -66,6 +66,9 @@ export type TranslationSchema = {
     RUNNING: string;
     LATEST: string;
     CLAIMS: string;
+    ACTIVE: string;
+    CLAIM_FOUND: string;
+    CLAIM_DEPLETED: string;
     RECEIVED_ITEMS: string;
     GLOBALS: string;
     STOP: string;

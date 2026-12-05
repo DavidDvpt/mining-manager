@@ -38,6 +38,7 @@ const api = vi.hoisted(() => ({
   manualRender: vi.fn(),
 }));
 vi.mock('@/api/generated/miningManagerAPI', () => ({
+  useGetApiV1LootMining: () => ({ data: [] }),
   useGetApiV1Me: () =>
     useQuery({ queryKey: ['me'], queryFn: vi.fn(), enabled: false }),
   useGetApiV1Profile: ({ query }: { query: { queryKey: QueryKey } }) =>

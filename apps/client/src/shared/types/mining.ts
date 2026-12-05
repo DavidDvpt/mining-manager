@@ -1,3 +1,4 @@
+import type { ClaimTracker } from '@/pages/miningPage/current/tracker/claim-tracker';
 import {
   EnhancerResponse,
   ExcavatorResponse,
@@ -34,6 +35,7 @@ export type MiningEquipment = {
 
 /** Tracker settings request passed to the current mining route. */
 export type MiningOutletContext = {
+  claimTracker?: ClaimTracker;
   trackerRequested: boolean;
   onTrackerRequestHandled: () => void;
   trackerRunning: boolean;
