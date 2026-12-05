@@ -1,11 +1,120 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { RefinageModal } from '@/shared/components/modal/refinage';
 import { MiningLootPanel } from './MiningLootPanel';
 
+vi.stubGlobal(
+  'ResizeObserver',
+  vi.fn(function () {
+    return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+  }),
+);
+Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+  configurable: true,
+  value: vi.fn(),
+});
+
 const save = vi.fn();
+const refine = vi.fn();
+const session = { endedAt: null as string | null };
+const stockOptions = vi.fn((id: string) => ({
+  queryKey: ['stock', id],
+  queryFn: async () => ({ totalQuantity: id === 'a' ? 12 : 0 }),
+}));
+
+const externalIngredient = { sessionId: 'another-session', quantity: 25 };
+const recipesByItem: Record<
+  string,
+  Array<{
+    id: string;
+    result: string;
+    resultItem: { name: string };
+    requirements: Array<{ itemId: string; quantity: number }>;
+  }>
+> = {
+  a: [
+    {
+      id: 'recipe',
+      result: 'z',
+      resultItem: { name: 'Zinc Ingot' },
+      requirements: [{ itemId: 'a', quantity: 3 }],
+    },
+    {
+      id: 'alloy-recipe',
+      result: 'alloy',
+      resultItem: { name: 'Zinc Alloy' },
+      requirements: [
+        { itemId: 'a', quantity: 1 },
+        { itemId: 'external', quantity: 1 },
+      ],
+    },
+  ],
+  b: [
+    {
+      id: 'copper-alloy',
+      result: 'copper-alloy-item',
+      resultItem: { name: 'Copper Alloy' },
+      requirements: [
+        { itemId: 'b', quantity: 1 },
+        { itemId: 'external', quantity: 2 },
+      ],
+    },
+  ],
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  session.endedAt = null;
+  externalIngredient.sessionId = 'another-session';
+  externalIngredient.quantity = 25;
+});
 vi.mock('@/api/generated/miningManagerAPI', () => ({
+  getGetApiV1MiningCurrentQueryKey: () => ['current'],
+  getGetApiV1MiningSessionsQueryKey: () => ['sessions'],
   getGetApiV1MiningSessionIdLinesQueryKey: () => ['lines'],
+  getGetApiV1LotsItemIdQueryKey: (id: string) => ['stock', id],
+  getGetApiV1LotsItemIdQueryOptions: (id: string) => stockOptions(id),
+  getGetApiV1LotsUnstackableItemItemIdQueryKey: () => ['refiner-lots'],
+  getGetApiV1LotsUnstackableItemItemIdQueryOptions: () => ({
+    queryKey: ['refiner-lots'],
+    queryFn: async () => [
+      {
+        id: 'tool-lot',
+        item: { id: 'tool', name: 'Test Refiner', imgId: null },
+      },
+    ],
+  }),
+  getGetApiV1RefinersStockQueryKey: () => ['refiner-stock'],
+  getGetApiV1StorageMaterialStockQueryKey: () => ['material-stock'],
+  getGetApiV1StorageMaterialMaterialIdStockQueryKey: (id: string) => [
+    'material-stock',
+    id,
+  ],
+  useGetApiV1Refiners: () => ({
+    data: [
+      {
+        id: 'tool',
+        name: 'Test Refiner',
+        imgId: null,
+        economy: { decay: '0.01' },
+      },
+    ],
+  }),
+  getGetApiV1RefinageRecipeOriginIdQueryOptions: (id: string) => ({
+    queryKey: ['recipes', id],
+    queryFn: async () => recipesByItem[id] ?? [],
+  }),
+  useGetApiV1RefinageRecipeOriginId: (id: string) => ({
+    data: recipesByItem[id] ?? [],
+  }),
+  usePostApiV1RefinageRefine: () => ({ mutateAsync: refine }),
   getGetApiV1ValuationsMiningSessionIdLotsQueryKey: () => ['valuations'],
   useGetApiV1LootMining: () => ({
     data: [
@@ -18,6 +127,8 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
       {
         id: 'l1',
         itemId: 'a',
+        sessionId: 's',
+        session,
         item: { name: 'Zinc Ore' },
         qty: 3,
         materialType: 'Ore',
@@ -26,10 +137,20 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
       {
         id: 'l2',
         itemId: 'b',
+        sessionId: 's',
+        session,
         item: { name: 'Copper Ingot' },
         qty: 2,
         materialType: 'Refined Ore',
         unitTt: '0.2',
+      },
+      {
+        id: 'outside',
+        sessionId: externalIngredient.sessionId,
+        session: { endedAt: null },
+        itemId: 'external',
+        item: { name: 'External Catalyst' },
+        qty: externalIngredient.quantity,
       },
     ],
   }),
@@ -71,4 +192,161 @@ it('groups produced resources and adds manual loot through the quantity form', a
     sessionId: 's',
     data: { item_id: 'c', quantity: 7 },
   });
+});
+
+/** Select a recipe and its refiner through the shared form fields. */
+function selectRefiner(): void {
+  fireEvent.click(screen.getByRole('radio', { name: /Zinc Ingot/ }));
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Refiner' }), {
+    key: 'ArrowDown',
+  });
+  fireEvent.click(screen.getByRole('option', { name: /Test Refiner/ }));
+}
+
+it('opens the shared refinement form from Loot and only submits valid mining quantities', async () => {
+  const client = new QueryClient();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  render(
+    <QueryClientProvider client={client}>
+      <MiningLootPanel sessionId="s" searchType="E" />
+    </QueryClientProvider>,
+  );
+
+  const icon = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'Refine Zinc Ore',
+  });
+  await waitFor(() => expect(icon.disabled).toBe(false));
+  fireEvent.click(icon);
+  const dialog = screen.getByRole('dialog', { name: 'Refine' });
+  const primaryRecipe = within(dialog).getByRole('radio', {
+    name: /Zinc Ingot/,
+  });
+  expect(primaryRecipe.textContent).toContain('Max: 1');
+  expect(
+    within(dialog)
+      .getByRole('radio', { name: /Zinc Alloy/ })
+      .hasAttribute('disabled'),
+  ).toBe(true);
+  expect(stockOptions).not.toHaveBeenCalled();
+
+  selectRefiner();
+  const quantity = within(dialog).getByRole('spinbutton', {
+    name: 'Produced quantity',
+  });
+  const confirm = within(dialog).getByRole('button', { name: 'Confirm' });
+  const form = confirm.closest('form');
+  if (!form) throw new Error('The confirmation button must belong to the form');
+
+  fireEvent.change(quantity, { target: { value: '2' } });
+  expect((quantity as HTMLInputElement).validity.rangeOverflow).toBe(true);
+  fireEvent.submit(form);
+  expect(
+    await within(dialog).findByText(/exceed available stock/i),
+  ).toBeTruthy();
+  expect(refine).not.toHaveBeenCalled();
+
+  fireEvent.change(quantity, { target: { value: '1' } });
+  fireEvent.click(confirm);
+  await waitFor(() =>
+    expect(refine).toHaveBeenCalledExactlyOnceWith({
+      data: {
+        scope: 'mining',
+        mining_session_id: 's',
+        source_line_id: 'l1',
+        recipe_id: 'recipe',
+        refiner_item_id: 'tool',
+        quantity: 1,
+      },
+    }),
+  );
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['lines'] });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['valuations'] });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('enables a multi-ingredient recipe only when every ingredient is available in this session', async () => {
+  const client = new QueryClient();
+  /** Render the panel against the same query cache after changing loot. */
+  const panel = () => (
+    <QueryClientProvider client={client}>
+      <MiningLootPanel sessionId="s" searchType="E" />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(panel());
+  const icon = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'Refine Copper Ingot',
+  });
+
+  await waitFor(() =>
+    expect(client.getQueryData(['recipes', 'b'])).toBeDefined(),
+  );
+  expect(icon.disabled).toBe(true);
+  fireEvent.click(icon);
+  expect(screen.queryByRole('dialog')).toBeNull();
+
+  externalIngredient.sessionId = 's';
+  externalIngredient.quantity = 1;
+  rerender(panel());
+  expect(icon.disabled).toBe(true);
+
+  externalIngredient.quantity = 2;
+  rerender(panel());
+  expect(icon.disabled).toBe(false);
+  fireEvent.click(icon);
+  expect(
+    within(screen.getByRole('dialog'))
+      .getByRole('radio', {
+        name: /Copper Alloy/,
+      })
+      .hasAttribute('disabled'),
+  ).toBe(false);
+});
+
+it('disables the refinement action for closed mining sessions', () => {
+  session.endedAt = '2026-01-01';
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MiningLootPanel sessionId="s" searchType="E" />
+    </QueryClientProvider>,
+  );
+
+  const icon = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'Refine Zinc Ore',
+  });
+  expect(icon.disabled).toBe(true);
+  fireEvent.click(icon);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('still refines inventory using the stock quantities and refiner lot', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RefinageModal
+        originId="a"
+        scope={{ kind: 'stock' }}
+        onCancel={vi.fn()}
+      />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('Max: 4')).toBeTruthy();
+  await waitFor(() =>
+    expect(
+      screen
+        .getByRole('radio', { name: /Zinc Ingot/ })
+        .hasAttribute('disabled'),
+    ).toBe(false),
+  );
+  selectRefiner();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+  await waitFor(() =>
+    expect(refine).toHaveBeenCalledExactlyOnceWith({
+      data: {
+        scope: 'stock',
+        recipe_id: 'recipe',
+        refiner_lot_id: 'tool-lot',
+        quantity: 4,
+      },
+    }),
+  );
 });

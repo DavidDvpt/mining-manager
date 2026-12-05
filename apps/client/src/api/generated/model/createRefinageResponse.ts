@@ -4,7 +4,7 @@
  */
 
 /**
- * Return the created refinement session and produced line.
+ * Return the owning session, produced line, click count and refiner decay.
  */
 export interface CreateRefinageResponse {
   session_id: string;

@@ -162,6 +162,7 @@ export type TranslationSchema = {
     LOOT_EDIT: string;
     LOOT_REFINE: string;
     LOOT_REFINE_UNAVAILABLE: string;
+    REFINAGE_ESTIMATED_DECAY: string;
     LOOT_DELETE: string;
     LOOT_DELETE_CONFIRM: string;
     LOOT_CANCEL: string;

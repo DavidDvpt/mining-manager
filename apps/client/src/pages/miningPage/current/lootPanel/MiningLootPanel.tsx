@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   getGetApiV1MiningSessionIdLinesQueryKey,
+  getGetApiV1RefinageRecipeOriginIdQueryOptions,
   getGetApiV1ValuationsMiningSessionIdLotsQueryKey,
   useGetApiV1LootMining,
   useGetApiV1MiningSessionIdLines,
@@ -16,6 +17,11 @@ import { getItemImageUrl } from '@/config/images';
 import { useTranslations } from '@/i18n/useTranslations';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { SubSection } from '@/shared/components/containers';
+import { RefinageModal } from '@/shared/components/modal/refinage';
+import {
+  getMiningLootQuantities,
+  getRefinageMaximum,
+} from '@/shared/components/modal/refinage/refinageAvailability';
 import { Autocomplete } from '@em-app/ui';
 import { MiningLootQuantityModal } from './MiningLootQuantityModal';
 import type { MiningSearchType } from '@/shared/types/mining';
@@ -26,7 +32,7 @@ import { classify } from './classifyMaterial';
 
 type Editing = { itemId: string; name: string; line?: SessionLineResponse };
 
-/** Display current produced loot, catalogue search and quantity editing for an owned session. */
+/** Display produced loot and open the quantity or refinement form for a selected line. */
 export function MiningLootPanel({
   sessionId,
   searchType,
@@ -36,7 +42,11 @@ export function MiningLootPanel({
 }) {
   const { t } = useTranslations();
   const client = useQueryClient();
+
   const [editing, setEditing] = useState<Editing | null>(null);
+
+  const [refiningLineId, setRefiningLineId] = useState<string | null>(null);
+
   const catalogue = useGetApiV1LootMining({ search_type: searchType });
   const lines = useGetApiV1MiningSessionIdLines(sessionId);
   const refresh = () =>
@@ -52,6 +62,23 @@ export function MiningLootPanel({
   const update = usePutApiV1MiningSessionIdLinesSessionLineId();
   const [deleteError, setDeleteError] = useState(false);
   const entries = lines.data ?? [];
+  const quantities = getMiningLootQuantities(entries, sessionId);
+  const lootItemIds = [...quantities.keys()];
+  const recipeQueries = useQueries({
+    queries: lootItemIds.map((itemId) =>
+      getGetApiV1RefinageRecipeOriginIdQueryOptions(itemId),
+    ),
+  });
+  const refinableItemIds = new Set(
+    lootItemIds.filter((_, index) =>
+      recipeQueries[index].data?.some(
+        (recipe) => getRefinageMaximum(recipe, quantities) > 0,
+      ),
+    ),
+  );
+  const refiningLine = entries.find(
+    (line) => line.id === refiningLineId && line.session?.endedAt === null,
+  );
   const candidates = (catalogue.data ?? [])
     .filter((item) => !entries.some((line) => line.itemId === item.id))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -118,7 +145,9 @@ export function MiningLootPanel({
             searchText: item.name,
           }))}
           onSelect={(option) => {
-            const item = candidates.find((candidate) => candidate.id === option.id);
+            const item = candidates.find(
+              (candidate) => candidate.id === option.id,
+            );
             if (item) selectItem(item);
           }}
         />
@@ -153,9 +182,18 @@ export function MiningLootPanel({
                       line={line}
                       sessionId={sessionId}
                       onEdit={(selected) => {
-                        if (selected.itemId) setEditing({ itemId: selected.itemId, name: selected.item?.name ?? '', line: selected });
+                        if (selected.itemId)
+                          setEditing({
+                            itemId: selected.itemId,
+                            name: selected.item?.name ?? '',
+                            line: selected,
+                          });
                       }}
                       onError={() => setDeleteError(true)}
+                      hasAvailableRecipe={
+                        !!line.itemId && refinableItemIds.has(line.itemId)
+                      }
+                      onRefine={() => setRefiningLineId(line.id)}
                     />
                   ))}
                 </div>
@@ -172,6 +210,18 @@ export function MiningLootPanel({
           error={create.isError || update.isError}
           onCancel={() => setEditing(null)}
           onSave={save}
+        />
+      )}
+      {refiningLine?.itemId && (
+        <RefinageModal
+          originId={refiningLine.itemId}
+          scope={{
+            kind: 'mining',
+            sessionId,
+            sourceLineId: refiningLine.id,
+            lines: entries,
+          }}
+          onCancel={() => setRefiningLineId(null)}
         />
       )}
     </>

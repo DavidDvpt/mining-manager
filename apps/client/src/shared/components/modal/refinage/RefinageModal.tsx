@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useEffect } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -16,7 +15,10 @@ import { SubSection } from '@/shared/components';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { getItemImageUrl } from '@/config/images';
 import { useTranslations } from '@/i18n/useTranslations';
-import type { ItemRow } from '@/shared/types/listItem';
+import type {
+  ItemSummaryResponse,
+  MiningProducedLineResponse,
+} from '@/api/generated/model';
 import {
   getGetApiV1LotsItemIdQueryKey,
   getGetApiV1LotsItemIdQueryOptions,
@@ -25,16 +27,35 @@ import {
   getGetApiV1StorageMaterialMaterialIdStockQueryKey,
   getGetApiV1LotsUnstackableItemItemIdQueryKey,
   getGetApiV1LotsUnstackableItemItemIdQueryOptions,
-  useGetApiV1LotsItemId,
+  getGetApiV1MiningCurrentQueryKey,
+  getGetApiV1MiningSessionIdLinesQueryKey,
+  getGetApiV1MiningSessionsQueryKey,
+  getGetApiV1ValuationsMiningSessionIdLotsQueryKey,
   useGetApiV1Refiners,
   useGetApiV1RefinageRecipeOriginId,
   usePostApiV1RefinageRefine,
 } from '@/api/generated/miningManagerAPI';
+import {
+  getMiningLootQuantities,
+  getRefinageMaximum,
+} from './refinageAvailability';
 import styles from './refinage-modal.module.scss';
 import choiceStyles from '../itemChoiceModal/item-choice-modal.module.scss';
 
-type Values = { recipeId: string; refinerLotId: string; quantity: number };
-type Props = { origin: ItemRow; onCancel: () => void };
+type Values = { recipeId: string; refinerId: string; quantity: number };
+type Scope =
+  | { kind: 'stock' }
+  | {
+      kind: 'mining';
+      sessionId: string;
+      sourceLineId: string;
+      lines: MiningProducedLineResponse[];
+    };
+type Props = { originId: string; scope: Scope; onCancel: () => void };
+type RefinerChoice = {
+  id: string;
+  item: Pick<ItemSummaryResponse, 'id' | 'imgId' | 'name'>;
+};
 
 /** Keep the requested quantity synchronized with the selected recipe maximum. */
 function RefinageQuantity({
@@ -44,11 +65,15 @@ function RefinageQuantity({
 }): import('react').JSX.Element {
   const { t } = useTranslations();
   const { setValue } = useFormContext<Values>();
+
   const recipeId = useWatch<Values>({ name: 'recipeId' });
+
   const maximum = max(String(recipeId ?? ''));
+
   useEffect(() => {
     if (maximum > 0) setValue('quantity', maximum);
   }, [maximum, setValue]);
+
   return (
     <InputRHF
       name="quantity"
@@ -62,28 +87,26 @@ function RefinageQuantity({
 
 /** Render the dependent refiner and quantity fields after a result is selected. */
 function RefinageDependentFields({
-  lots,
+  refiners,
   max,
   catalogue,
 }: {
-  lots: Array<{
-    id: string;
-    item: { id: string; imgId: number | null; name: string };
-  }>;
+  refiners: RefinerChoice[];
   max: (recipeId: string) => number;
   catalogue: Array<{ id: string; economy: { decay: string | null } }>;
 }): import('react').JSX.Element | null {
   const { t } = useTranslations();
   const recipeId = useWatch<Values>({ name: 'recipeId' });
-  const refinerId = useWatch<Values>({ name: 'refinerLotId' });
+  const refinerId = useWatch<Values>({ name: 'refinerId' });
   const quantity = useWatch<Values>({ name: 'quantity' });
-  const selected = lots.find((lot) => lot.id === refinerId);
+
+  const selected = refiners.find((refiner) => refiner.id === refinerId);
   const clicks =
     selected && typeof quantity === 'number'
       ? quantity
       : max(String(recipeId ?? ''));
-  const options = lots.map((lot) => {
-    const decay = catalogue.find((item) => item.id === lot.item.id)?.economy
+  const options = refiners.map((refiner) => {
+    const decay = catalogue.find((item) => item.id === refiner.item.id)?.economy
       .decay;
     const cost =
       decay == null
@@ -92,17 +115,17 @@ function RefinageDependentFields({
             maximumFractionDigits: 8,
           });
     return {
-      value: lot.id,
-      label: `${lot.item.name} · ${cost}`,
+      value: refiner.id,
+      label: `${refiner.item.name} · ${cost}`,
       content: (
         <span className={styles.refinerOption}>
           <span className={styles.card}>
             <EntropiaImage
-              url={getItemImageUrl(lot.item.imgId)}
-              alt={lot.item.name}
+              url={getItemImageUrl(refiner.item.imgId)}
+              alt={refiner.item.name}
               size="small"
             />
-            {lot.item.name}
+            {refiner.item.name}
           </span>
           <span className={styles.refinerCost}>{cost}</span>
         </span>
@@ -110,11 +133,12 @@ function RefinageDependentFields({
     };
   });
   if (!recipeId) return null;
+
   return (
     <section aria-labelledby="refiner-selection-title">
       <Label id="refiner-selection-title">{t('MINING.REFINAGE_REFINER')}</Label>
       <SelectRHF
-        name="refinerLotId"
+        name="refinerId"
         label={t('MINING.REFINAGE_REFINER')}
         labelHidden
         trigger={selected?.item.name ?? t('MINING.REFINAGE_CHOOSE_REFINER')}
@@ -125,72 +149,81 @@ function RefinageDependentFields({
   );
 }
 
-/** Render recipe and refiner selection, then submit a validated stock refinement. */
+/** Prepare and submit the same recipe form against stock or the open session's loot. */
 export function RefinageModal({
-  origin,
+  originId,
+  scope,
   onCancel,
 }: Props): import('react').JSX.Element {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
-  const recipes = useGetApiV1RefinageRecipeOriginId(origin.id);
-  const stock = useGetApiV1LotsItemId(origin.id);
+  const recipes = useGetApiV1RefinageRecipeOriginId(originId);
   const refinerCatalogue = useGetApiV1Refiners();
+  const catalogue = refinerCatalogue.data ?? [];
   const refinerQueries = useQueries({
-    queries: (refinerCatalogue.data ?? []).map((item) =>
-      getGetApiV1LotsUnstackableItemItemIdQueryOptions(item.id),
-    ),
+    queries:
+      scope.kind === 'stock'
+        ? catalogue.map((item) =>
+            getGetApiV1LotsUnstackableItemItemIdQueryOptions(item.id),
+          )
+        : [],
   });
+  const requirementIds = new Set(
+    (recipes.data ?? []).flatMap((recipe) =>
+      (recipe.requirements ?? []).map((requirement) => requirement.itemId),
+    ),
+  );
+  const stockItemIds = scope.kind === 'stock' ? [...requirementIds] : [];
   const requirementQueries = useQueries({
-    queries: Array.from(
-      new Set(
-        (recipes.data ?? []).flatMap((recipe) =>
-          (recipe.requirements ?? []).map((requirement) => requirement.itemId),
-        ),
-      ),
-    ).map((itemId) => getGetApiV1LotsItemIdQueryOptions(itemId)),
+    queries: stockItemIds.map((itemId) =>
+      getGetApiV1LotsItemIdQueryOptions(itemId),
+    ),
   });
   const refine = usePostApiV1RefinageRefine();
 
-  const quantities = useMemo(
-    () =>
-      new Map<string, number>([[origin.id, stock.data?.totalQuantity ?? 0]]),
-    [origin.id, stock.data?.totalQuantity],
+  const quantities =
+    scope.kind === 'mining'
+      ? getMiningLootQuantities(scope.lines, scope.sessionId)
+      : new Map(
+          stockItemIds.map((itemId, index) => [
+            itemId,
+            requirementQueries[index].data?.totalQuantity ?? 0,
+          ]),
+        );
+  const sourceAvailable =
+    scope.kind === 'stock' ||
+    scope.lines.some(
+      (line) =>
+        line.id === scope.sourceLineId &&
+        line.itemId === originId &&
+        line.sessionId === scope.sessionId &&
+        line.session?.endedAt === null &&
+        (line.qty ?? 0) > 0,
+    );
+
+  const maxByRecipe = new Map(
+    (recipes.data ?? []).map((recipe) => [
+      recipe.id,
+      sourceAvailable ? getRefinageMaximum(recipe, quantities) : 0,
+    ]),
   );
 
-  requirementQueries.forEach((query, index) => {
-    const itemId = Array.from(
-      new Set(
-        (recipes.data ?? []).flatMap((recipe) =>
-          (recipe.requirements ?? []).map((requirement) => requirement.itemId),
-        ),
-      ),
-    )[index];
-    if (itemId) quantities.set(itemId, query.data?.totalQuantity ?? 0);
-  });
-  const maxByRecipe = useMemo(
-    () =>
-      Object.fromEntries(
-        (recipes.data ?? []).map((recipe) => [
-          recipe.id,
-          recipe.requirements?.length
-            ? Math.min(
-                ...recipe.requirements.map((requirement) =>
-                  Math.floor(
-                    (quantities.get(requirement.itemId) ?? 0) /
-                      requirement.quantity,
-                  ),
-                ),
-              )
-            : 0,
-        ]),
-      ),
-    [recipes.data, quantities],
-  );
-  const max = (recipeId: string): number => maxByRecipe[recipeId] ?? 0;
+  /** Return the supported click count for the selected recipe in this scope. */
+  const max = (recipeId: string): number => maxByRecipe.get(recipeId) ?? 0;
+
+  const refiners: RefinerChoice[] =
+    scope.kind === 'stock'
+      ? refinerQueries.flatMap((query) => query.data ?? [])
+      : catalogue
+          .filter((item) => item.economy.decay != null)
+          .map((item) => ({ id: item.id, item }));
+
   const schema = z
     .object({
       recipeId: z.string().min(1),
-      refinerLotId: z.string().min(1),
+      refinerId: z
+        .string()
+        .refine((id) => refiners.some((refiner) => refiner.id === id)),
       quantity: z.number().int().positive(),
     })
     .superRefine((values, ctx) => {
@@ -201,7 +234,69 @@ export function RefinageModal({
           message: t('TRANSACTIONS.QUANTITY_EXCEEDS_STOCK'),
         });
     });
-  const lots = refinerQueries.flatMap((query) => query.data ?? []);
+
+  /** Commit the validated refinement and invalidate the affected queries. */
+  async function submit(values: Values): Promise<void> {
+    const common = { recipe_id: values.recipeId, quantity: values.quantity };
+    try {
+      if (scope.kind === 'mining') {
+        await refine.mutateAsync({
+          data: {
+            ...common,
+            scope: 'mining',
+            mining_session_id: scope.sessionId,
+            source_line_id: scope.sourceLineId,
+            refiner_item_id: values.refinerId,
+          },
+        });
+        await Promise.all(
+          [
+            getGetApiV1MiningSessionIdLinesQueryKey(scope.sessionId),
+            getGetApiV1ValuationsMiningSessionIdLotsQueryKey(scope.sessionId),
+            getGetApiV1MiningCurrentQueryKey(),
+            getGetApiV1MiningSessionsQueryKey(),
+          ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        );
+      } else {
+        await refine.mutateAsync({
+          data: { ...common, scope: 'stock', refiner_lot_id: values.refinerId },
+        });
+        const recipe = recipes.data?.find(
+          (entry) => entry.id === values.recipeId,
+        );
+        const itemIds = new Set([
+          originId,
+          ...(recipe?.requirements ?? []).map((entry) => entry.itemId),
+          ...(recipe ? [recipe.result] : []),
+        ]);
+        const refinerItemId = refiners.find(
+          (refiner) => refiner.id === values.refinerId,
+        )?.item.id;
+        await Promise.all(
+          [
+            getGetApiV1StorageMaterialStockQueryKey(),
+            ...Array.from(itemIds).flatMap((itemId) => [
+              getGetApiV1LotsItemIdQueryKey(itemId),
+              getGetApiV1StorageMaterialMaterialIdStockQueryKey(itemId),
+            ]),
+            getGetApiV1RefinersStockQueryKey(),
+            ...(refinerItemId
+              ? [getGetApiV1LotsUnstackableItemItemIdQueryKey(refinerItemId)]
+              : []),
+          ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        );
+      }
+      onCancel();
+    } catch (error) {
+      toast.error(
+        String(
+          (error as { response?: { data?: { message?: string } } }).response
+            ?.data?.message ?? t('MINING.REFINAGE_ERROR'),
+        ),
+      );
+    }
+  }
+
   return (
     <ModalForm<Values>
       open
@@ -210,70 +305,14 @@ export function RefinageModal({
       }}
       title={t('MINING.LOOT_REFINE')}
       schema={schema}
-      defaultValues={{ recipeId: '', refinerLotId: '', quantity: 0 }}
+      defaultValues={{ recipeId: '', refinerId: '', quantity: 0 }}
       pending={refine.isPending}
       onCancel={onCancel}
       cancelLabel={t('TOOL_EDIT_MODAL.CANCEL')}
       submitLabel={t('TRANSACTION_MODAL.CONFIRM')}
       align="right"
       actionsClassName={styles.actions}
-      onSubmit={async (values): Promise<void> => {
-        try {
-          await refine.mutateAsync({
-            data: {
-              recipe_id: values.recipeId,
-              refiner_lot_id: values.refinerLotId,
-              quantity: values.quantity,
-            },
-          });
-          const recipe = recipes.data?.find(
-            (entry) => entry.id === values.recipeId,
-          );
-          const itemIds = new Set([
-            origin.id,
-            ...(recipe?.requirements ?? []).map((entry) => entry.itemId),
-            ...(recipe ? [recipe.result] : []),
-          ]);
-          const refinerItemId = lots.find(
-            (lot) => lot.id === values.refinerLotId,
-          )?.item.id;
-          await Promise.all([
-            queryClient.invalidateQueries({
-              queryKey: getGetApiV1StorageMaterialStockQueryKey(),
-            }),
-            ...Array.from(itemIds).flatMap((itemId) => [
-              queryClient.invalidateQueries({
-                queryKey: getGetApiV1LotsItemIdQueryKey(itemId),
-              }),
-              queryClient.invalidateQueries({
-                queryKey:
-                  getGetApiV1StorageMaterialMaterialIdStockQueryKey(itemId),
-              }),
-            ]),
-            queryClient.invalidateQueries({
-              queryKey: getGetApiV1RefinersStockQueryKey(),
-            }),
-            ...(refinerItemId
-              ? [
-                  queryClient.invalidateQueries({
-                    queryKey:
-                      getGetApiV1LotsUnstackableItemItemIdQueryKey(
-                        refinerItemId,
-                      ),
-                  }),
-                ]
-              : []),
-          ]);
-          onCancel();
-        } catch (error) {
-          toast.error(
-            String(
-              (error as { response?: { data?: { message?: string } } }).response
-                ?.data?.message ?? t('MINING.REFINAGE_ERROR'),
-            ),
-          );
-        }
-      }}
+      onSubmit={submit}
     >
       <SubSection aria-labelledby="refinage-result-title">
         <Label id="refinage-result-title">{t('MINING.REFINAGE_RESULT')}</Label>
@@ -301,10 +340,11 @@ export function RefinageModal({
           ))}
         </RadioRHF>
       </SubSection>
+      {scope.kind === 'mining' && <p>{t('MINING.REFINAGE_ESTIMATED_DECAY')}</p>}
       <RefinageDependentFields
-        lots={lots}
+        refiners={refiners}
         max={max}
-        catalogue={refinerCatalogue.data ?? []}
+        catalogue={catalogue}
       />
     </ModalForm>
   );

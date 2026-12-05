@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError, UnprocessingError
-from api.db.models import Session, SessionLine, SessionLineType
+from api.db.models import Item, Session, SessionLine, SessionLineType
 from api.db.repositories import SessionLineRepository
 from api.services.session_loot_service import (
     SessionLootService,
@@ -52,6 +52,69 @@ class SessionLineService:
         """Return produced lines for an owned mining session, rejecting unknown sessions."""
         await self._session_service.get_mining_session_for_user(session_id=session_id, user_id=user_id)
         return await self._repository.list_produced_for_user(session_id=session_id, user_id=user_id)
+
+    async def refine_mining_lines(
+        self,
+        *,
+        session_id: UUID,
+        user_id: UUID,
+        source_line_id: UUID,
+        origin_id: UUID,
+        requirements: dict[UUID, int],
+        result_item: Item,
+        quantity: int,
+    ) -> SessionLine:
+        """Allocate ingredients within the locked open session and replace their exact TT."""
+
+        async with _transaction_scope(self._repository.session):
+            mining_session = await self._session_service.get_mining_session_for_user(
+                session_id=session_id, user_id=user_id
+            )
+            if mining_session.ended_at is not None:
+                raise UnprocessingError("The mining session is closed")
+
+            lines = await self._repository.list_produced_for_user(
+                session_id=session_id, user_id=user_id, unconverted_only=True
+            )
+            source = next((line for line in lines if line.id == source_line_id), None)
+            if source is None:
+                raise AppError(404, "Produced session line not found")
+            if source.item_id != origin_id or (source.quantity or 0) <= 0:
+                raise UnprocessingError("The selected line cannot be used for this recipe")
+
+            remaining = requirements.copy()
+            allocations: list[tuple[SessionLine, int]] = []
+            consumed_tt = Decimal(0)
+            ordered_lines = sorted(lines, key=lambda line: (line.id != source_line_id, line.id))
+            for line in ordered_lines:
+                item_id = line.item_id
+                if item_id is None:
+                    continue
+                used = min(remaining.get(item_id, 0), line.quantity or 0)
+                if used <= 0:
+                    continue
+                unit_tt = line.item.economy.tt if line.item and line.item.economy else None
+                if unit_tt is None:
+                    raise UnprocessingError("A required resource has no TT value")
+                consumed_tt += unit_tt * used
+                allocations.append((line, used))
+                remaining[item_id] -= used
+
+            if any(remaining.values()):
+                raise UnprocessingError("One of the required mining resources is insufficient")
+            result_tt = result_item.economy.tt if result_item.economy else None
+            if result_tt is None or consumed_tt != result_tt * quantity:
+                raise UnprocessingError("This recipe does not preserve the mining loot TT")
+
+            for line, used in allocations:
+                await self._repository.update_quantity(
+                    line=line, quantity=(line.quantity or 0) - used
+                )
+            return await self._repository.create_produced_line(
+                session=mining_session,
+                item=result_item,
+                quantity=quantity,
+            )
 
     async def _get_open_produced_line(
         self,

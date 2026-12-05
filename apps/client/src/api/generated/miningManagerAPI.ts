@@ -24,13 +24,14 @@ import type {
   ConsumeEnhancerRequest,
   CreateClaimRequest,
   CreateConsumedMaterialRequest,
+  CreateMiningRefinageRequest,
   CreateMiningSessionRequest,
   CreateMiningSessionResponse,
   CreateProducedSessionLineRequest,
-  CreateRefinageRequest,
   CreateRefinageResponse,
   CreateStackableBuyRequest,
   CreateStackableSellRequest,
+  CreateStockRefinageRequest,
   CreateUnstackableBuyRequest,
   CreateUnstackableSellRequest,
   CreateZoneRequest,
@@ -3948,11 +3949,11 @@ export function useGetApiV1RefinageRecipeOriginId<TData = Awaited<ReturnType<typ
 
 
 /**
- * Create one stock refinement for the authenticated user.
+ * Dispatch an authenticated refinement to the scope in its validated payload.
  * @summary Create Refinement
  */
 export const postApiV1RefinageRefine = (
-    createRefinageRequest: BodyType<CreateRefinageRequest>,
+    createStockRefinageRequestCreateMiningRefinageRequest: BodyType<CreateStockRefinageRequest | CreateMiningRefinageRequest>,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
@@ -3960,7 +3961,7 @@ export const postApiV1RefinageRefine = (
       return customInstance<CreateRefinageResponse>(
       {url: `/api/v1/refinage/refine`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: createRefinageRequest, signal
+      data: createStockRefinageRequestCreateMiningRefinageRequest, signal
     },
       options);
     }
@@ -3998,9 +3999,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PostApiV1RefinageRefineMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1RefinageRefine>>>
-    export type PostApiV1RefinageRefineMutationBody = BodyType<CreateRefinageRequest>
+    export type PostApiV1RefinageRefineMutationBody = BodyType<CreateStockRefinageRequest | CreateMiningRefinageRequest>
     export type PostApiV1RefinageRefineMutationError = ErrorType<HTTPValidationError>
-    export type PostApiV1RefinageRefineMutationVariables = {data: BodyType<CreateRefinageRequest>}
+    export type PostApiV1RefinageRefineMutationVariables = {data: BodyType<CreateStockRefinageRequest | CreateMiningRefinageRequest>}
 
     /**
  * @summary Create Refinement

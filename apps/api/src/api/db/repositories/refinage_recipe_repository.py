@@ -6,7 +6,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from api.db.models import Material, RefinageRecipe
+from api.db.models import Item, Material, RefinageRecipe
 
 
 class RefinageRecipeRepository:
@@ -16,6 +16,26 @@ class RefinageRecipeRepository:
         """Store the database session used by recipe queries."""
 
         self._session = session
+
+    async def get_by_id(self, recipe_id: UUID) -> RefinageRecipe | None:
+        """Load a recipe with the result item's economy."""
+
+        return await self._session.scalar(
+            select(RefinageRecipe)
+            .options(
+                joinedload(RefinageRecipe.result_material)
+                .joinedload(Material.item)
+                .joinedload(Item.economy)
+            )
+            .where(RefinageRecipe.id == recipe_id)
+        )
+
+    async def get_requirements(self, result_id: UUID) -> list[RefinageRecipe]:
+        """Return all ingredient rows defining a single result."""
+
+        return list((await self._session.scalars(
+            select(RefinageRecipe).where(RefinageRecipe.result == result_id)
+        )).all())
 
     async def get_by_origin(self, origin_id: UUID) -> list[RefinageRecipe]:
         """Return all recipes that consume the given origin material."""

@@ -4,11 +4,12 @@
  */
 
 /**
- * Validate one stock refinement request.
+ * Accept an inventory refiner, including legacy requests without a scope.
  */
-export interface CreateRefinageRequest {
+export interface CreateStockRefinageRequest {
   recipe_id: string;
-  refiner_lot_id: string;
   /** @exclusiveMinimum 0 */
   quantity: number;
+  scope?: 'stock';
+  refiner_lot_id: string;
 }

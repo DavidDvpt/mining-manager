@@ -6,13 +6,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.api.deps import CurrentUser
 from api.db import get_session
 from api.db.repositories import RefinageRecipeRepository
-from api.schemas import RefinageRecipeResponse
-from api.schemas import CreateRefinageRequest, CreateRefinageResponse
+from api.schemas import (
+    CreateRefinageRequest,
+    CreateRefinageResponse,
+    RefinageRecipeResponse,
+)
+from api.schemas.refinage_schema import CreateMiningRefinageRequest
 from api.services.refinage_recipe_service import RefinageRecipeService
 from api.services.refinage_service import get_refinage_service
-from api.api.deps import CurrentUser
 
 router = APIRouter(tags=["refinage"])
 
@@ -41,10 +45,21 @@ async def create_refinement(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> CreateRefinageResponse:
-    """Create one stock refinement for the authenticated user."""
+    """Dispatch an authenticated refinement to the scope in its validated payload."""
 
-    refinement_session, line, decay = await get_refinage_service(session).create_stock_refinement(
-        user_id=current_user["id"], recipe_id=payload.recipe_id,
-        refiner_lot_id=payload.refiner_lot_id, quantity=payload.quantity,
+    service = get_refinage_service(session)
+    if isinstance(payload, CreateMiningRefinageRequest):
+        refinement_session, line, decay = await service.create_mining_refinement(
+            user_id=current_user["id"], recipe_id=payload.recipe_id,
+            refiner_item_id=payload.refiner_item_id, quantity=payload.quantity,
+            mining_session_id=payload.mining_session_id, source_line_id=payload.source_line_id,
+        )
+    else:
+        refinement_session, line, decay = await service.create_stock_refinement(
+            user_id=current_user["id"], recipe_id=payload.recipe_id,
+            refiner_lot_id=payload.refiner_lot_id, quantity=payload.quantity,
+        )
+    return CreateRefinageResponse(
+        session_id=refinement_session.id, session_line_id=line.id,
+        quantity=payload.quantity, decay=decay,
     )
-    return CreateRefinageResponse(session_id=refinement_session.id, session_line_id=line.id, quantity=payload.quantity, decay=decay)

@@ -12,7 +12,13 @@ export function RefinageRoute(): import('react').JSX.Element {
   if (isLoading || isError || !item) {
     return <TransactionRouteStatus loading={isLoading} onClose={close} />;
   }
-  return <RefinageModal origin={item} onCancel={close} />;
+  return (
+    <RefinageModal
+      originId={item.id}
+      scope={{ kind: 'stock' }}
+      onCancel={close}
+    />
+  );
 }
 
 export default RefinageRoute;

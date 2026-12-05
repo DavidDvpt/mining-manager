@@ -5,17 +5,24 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload
 
 from api.core.exceptions import AppError, UnprocessingError
 from api.db.models import (
-    Item, Lot, LotType, Material, MaterialLot, RefinageRecipe, Session, SessionLine,
-    SessionLineDecay, SessionLineType, SessionRefinage, ToolLot,
+    Lot,
+    LotType,
+    MaterialLot,
+    Session,
+    SessionLine,
+    SessionLineDecay,
+    SessionLineType,
+    SessionRefinage,
 )
 from api.db.repositories.refinage_recipe_repository import RefinageRecipeRepository
 from api.services.lot_service import get_lot_service
+from api.services.refinage_recipe_service import RefinageRecipeService
+from api.services.refiner_service import get_refiner_service
+from api.services.session_line_service import get_session_line_service
 
 
 @asynccontextmanager
@@ -28,12 +35,50 @@ async def _transaction_scope(session: AsyncSession):
 
 
 class RefinageService:
-    """Validate and persist stock refinements atomically."""
+    """Orchestrate recipe execution for inventory or mining."""
 
     def __init__(self, session: AsyncSession) -> None:
         """Store the request-scoped database session."""
 
         self._session = session
+        self._recipes = RefinageRecipeService(RefinageRecipeRepository(session))
+
+    @staticmethod
+    def _calculate_decay(decay_value: Decimal | None, quantity: int) -> Decimal:
+        """Return catalogue decay for the click count, rejecting an unknown decay."""
+
+        if decay_value is None:
+            raise UnprocessingError("Refiner has no decay value")
+        return decay_value * quantity
+
+    async def create_mining_refinement(
+        self, *, user_id: UUID, recipe_id: UUID, refiner_item_id: UUID,
+        mining_session_id: UUID, source_line_id: UUID, quantity: int,
+    ) -> tuple[Session, SessionLine, Decimal]:
+        """Refine only the open session's produced loot and calculate catalogue decay."""
+
+        if quantity < 1:
+            raise UnprocessingError("Refinement quantity must be positive")
+        async with _transaction_scope(self._session):
+            recipe = await self._recipes.get_recipe(recipe_id)
+            refiner = await get_refiner_service(self._session).get_by_id(refiner_item_id)
+            if refiner is None:
+                raise AppError(404, "Refiner not found")
+            decay = self._calculate_decay(refiner.economy.decay, quantity)
+
+            requirements: dict[UUID, int] = {}
+            for requirement in await self._recipes.get_requirements(recipe):
+                if requirement.quantity <= 0:
+                    raise UnprocessingError("Refinement ingredients must have positive quantities")
+                requirements[requirement.origin] = (
+                    requirements.get(requirement.origin, 0) + requirement.quantity * quantity
+                )
+            result = await get_session_line_service(self._session).refine_mining_lines(
+                session_id=mining_session_id, user_id=user_id, source_line_id=source_line_id,
+                origin_id=recipe.origin, requirements=requirements,
+                result_item=recipe.result_item, quantity=quantity,
+            )
+            return result.session, result, decay
 
     async def create_stock_refinement(self, *, user_id: UUID, recipe_id: UUID, refiner_lot_id: UUID, quantity: int) -> tuple[Session, SessionLine, Decimal]:
         """Consume FIFO material lots, debit refiner TT, and create the result lot."""
@@ -41,26 +86,18 @@ class RefinageService:
         if quantity < 1:
             raise UnprocessingError("Refinement quantity must be positive")
         async with _transaction_scope(self._session):
-            recipe = await self._session.scalar(
-                select(RefinageRecipe).options(
-                    joinedload(RefinageRecipe.result_material).joinedload(Material.item).joinedload(Item.economy),
-                ).where(RefinageRecipe.id == recipe_id)
-            )
-            if recipe is None:
-                raise AppError(404, "Refinage recipe not found")
+            recipe = await self._recipes.get_recipe(recipe_id)
             lot_service = get_lot_service(self._session)
             refiner = await lot_service.get_unstackable_lot(user_id=user_id, lot_id=refiner_lot_id)
             if refiner.tool_lot is None or refiner.origin is None or refiner.origin.item is None or refiner.origin.item.refiner is None:
                 raise AppError(404, "Refiner lot not found")
             decay_value = refiner.origin.item.economy.decay if refiner.origin.item.economy else None
-            if decay_value is None:
-                raise UnprocessingError("Refiner has no decay value")
-            decay = decay_value * quantity
+            decay = self._calculate_decay(decay_value, quantity)
             current_tt = refiner.tool_lot.tt
             if refiner.origin.item.refiner.use_per_minute is not None and current_tt is not None and decay > current_tt:
                 raise UnprocessingError("Refiner TT insufficient")
             allocations: list[tuple[Lot, int]] = []
-            requirements = (await self._session.scalars(select(RefinageRecipe).where(RefinageRecipe.result == recipe.result))).all()
+            requirements = await self._recipes.get_requirements(recipe)
             for requirement in requirements:
                 needed = requirement.quantity * quantity
                 _item, lots, stock = await lot_service.get_fifo_lots(user_id=user_id, item_id=requirement.origin)

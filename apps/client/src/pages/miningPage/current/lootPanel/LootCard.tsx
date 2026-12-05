@@ -1,10 +1,14 @@
 import { getItemImageUrl } from '@/config/images';
-import { AppIcon, AppIconName, EntropiaImage, IconButton, TooltipProvider } from '@/shared';
+import {
+  AppIcon,
+  AppIconName,
+  EntropiaImage,
+  IconButton,
+  TooltipProvider,
+} from '@/shared';
 
 import styles from './mining-loot-panel.module.scss';
-import {
-  MiningProducedLineResponse,
-} from '@/api/generated/model';
+import { MiningProducedLineResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import {
   getGetApiV1MiningSessionIdLinesQueryKey,
@@ -18,13 +22,28 @@ interface LootCardProps {
   sessionId: string;
   onEdit: (line: MiningProducedLineResponse) => void;
   onError: () => void;
+  onRefine: () => void;
+  hasAvailableRecipe: boolean;
 }
-/** Render one loot line with actions for editing and deleting it. */
-function LootCard({ line, sessionId, onEdit, onError }: LootCardProps) {
+/** Enable refinement for positive loot in the open session when a recipe can run. */
+function LootCard({
+  line,
+  sessionId,
+  onEdit,
+  onError,
+  onRefine,
+  hasAvailableRecipe,
+}: LootCardProps) {
   const { t } = useTranslations();
   const client = useQueryClient();
 
   const remove = useDeleteApiV1MiningSessionIdLinesSessionLineId();
+  const canRefine =
+    hasAvailableRecipe &&
+    line.sessionId === sessionId &&
+    line.session?.endedAt === null &&
+    !!line.itemId &&
+    (line.qty ?? 0) > 0;
 
   /** Refresh the loot and valuation queries after a deletion. */
   const refresh = () =>
@@ -70,11 +89,16 @@ function LootCard({ line, sessionId, onEdit, onError }: LootCardProps) {
             onClick={() => onEdit(line)}
           />
           <IconButton
-            tooltip={t('MINING.LOOT_REFINE_UNAVAILABLE')}
+            tooltip={t(
+              canRefine
+                ? 'MINING.LOOT_REFINE'
+                : 'MINING.LOOT_REFINE_UNAVAILABLE',
+            )}
             size="small"
             icon={<AppIcon name={AppIconName.FlaskConical} />}
             aria-label={`${t('MINING.LOOT_REFINE')} ${line.item?.name}`}
-            disabled={(line.qty ?? 0) <= 0}
+            disabled={!canRefine}
+            onClick={onRefine}
           />
           <IconButton
             tooltip={t('MINING.LOOT_DELETE')}
@@ -84,7 +108,14 @@ function LootCard({ line, sessionId, onEdit, onError }: LootCardProps) {
             aria-label={`${t('MINING.LOOT_DELETE')} ${line.item?.name}`}
             disabled={remove.isPending}
             onClick={() => {
-              if (window.confirm(t('MINING.LOOT_DELETE_CONFIRM').replace('{item}', line.item?.name ?? ''))) {
+              if (
+                window.confirm(
+                  t('MINING.LOOT_DELETE_CONFIRM').replace(
+                    '{item}',
+                    line.item?.name ?? '',
+                  ),
+                )
+              ) {
                 remove.mutate(
                   { sessionId, sessionLineId: line.id },
                   { onSuccess: refresh, onError },

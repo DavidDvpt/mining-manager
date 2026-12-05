@@ -3,7 +3,7 @@
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import String, cast, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -118,16 +118,35 @@ class SessionLineRepository:
         await self._session.delete(line)
         await self._session.flush()
 
-    async def list_produced_for_user(self, *, session_id: UUID, user_id: UUID) -> list[SessionLine]:
-        """Load produced lines and their item and session for the session owner."""
-        statement = (select(SessionLine).join(Session, Session.id == SessionLine.session_id)
+    async def list_produced_for_user(
+        self, *, session_id: UUID, user_id: UUID, unconverted_only: bool = False
+    ) -> list[SessionLine]:
+        """Load owned produced lines, optionally excluding lines already converted to lots."""
+
+        statement = (
+            select(SessionLine)
+            .join(Session, Session.id == SessionLine.session_id)
             .options(
                 joinedload(SessionLine.item).joinedload(Item.economy),
-                joinedload(SessionLine.item).joinedload(Item.material).joinedload(Material.material_type),
+                joinedload(SessionLine.item)
+                .joinedload(Item.material)
+                .joinedload(Material.material_type),
                 joinedload(SessionLine.session),
             )
-            .where(SessionLine.session_id == session_id, Session.user_id == user_id,
-                   SessionLine.type == SessionLineType.PRODUCED))
+            .where(
+                SessionLine.session_id == session_id,
+                Session.user_id == user_id,
+                SessionLine.type == SessionLineType.PRODUCED,
+            )
+        )
+        if unconverted_only:
+            origin_lot = (
+                select(Lot.id)
+                .where(Lot.origin_id == cast(SessionLine.id, String))
+                .exists()
+            )
+            statement = statement.where(~origin_lot).execution_options(populate_existing=True)
+
         return list((await self._session.scalars(statement)).all())
 
     async def get_session_line_for_user(
@@ -162,7 +181,7 @@ class SessionLineRepository:
         item_id: UUID,
         user_id: UUID,
     ) -> SessionLine | None:
-        """Lock the owned produced line matching an item in a mining session."""
+        """Lock one matching produced line for claim increments when an item has several lines."""
 
         statement = (
             select(SessionLine)
@@ -174,6 +193,8 @@ class SessionLineRepository:
                 SessionLine.type == SessionLineType.PRODUCED,
                 Session.user_id == user_id,
             )
+            .order_by(SessionLine.id)
+            .limit(1)
             .with_for_update(of=SessionLine)
         )
         return await self._session.scalar(statement)
