@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { MiningLootPanel } from './MiningLootPanel';
 
 const save = vi.fn();
 vi.mock('@/api/generated/miningManagerAPI', () => ({
   getGetApiV1MiningSessionIdLinesQueryKey: () => ['lines'],
+  getGetApiV1ValuationsMiningSessionIdLotsQueryKey: () => ['valuations'],
   useGetApiV1LootMining: () => ({
     data: [
       { id: 'a', name: 'Zinc Ore', type: 'O', value: null },
@@ -37,7 +38,7 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
   useDeleteApiV1MiningSessionIdLinesSessionLineId: () => ({ mutate: vi.fn() }),
 }));
 
-it('groups produced resources and searches only available mining loot', () => {
+it('groups produced resources and adds manual loot through the quantity form', async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MiningLootPanel sessionId="s" searchType="E" />
@@ -59,5 +60,15 @@ it('groups produced resources and searches only available mining loot', () => {
   );
   expect(within(list).queryByRole('option', { name: 'Zinc Ore' })).toBeNull();
   fireEvent.keyDown(search, { key: 'Enter' });
-  expect(screen.getByRole('dialog')).toBeTruthy();
+  const form = screen.getByRole('dialog');
+  fireEvent.change(within(form).getByRole('spinbutton', { name: 'Quantity' }), {
+    target: { value: '7' },
+  });
+  fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(save).toHaveBeenCalledExactlyOnceWith({
+    sessionId: 's',
+    data: { item_id: 'c', quantity: 7 },
+  });
 });

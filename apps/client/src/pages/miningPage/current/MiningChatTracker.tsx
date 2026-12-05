@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import {
   getApiV1MiningSessionIdClaims,
   getGetApiV1LootMiningQueryOptions,
+  getGetApiV1MiningSessionIdLinesQueryKey,
   useGetApiV1LootMining,
   useGetApiV1Me,
 } from '@/api/generated/miningManagerAPI';
@@ -84,7 +85,14 @@ export function MiningChatTracker({
             record({ type: 'claim-linked', claimId, persistedClaimId }),
           onError,
         },
-        onDepleted,
+        /** Refresh the server-aggregated Loot once the claim depletion is confirmed. */
+        () => {
+          onDepleted();
+          void client.invalidateQueries({
+            queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
+            exact: true,
+          });
+        },
       ),
     /** Journal incoming mining events independently of the API writes. */
     (event, result) => {

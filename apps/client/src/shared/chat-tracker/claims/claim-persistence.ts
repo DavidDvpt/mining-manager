@@ -82,7 +82,7 @@ export class ClaimPersistence {
     return this.initialization;
   }
 
-  /** Queue a discovery or depletion in event order, keeping chat correlation synchronous. */
+  /** Queue claim transitions in event order and accept only one depletion per pending claim. */
   persist(
     transition: ClaimTransition,
     api: ClaimWrites,
@@ -95,7 +95,7 @@ export class ClaimPersistence {
       this.enqueue(() => this.create(job, api));
     } else {
       const job = this.pending.get(claim.id);
-      if (!job) return;
+      if (!job || job.depletion) return;
       job.depletion = { claim, notify };
       this.enqueue(() => this.deplete(job, api));
     }

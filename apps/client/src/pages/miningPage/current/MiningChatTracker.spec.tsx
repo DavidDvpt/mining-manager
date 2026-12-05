@@ -13,7 +13,10 @@ import {
   type ChatEvent,
 } from '@em-app/workers';
 import { assert, beforeEach, expect, it, vi } from 'vitest';
-import { getGetApiV1MiningSessionIdClaimsQueryKey } from '@/api/generated/miningManagerAPI';
+import {
+  getGetApiV1MiningSessionIdClaimsQueryKey,
+  getGetApiV1MiningSessionIdLinesQueryKey,
+} from '@/api/generated/miningManagerAPI';
 import type {
   ClaimCollectionResponse,
   ClaimRequest,
@@ -24,6 +27,7 @@ import { ApiError } from '@/lib/axios/types';
 import { ClaimPersistence } from '@/shared/chat-tracker/claims/claim-persistence';
 import { MiningChatTracker } from './MiningChatTracker';
 import { ClaimsTab } from './cockpitPanel/claim-tab/ClaimsTab';
+import { MiningLootPanel } from './lootPanel/MiningLootPanel';
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
@@ -58,6 +62,7 @@ vi.mock('sonner', () => ({
 
 const sessionId = 'open';
 const claimsKey = getGetApiV1MiningSessionIdClaimsQueryKey(sessionId);
+const lootKey = getGetApiV1MiningSessionIdLinesQueryKey(sessionId);
 const items = [
   { id: 'stone', name: 'Stone', type: 'O' },
   { id: 'oil', name: 'Oil', type: 'E' },
@@ -79,10 +84,10 @@ const timeout = new ApiError({
 });
 
 /** Deliver worker-parsed lines to the latest subscriber in their original order. */
-function emit(...lines: string[]) {
+async function emit(...lines: string[]) {
   const onEvent = mocks.subscription.mock.lastCall?.[0].onEvent;
   assert(onEvent, 'The tracker is subscribed');
-  act(() => {
+  await act(async () => {
     for (const line of lines) {
       for (const event of parseChatLine(line, {
         categories: { ...chatParserConfig, claims: true, receivedItems: true },
@@ -90,6 +95,12 @@ function emit(...lines: string[]) {
         onEvent(event);
     }
   });
+}
+
+/** Read the accessible claim edit actions in the order shown by the Claims tab. */
+function claimActions() {
+  return within(screen.getByRole('table', { name: 'Claims' }))
+    .queryAllByRole('button', { name: /^Edit .* claim$/ });
 }
 
 /** Build a discovery line for the same parser that consumes the live log. */
@@ -131,15 +142,15 @@ function createdClaim(id: string, data: CreateClaimRequest): ClaimResponse {
   };
 }
 
-/** Mount the real Orval hooks, React Query cache and Claims tab against a controllable API. */
+/** Mount the real Orval hooks, Claims tab and Loot cache against a controllable API. */
 function mountClaims() {
   const rows = new Map<string, ClaimResponse>();
+  const loot = new Map<string, number>();
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
   });
   const persistence = new ClaimPersistence();
   const settings = {
-    claimPersistence: persistence,
     trackerRequested: false,
     onTrackerRequestHandled: vi.fn(),
     onTrackerRunningChange: vi.fn(),
@@ -155,8 +166,8 @@ function mountClaims() {
     return claim;
   });
 
-  /** Apply an absolute update to the requested row and return its enriched representation. */
-  const patch = vi.fn(async (id: string, data: ClaimRequest) => {
+  /** Simulate the existing server write, adding the claim quantity on each depletion PATCH. */
+  async function applyPatch(id: string, data: ClaimRequest) {
     const original = rows.get(id);
     assert(original, 'The updated claim already exists');
     const qty = data.qty ?? original.qty;
@@ -167,14 +178,28 @@ function mountClaims() {
       depth: data.depth == null ? original.depth : String(data.depth),
       depleted: data.isDepleted ?? original.depleted,
     };
+    if (data.isDepleted) {
+      loot.set(claim.itemId, (loot.get(claim.itemId) ?? 0) + qty);
+    }
     rows.set(id, claim);
     return claim;
-  });
+  }
+
+  const patch = vi.fn(applyPatch);
 
   mocks.request.mockImplementation(({ url, method, data }) => {
     if (url === '/api/v1/me') return Promise.resolve({ id: 'miner' });
     if (url === '/api/v1/loot/mining') return Promise.resolve(items);
     if (url === claimsKey[0] && method === 'POST') return create(data);
+    if (url === lootKey[0] && method === 'GET') {
+      return Promise.resolve([...loot].map(([itemId, qty]) => ({
+        id: itemId,
+        itemId,
+        item: items.find((item) => item.id === itemId),
+        qty,
+        unitTt: '0.05',
+      })));
+    }
     if (url === claimsKey[0] && method === 'GET') {
       // The server can return a different order when claims share the same creation date.
       return Promise.resolve({
@@ -188,14 +213,18 @@ function mountClaims() {
     throw new Error(`Unexpected request ${method} ${url}`);
   });
 
-  /** Render the same session with or without the chat subscription mounted. */
-  function session(tracking = true) {
+  /** Render the session with the existing tracker or a fresh instance after a reload. */
+  function session(tracking = true, claimPersistence = persistence) {
     return (
       <QueryClientProvider client={client}>
         {tracking && (
-          <MiningChatTracker sessionId={sessionId} settings={settings} />
+          <MiningChatTracker
+            sessionId={sessionId}
+            settings={{ ...settings, claimPersistence }}
+          />
         )}
         <ClaimsTab sessionId={sessionId} />
+        <MiningLootPanel sessionId={sessionId} searchType="OE" />
       </QueryClientProvider>
     );
   }
@@ -208,6 +237,8 @@ function mountClaims() {
     rows,
     create,
     patch,
+    applyPatch,
+    loot,
   };
 }
 
@@ -227,7 +258,7 @@ it('creates every Ore and Enmatter claim in order and binds each returned ID thr
   const { client, persistence, create } = mountClaims();
   await screen.findByText('No open claims.');
 
-  emit(
+  await emit(
     mineralDeed,
     found('Stone'),
     energyDeed,
@@ -240,7 +271,7 @@ it('creates every Ore and Enmatter claim in order and binds each returned ID thr
     found('Stone'),
   );
 
-  await waitFor(() => expect(screen.getAllByRole('rowheader')).toHaveLength(5));
+  await waitFor(() => expect(claimActions()).toHaveLength(5));
   expect(create.mock.calls.map(([data]) => data)).toEqual(
     ['stone', 'oil', 'stone', 'gas', 'stone'].map((item_id) => ({
       item_id,
@@ -262,8 +293,10 @@ it('creates every Ore and Enmatter claim in order and binds each returned ID thr
   ]);
   await act(() => client.invalidateQueries({ queryKey: claimsKey }));
   expect(
-    screen.getAllByRole('rowheader').map((row) => row.textContent),
-  ).toEqual(['Stone', 'Oil', 'Stone', 'Gas', 'Stone']);
+    claimActions().map((button) => button.getAttribute('aria-label')),
+  ).toEqual(['Stone', 'Gas', 'Stone', 'Oil', 'Stone'].map(
+    (resource) => `Edit ${resource} claim`,
+  ));
   expect(create).toHaveBeenCalledTimes(5);
 });
 
@@ -277,14 +310,15 @@ it('retains FIFO extractions during POST, retires only successful depletions, an
         resolve = done;
       }),
   );
-  emit(mineralDeed, found('Stone'), mineralDeed, found('Stone'));
+  await emit(mineralDeed, found('Stone'), mineralDeed, found('Stone'));
   await waitFor(() => expect(create).toHaveBeenCalledOnce());
 
-  emit(
+  await emit(
     'You received Stone x (2) Value: 0.10 PED',
     'You received Stone x (3) Value: 0.20 PED',
     depleted,
     'You received Stone x (4) Value: 0.19 PED',
+    depleted,
     depleted,
   );
   expect(persistence.tracker.active).toMatchObject([
@@ -292,12 +326,13 @@ it('retains FIFO extractions during POST, retires only successful depletions, an
     { status: 'finalizing', quantity: '4', tt: '0.19' },
   ]);
   expect(patch).not.toHaveBeenCalled();
-  expect(screen.queryByRole('rowheader')).toBeNull();
+  expect(claimActions()).toHaveLength(0);
 
   const first = createdClaim('server-1', { item_id: 'stone', qty: 0 });
   rows.set(first.id, first);
   resolve(first);
-  await waitFor(() => expect(persistence.tracker.active).toHaveLength(0));
+  expect(await screen.findByLabelText('TT: 0.45')).toBeTruthy();
+  expect(persistence.tracker.active).toHaveLength(0);
   expect(patch.mock.calls).toEqual([
     ['server-1', { qty: 5, isDepleted: true }],
     ['server-2', { qty: 4, isDepleted: true }],
@@ -312,17 +347,26 @@ it('retains FIFO extractions during POST, retires only successful depletions, an
     { id: 'server-1', depleted: true, qty: 5, value: '0.25' },
     { id: 'server-2', depleted: true, qty: 4, value: '0.20' },
   ]);
-  expect(await screen.findByText('No open claims.')).toBeTruthy();
+  expect(claimActions()).toHaveLength(2);
 
   rerender(session(false));
   rerender(session(true));
   await act(() => client.invalidateQueries({ queryKey: claimsKey }));
+  await act(() => client.invalidateQueries({ queryKey: lootKey }));
+  expect(screen.getByLabelText('Quantity: 9')).toBeTruthy();
+
+  const reloaded = new ClaimPersistence();
+  rerender(session(false));
+  rerender(session(true, reloaded));
+  await emit(depleted);
+  expect(reloaded.tracker.active).toHaveLength(0);
   expect(create).toHaveBeenCalledTimes(2);
   expect(patch).toHaveBeenCalledTimes(2);
 });
 
 it('creates a manual claim independently and edits only the depth of a tracked claim', async () => {
-  const { persistence, rows, patch } = mountClaims();
+  const { persistence, rows, patch, loot } = mountClaims();
+  await emit(depleted);
 
   const addClaim = screen.getByRole<HTMLButtonElement>('button', {
     name: 'Add claim',
@@ -334,26 +378,26 @@ it('creates a manual claim independently and edits only the depth of a tracked c
     target: { value: '12' },
   });
   fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
-  await screen.findByRole('rowheader', { name: 'Stone' });
+  await screen.findByRole('button', { name: 'Edit Stone claim' });
   expect(persistence.tracker.active).toHaveLength(0);
 
-  emit(mineralDeed, found('Stone'), 'You received Stone x (3) Value: 0.15 PED');
-  await waitFor(() => expect(screen.getAllByRole('rowheader')).toHaveLength(2));
-  fireEvent.click(
-    screen.getAllByRole('button', { name: 'Edit depth for Stone' })[1],
-  );
+  await emit(mineralDeed, found('Stone'), 'You received Stone x (3) Value: 0.15 PED');
+  await waitFor(() => expect(claimActions()).toHaveLength(2));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Set depth' })[0]);
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Depth (m)' }), {
     target: { value: '123.4' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  await screen.findByText('123.4 m');
+  await screen.findByText('123,4');
 
   expect(patch.mock.calls).toEqual([['server-2', { depth: 123.4 }]]);
+  expect(loot.size).toBe(0);
   expect(persistence.tracker.active).toMatchObject([
     { quantity: '3', tt: '0.15', status: 'active' },
   ]);
-  emit('You received Stone x (1) Value:', depleted);
-  await waitFor(() => expect(screen.getAllByRole('rowheader')).toHaveLength(1));
+  await emit('You received Stone x (1) Value:', depleted);
+  expect(await screen.findByLabelText('Quantity: 4')).toBeTruthy();
+  expect(claimActions()).toHaveLength(2);
   expect(patch.mock.lastCall).toEqual([
     'server-2',
     { qty: 4, isDepleted: true },
@@ -364,14 +408,23 @@ it('creates a manual claim independently and edits only the depth of a tracked c
     depleted: true,
     depth: '123.4',
   });
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Set depth' })[0]);
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Depth (m)' }), {
+    target: { value: '150' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await screen.findByText('150,0');
+  expect(patch.mock.lastCall).toEqual(['server-2', { depth: 150 }]);
+  expect(loot.get('stone')).toBe(4);
 });
 
 it('retries rejected writes and keeps the frozen totals without duplicating either operation', async () => {
-  const { persistence, create, patch, rows } = mountClaims();
+  const { persistence, create, patch, rows, loot } = mountClaims();
   create.mockRejectedValueOnce(rejected);
   patch.mockRejectedValueOnce(rejected);
 
-  emit(
+  await emit(
     energyDeed,
     found('Oil'),
     'You received Oil x (4) Value: 0.20 PED',
@@ -390,6 +443,7 @@ it('retries rejected writes and keeps the frozen totals without duplicating eith
 
   await waitFor(() => expect(mocks.error).toHaveBeenCalledTimes(2));
   expect(rows.size).toBe(1);
+  expect(loot.size).toBe(0);
   expect(mocks.success).not.toHaveBeenCalled();
   expect(persistence.tracker.active).toMatchObject([
     {
@@ -412,52 +466,52 @@ it('retries rejected writes and keeps the frozen totals without duplicating eith
     ['server-1', { qty: 4, isDepleted: true }],
   ]);
   expect(rows.get('server-1')).toMatchObject({ qty: 4, depleted: true });
+  expect(loot.get('oil')).toBe(4);
   expect(persistence.tracker.active).toHaveLength(0);
 });
 
-it('keeps an ambiguous POST unbound and reconciles an ambiguous PATCH by its known ID', async () => {
-  const { persistence, create, patch, rows } = mountClaims();
+it('keeps an ambiguous POST unbound and verifies a committed PATCH by its known ID without adding Loot twice', async () => {
+  const { persistence, create, patch, applyPatch, loot } = mountClaims();
   create.mockRejectedValueOnce(timeout);
 
-  emit(mineralDeed, found('Stone'), energyDeed, found('Oil'));
+  await emit(mineralDeed, found('Stone'), energyDeed, found('Oil'));
   await waitFor(() =>
     expect(persistence.tracker.active[1].persistedId).toBe('server-1'),
   );
   expect(mocks.error.mock.lastCall?.[1].action).toBeUndefined();
   expect(persistence.tracker.active[0].persistedId).toBeUndefined();
 
-  patch.mockRejectedValueOnce(timeout);
-  emit('You received Oil x (4) Value: 0.20 PED', depleted);
+  /** Commit the claim and Loot, then simulate losing the response. */
+  patch.mockImplementationOnce(async (id, data) => {
+    await applyPatch(id, data);
+    throw timeout;
+  });
+  await emit('You received Oil x (4) Value: 0.20 PED', depleted);
   await waitFor(() => expect(mocks.error).toHaveBeenCalledTimes(2));
   expect(persistence.tracker.active[1]).toMatchObject({
     status: 'finalizing',
     quantity: '4',
     tt: '0.20',
   });
-  act(recoveryAction());
-  await waitFor(() => expect(mocks.error).toHaveBeenCalledTimes(3));
-  expect(mocks.success).not.toHaveBeenCalled();
-  expect(patch).toHaveBeenCalledOnce();
-
-  const oil = rows.get('server-1');
-  assert(oil, 'The oil claim is persisted');
-  rows.set(oil.id, { ...oil, qty: 4, value: '0.20', depleted: true });
+  expect(loot.get('oil')).toBe(4);
   act(recoveryAction());
 
   await waitFor(() => expect(mocks.success).toHaveBeenCalledOnce());
   expect(create).toHaveBeenCalledTimes(2);
   expect(patch).toHaveBeenCalledOnce();
+  expect(loot.get('oil')).toBe(4);
+  expect(await screen.findByLabelText('TT: 0.20')).toBeTruthy();
   expect(persistence.tracker.active).toMatchObject([{ resource: 'Stone' }]);
 });
 
-it('journals parsed mining events with a stable claim link and keeps the chat TT local', async () => {
+it('journals parsed mining events with a stable claim link and sends only the extracted quantity', async () => {
   const { persistence, patch, client, rerender, session } = mountClaims();
   await waitFor(() => {
     expect(client.getQueryData(['/api/v1/me'])).toEqual({ id: 'miner' });
   });
   await screen.findByText('No open claims.');
 
-  emit(
+  await emit(
     mineralDeed,
     found('Stone'),
     'You received Stone x (3) Value: 0.17 PED',
