@@ -21,7 +21,6 @@ from .lot_schema import (
 )
 from .material_schema import MaterialDetailsResponse, MaterialResponse
 from .material_type_schema import MaterialTypeResponse
-from .session_loot_schema import SessionLootResponse
 from .mining_session_schema import (
     CloseMiningSessionRequest,
     CloseProducedLineRequest,
@@ -44,6 +43,7 @@ from .session_line_schema import (
     SessionLineResponse,
     UpdateProducedSessionLineRequest,
 )
+from .session_loot_schema import SessionLootResponse
 from .session_schema import SessionResponse
 from .session_transaction_schema import (
     CreateConsumedMaterialRequest,
@@ -78,6 +78,8 @@ __all__ = [
     "CreateMiningSessionRequest",
     "CreateMiningSessionResponse",
     "CreateProducedSessionLineRequest",
+    "CreateRefinageRequest",
+    "CreateRefinageResponse",
     "CreateStackableBuyRequest",
     "CreateStackableSellRequest",
     "CreateUnstackableBuyRequest",
@@ -99,19 +101,17 @@ __all__ = [
     "MaterialDetailsResponse",
     "MaterialResponse",
     "MaterialTypeResponse",
-    "SessionLootResponse",
     "MiningEnhancerResponse",
     "MiningEnhancerUsageResponse",
     "MiningSessionCostResponse",
-    "RecoverMiningEnhancersRequest",
     "PlanetResponse",
+    "RecoverMiningEnhancersRequest",
     "RefinageRecipeResponse",
-    "CreateRefinageRequest",
-    "CreateRefinageResponse",
     "RefinerResponse",
     "RunningTransactionLotResponse",
     "RunningTransactionResponse",
     "SessionLineResponse",
+    "SessionLootResponse",
     "SessionLotsValuationResponse",
     "SessionResponse",
     "SessionTransactionResponse",

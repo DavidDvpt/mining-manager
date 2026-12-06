@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.api.deps import CurrentUser
+from api.api.v1.catalogue_helpers import serialize_tool_lots
 from api.core.exceptions import AppError
 from api.db import get_session
 from api.schemas import ExcavatorResponse
@@ -48,27 +49,11 @@ async def get_available_excavator_lots(
     """Return the authenticated user's available excavator lots grouped by catalogue ID."""
 
     inventory = await service.get_available_lots(user_id=current_user["id"])
-    return {
-        item_id: [
-            ExcavatorLotResponse(
-                id=lot.id,
-                user_id=lot.user_id,
-                type=lot.type.value,
-                item=ExcavatorResponse.model_validate(excavator),
-                qty=lot.qty,
-                final_valuation=lot.final_valuation,
-                reserved=lot.reserved,
-                tier=lot.tool_lot.tier,
-                tt=lot.tool_lot.tt,
-                is_default=lot.tool_lot.is_default,
-                created_at=lot.created_at,
-                updated_at=lot.updated_at,
-                is_active=lot.is_active,
-            )
-            for lot, excavator in lots
-        ]
-        for item_id, lots in inventory.items()
-    }
+    return serialize_tool_lots(
+        inventory,
+        lot_response_model=ExcavatorLotResponse,
+        item_response_model=ExcavatorResponse,
+    )
 
 
 @router.get("/{item_id}", response_model=ExcavatorResponse)

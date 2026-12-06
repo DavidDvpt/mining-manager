@@ -1,10 +1,11 @@
 from decimal import Decimal
 from uuid import UUID
 
+from fastapi.testclient import TestClient
+
 from api.api.v1.deposit_size_controller import get_deposit_size_service
 from api.core.config import get_settings
 from api.main import app
-from fastapi.testclient import TestClient
 
 
 def endpoint(path: str) -> str:

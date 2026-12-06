@@ -3,8 +3,7 @@
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Integer, Numeric, String
-from sqlalchemy import text
+from sqlalchemy import CheckConstraint, Integer, Numeric, String, text
 from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column
 

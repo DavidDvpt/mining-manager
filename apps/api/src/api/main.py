@@ -10,7 +10,6 @@ from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
-from api.api.internal_router import internal_router
 from api.api.v1.router import api_v1_router
 from api.core.config import get_settings
 from api.core.exceptions import register_exception_handlers
@@ -35,7 +34,11 @@ def public_openapi_schema(app: FastAPI) -> dict[str, Any]:
     schema["paths"] = {
         path: operations
         for path, operations in schema["paths"].items()
-        if not any(tag in {"auth", "profile"} for operation in operations.values() for tag in operation.get("tags", []))
+        if not any(
+            tag in {"auth", "profile"}
+            for operation in operations.values()
+            for tag in operation.get("tags", [])
+        )
     }
     return schema
 
@@ -77,7 +80,6 @@ def build_app() -> FastAPI:
     )
 
     app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
-    app.include_router(internal_router, prefix=settings.internal_v1_prefix)
 
     if docs_enabled:
         docs_openapi_url = f"{settings.api_v1_prefix}/docs/openapi.json"

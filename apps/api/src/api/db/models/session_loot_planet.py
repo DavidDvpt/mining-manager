@@ -10,8 +10,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..base import Base
 
 if TYPE_CHECKING:
-    from .session_loot import SessionLoot
     from .planet import Planet
+    from .session_loot import SessionLoot
 
 
 class SessionLootPlanet(Base):

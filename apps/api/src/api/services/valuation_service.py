@@ -184,9 +184,15 @@ class ValuationService:
                 }
             ):
                 continue
-            if session_type is ValuationSessionType.MINING and lot["origin_session_type"] != "MINING":
+            if (
+                session_type is ValuationSessionType.MINING
+                and lot["origin_session_type"] != "MINING"
+            ):
                 continue
-            if session_type is ValuationSessionType.TRANSACTION and lot["origin_session_type"] != "TRANSACTION":
+            if (
+                session_type is ValuationSessionType.TRANSACTION
+                and lot["origin_session_type"] != "TRANSACTION"
+            ):
                 continue
             lot["generated_sell_profit"] = trace(
                 cast(UUID, lot["lot_id"]),

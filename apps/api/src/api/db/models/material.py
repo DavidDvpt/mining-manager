@@ -11,7 +11,6 @@ if TYPE_CHECKING:
     from .item import Item
     from .material_type import MaterialType
     from .refinage_recipe import RefinageRecipe
-    from .resource_lot import ResourceLot
 
 
 class Material(Base):
@@ -30,9 +29,6 @@ class Material(Base):
     )
     material_type: Mapped["MaterialType"] = relationship()
     item: Mapped["Item"] = relationship(
-        back_populates="material",
-    )
-    resource_lots: Mapped[list["ResourceLot"]] = relationship(
         back_populates="material",
     )
     result_recipes: Mapped[list["RefinageRecipe"]] = relationship(

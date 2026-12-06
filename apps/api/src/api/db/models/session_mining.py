@@ -3,7 +3,9 @@
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
-from sqlalchemy import CheckConstraint, Numeric, Enum as SqlEnum, ForeignKey, Integer
+
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, Numeric
+from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 

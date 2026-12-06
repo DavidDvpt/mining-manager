@@ -1,7 +1,6 @@
 """Business operations for mining sessions."""
 
 from collections.abc import Mapping
-from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -9,6 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError, UnprocessingError
+from api.db import transaction_scope
 from api.db.models import (
     Item,
     Lot,
@@ -20,6 +20,7 @@ from api.db.models import (
     Tool,
 )
 from api.db.repositories import SessionMiningRepository
+from api.entities import is_limited_item
 
 from .excavator_service import ExcavatorService, get_excavator_service
 from .finder_amplifier_service import (
@@ -27,7 +28,6 @@ from .finder_amplifier_service import (
     get_finder_amplifier_service,
 )
 from .finder_service import FinderService, get_finder_service
-from .item_service import is_limited_item
 from .lot_service import LotService, get_lot_service
 from .mining_enhancer_draft_service import (
     MiningEnhancerDraftService,
@@ -66,15 +66,6 @@ class CurrentMiningSession:
     enhancer_recovery_required: bool
     total_tt: Decimal
     total_ttc: Decimal
-
-
-@asynccontextmanager
-async def _transaction_scope(session: AsyncSession):
-    """Open a transaction or savepoint for the supplied database session."""
-
-    transaction = session.begin_nested() if session.in_transaction() else session.begin()
-    async with transaction:
-        yield
 
 
 class SessionMiningService:
@@ -155,7 +146,9 @@ class SessionMiningService:
             previous_quantities: dict[UUID, int] = {}
             for line in self._session_line_service.get_legacy_mining_enhancer_lines(session.lines):
                 item_id = line.lot.origin.item.id
-                previous_quantities[item_id] = previous_quantities.get(item_id, 0) + (line.quantity or 0)
+                previous_quantities[item_id] = (
+                    previous_quantities.get(item_id, 0) + (line.quantity or 0)
+                )
             usage = await self._enhancer_draft.describe(
                 user_id=user_id, quantities=previous_quantities
             ) if previous_quantities else []
@@ -197,7 +190,10 @@ class SessionMiningService:
         )
         summaries = []
         for session in sessions:
-            cost_tt = cost_ttc = session.mining.probe_cost_tt
+            mining = session.mining
+            if mining is None:
+                continue
+            cost_tt = cost_ttc = mining.probe_cost_tt
             finder_name = None
             amplifier = finder_enhancer = False
             gain_tt = Decimal(0)
@@ -228,10 +224,24 @@ class SessionMiningService:
                 finder_name = current.finders[0].origin.item.name if current.finders else None
                 amplifier = bool(current.finder_amplifiers)
                 finder_enhancer = bool(current.finder_enhancers)
-            gain_ttc = gain_tt if session.ended_at is None else valuations.get(session.id, Decimal(0))
-            summaries.append(dict(session=session, finder_name=finder_name, amplifier=amplifier,
-                finder_enhancer=finder_enhancer, clics=session.mining.clic, cost_tt=cost_tt,
-                cost_ttc=cost_ttc, gain_tt=gain_tt, gain_ttc=gain_ttc))
+            gain_ttc = (
+                gain_tt
+                if session.ended_at is None
+                else valuations.get(session.id, Decimal(0))
+            )
+            summaries.append(
+                {
+                    "session": session,
+                    "finder_name": finder_name,
+                    "amplifier": amplifier,
+                    "finder_enhancer": finder_enhancer,
+                    "clics": mining.clic,
+                    "cost_tt": cost_tt,
+                    "cost_ttc": cost_ttc,
+                    "gain_tt": gain_tt,
+                    "gain_ttc": gain_ttc,
+                }
+            )
         return summaries
 
     async def create(
@@ -265,7 +275,7 @@ class SessionMiningService:
 
         draft_id = None
         try:
-            async with _transaction_scope(self._session):
+            async with transaction_scope(self._session):
                 await self._repository.lock_user(user_id=user_id)
                 if await self._repository.get_open_session(user_id=user_id) is not None:
                     raise UnprocessingError("A mining session is already open")
@@ -361,7 +371,7 @@ class SessionMiningService:
         self, *, session_id: UUID, user_id: UUID, item_id: UUID, delta: int = 1
     ) -> MiningEnhancerUsage:
         """Serialize a single-unit adjustment against recovery and session closure."""
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             await self._lock_open_session(session_id=session_id, user_id=user_id)
             return await self._enhancer_draft.increment(
                 session_id=session_id, user_id=user_id, item_id=item_id, delta=delta
@@ -370,8 +380,8 @@ class SessionMiningService:
     async def recover_enhancers(
         self, *, session_id: UUID, user_id: UUID, quantities: dict[UUID, int]
     ) -> None:
-        """Restore a missing draft using the owned open session’s eligible tool sockets."""
-        async with _transaction_scope(self._session):
+        """Restore a missing draft using the owned open session's eligible tool sockets."""
+        async with transaction_scope(self._session):
             session = await self._lock_open_session(session_id=session_id, user_id=user_id)
             finders, excavators = [], []
             for line in session.lines:
@@ -399,13 +409,17 @@ class SessionMiningService:
     ) -> Session:
         """Atomically settle planned tool decay, recorded enhancer use and produced stock."""
 
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             mining_session = await self._lock_open_session(session_id=session_id, user_id=user_id)
             draft_quantities = await self._enhancer_draft.require_quantities(session_id)
             if enhancer_quantities is None:
                 enhancer_quantities = draft_quantities
             else:
-                self._require_exact_keys(enhancer_quantities, set(draft_quantities), "enhancer quantities")
+                self._require_exact_keys(
+                    enhancer_quantities,
+                    set(draft_quantities),
+                    "enhancer quantities",
+                )
 
             lines = list(mining_session.lines)
             tools = {}
@@ -483,8 +497,7 @@ class SessionMiningService:
 
             closed = await self._repository.close_session(session=mining_session)
 
-        if not self._session.in_transaction():
-            await self._enhancer_draft.discard(session_id)
+        await self._enhancer_draft.discard(session_id)
         return closed
 
     @staticmethod
@@ -576,7 +589,9 @@ class SessionMiningService:
             if remaining == 0:
                 break
         if remaining:
-            raise UnprocessingError("The selected finder amplifiers cannot cover the requested session")
+            raise UnprocessingError(
+                "The selected finder amplifiers cannot cover the requested session"
+            )
         return lines
 
     @classmethod
@@ -586,10 +601,18 @@ class SessionMiningService:
     ) -> dict[UUID, Decimal]:
         """Plan decay on each finder, each excavator, and each amplifier used."""
 
-        required_decay = Decimal(clic) * cls._item_decay(finder_lots[0].origin.item) * multiplier
+        required_decay = (
+            Decimal(clic) * cls._item_decay(finder_lots[0].origin.item) * multiplier
+        )
         lines = cls._allocate_finder_decay(finder_lots, required_decay)
         lines.update((lot.id, Decimal(0)) for lot in excavator_lots)
-        lines.update(cls._allocate_amplifier_decay(amplifier_lots, clic=clic, multiplier=multiplier))
+        lines.update(
+            cls._allocate_amplifier_decay(
+                amplifier_lots,
+                clic=clic,
+                multiplier=multiplier,
+            )
+        )
         return lines
 
     @staticmethod

@@ -1,27 +1,19 @@
 """Business operations for inventory lots."""
 
 from collections.abc import Collection
-from contextlib import asynccontextmanager
 from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError, UnprocessingError
+from api.db import transaction_scope
 from api.db.models import Item, Lot, LotKind, LotType, SessionLine, SessionLineType
 from api.db.repositories.lot_repository import LotRepository
+from api.entities import is_limited_item
 
-from .item_service import ItemService, get_item_service, is_limited_item
+from .item_service import ItemService, get_item_service
 from .session_line_service import SessionLineService, get_session_line_service
-
-
-@asynccontextmanager
-async def _transaction_scope(session: AsyncSession):
-    """Open a transaction or savepoint for a lot operation."""
-
-    transaction = session.begin_nested() if session.in_transaction() else session.begin()
-    async with transaction:
-        yield
 
 
 class LotService:
@@ -58,6 +50,7 @@ class LotService:
         tt: Decimal | None,
         tier: int | None = None,
         final_valuation: Decimal = Decimal(0),
+        lot_type: LotType = LotType.TRANSACTION,
     ) -> Lot:
         """Create a lot for an owned produced session line.
 
@@ -65,7 +58,7 @@ class LotService:
         service verifies that the line belongs to the same user.
         """
 
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             session_line = await self._session_line_service.get_session_line_for_user(
                 session_line_id=session_line_id,
                 user_id=user_id,
@@ -85,6 +78,7 @@ class LotService:
                 kind=kind.value,
                 quantity=quantity,
                 tt=tt if kind is LotKind.TOOL else None,
+                lot_type=lot_type,
                 **({"final_valuation": final_valuation} if final_valuation else {}),
             )
 
@@ -247,7 +241,11 @@ class LotService:
                 lot=lot, tier=lot.tool_lot.tier, tt=remaining, is_active=remaining > 0,
             )
 
-        remaining = confirmed_tt if confirmed_tt is not None else max(Decimal(0), (tt or Decimal(0)) - decay)
+        remaining = (
+            confirmed_tt
+            if confirmed_tt is not None
+            else max(Decimal(0), (tt or Decimal(0)) - decay)
+        )
         if remaining == tt:
             return lot
         return await self._repository.update_tool_lot(

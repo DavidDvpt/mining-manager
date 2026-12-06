@@ -6,8 +6,8 @@ from uuid import uuid4
 
 import pytest
 
-from api.services.session_loot_service import SessionLootService
 from api.services.session_line_service import SessionLineService
+from api.services.session_loot_service import SessionLootService
 
 
 @pytest.mark.asyncio

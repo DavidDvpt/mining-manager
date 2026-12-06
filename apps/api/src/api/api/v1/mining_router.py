@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from .deposit_size_controller import router as deposit_size_router
 from .claim_controller import router as claim_router
+from .deposit_size_controller import router as deposit_size_router
 from .mining_line_controller import router as mining_line_router
 from .mining_session_controller import router as mining_session_router
 

@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.models import Item
 from api.db.repositories import ItemRepository
-from api.entities.item_rules import is_limited_item
 
 
 class ItemService:

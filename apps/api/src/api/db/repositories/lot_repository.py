@@ -37,6 +37,7 @@ class LotRepository:
         tt: Decimal | None,
         tier: int | None = None,
         final_valuation: Decimal = Decimal(0),
+        lot_type: LotType = LotType.TRANSACTION,
     ) -> Lot:
         """Persist the base lot and exactly one specialized lot row.
 
@@ -47,7 +48,7 @@ class LotRepository:
 
         lot = Lot(
             user_id=user_id,
-            type=LotType.TRANSACTION,
+            type=lot_type,
             origin_id=str(session_line.id),
             qty=quantity,
             final_valuation=final_valuation,
@@ -356,15 +357,4 @@ class LotRepository:
             if item_id is not None
         }
 
-    async def get_enhancer_lots_for_item(
-        self, *, user_id: UUID, item_id: UUID
-    ) -> tuple[Item | None, list[Lot], int]:
-        """Return enhancer inventory through the existing FIFO query."""
 
-        item, lots, total_quantity = await self.get_fifo_lots_for_item(
-            user_id=user_id,
-            item_id=item_id,
-        )
-        if item is None or item.enhancer is None:
-            return item, [], 0
-        return item, lots, total_quantity

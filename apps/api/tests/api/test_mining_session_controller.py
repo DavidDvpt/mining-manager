@@ -120,7 +120,11 @@ def test_current_mining_session_returns_null_without_an_open_session(monkeypatch
 
         return {"id": user_id, "role": "USER", "pseudo": "test-user"}
 
-    monkeypatch.setattr(mining_session_controller, "get_session_mining_service", lambda _: SimpleNamespace(get_open_session=fake_get_open_session))
+    monkeypatch.setattr(
+        mining_session_controller,
+        "get_session_mining_service",
+        lambda _: SimpleNamespace(get_open_session=fake_get_open_session),
+    )
     app.dependency_overrides[get_session] = fake_session
     app.dependency_overrides[get_current_user] = fake_user
     try:

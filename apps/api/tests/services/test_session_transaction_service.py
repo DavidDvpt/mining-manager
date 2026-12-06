@@ -118,7 +118,7 @@ async def test_create_buy_stackable_rejects_invalid_payload(
             item_id=uuid4(),
             kind="material",
             fee=None,
-            ttc=Decimal("1"),
+            ttc=Decimal(1),
             type_detail=SessionTransactionTypeDetail.GIFT,
         )
 
@@ -133,7 +133,7 @@ async def test_create_buy_stackable_rejects_missing_item_and_tt(service):
     with pytest.raises(AppError, match="Item not found"):
         await service.create_buy_stackable(
             user_id=uuid4(), quantity=1, item_id=item_id, kind="material",
-            fee=None, ttc=Decimal("1"), type_detail=SessionTransactionTypeDetail.TT,
+            fee=None, ttc=Decimal(1), type_detail=SessionTransactionTypeDetail.TT,
         )
 
     service._item_service.is_item_stackable.return_value = True
@@ -143,7 +143,7 @@ async def test_create_buy_stackable_rejects_missing_item_and_tt(service):
     with pytest.raises(UnprocessingError, match="no TT value"):
         await service.create_buy_stackable(
             user_id=uuid4(), quantity=1, item_id=item_id, kind="material",
-            fee=None, ttc=Decimal("1"), type_detail=SessionTransactionTypeDetail.TT,
+            fee=None, ttc=Decimal(1), type_detail=SessionTransactionTypeDetail.TT,
         )
 
 
@@ -165,14 +165,14 @@ async def test_create_buy_unstackable_persists_one_lot(service):
         kind="tool",
         tt=Decimal("12.345"),
         fee=None,
-        ttc=Decimal("15"),
+        ttc=Decimal(15),
         type_detail=SessionTransactionTypeDetail.AUCTION,
     )
 
     assert result is expected
     service._repository.create_buy.assert_awaited_once_with(
         user_id=user_id, item_id=item_id, lot_id=None, quantity=1,
-        tt=Decimal("12.345"), fee=None, ttc=Decimal("15"),
+        tt=Decimal("12.345"), fee=None, ttc=Decimal(15),
         type_detail=SessionTransactionTypeDetail.AUCTION,
     )
     service._lot_service.create_transaction_lot.assert_awaited_once_with(
@@ -198,7 +198,7 @@ async def test_create_buy_unstackable_creates_requested_number_of_purchases(serv
         kind="tool",
         tt=Decimal("12.345"),
         fee=None,
-        ttc=Decimal("15"),
+        ttc=Decimal(15),
         type_detail=SessionTransactionTypeDetail.AUCTION,
         purchase_quantity=3,
     )
@@ -227,7 +227,7 @@ async def test_create_sell_stackable_allocates_fifo_lots(service):
 
     result = await service.create_sell_stackable(
         user_id=user_id, item_id=item_id, quantity=6,
-        tt=Decimal("12"), fee=Decimal("0.54"), ttc=Decimal("13"),
+        tt=Decimal(12), fee=Decimal("0.54"), ttc=Decimal(13),
     )
 
     assert result is expected
@@ -240,7 +240,7 @@ async def test_create_sell_stackable_allocates_fifo_lots(service):
                 {"lot_id": first.id, "quantity": 3},
                 {"lot_id": second.id, "quantity": 3},
         ],
-            tt=Decimal("12"), fee=Decimal("0.54"), ttc=Decimal("13"),
+            tt=Decimal(12), fee=Decimal("0.54"), ttc=Decimal(13),
     )
 
 
@@ -258,7 +258,7 @@ async def test_create_sell_stackable_allows_selling_all_available_stock(service)
 
     result = await service.create_sell_stackable(
         user_id=uuid4(), item_id=uuid4(), quantity=3,
-        tt=Decimal("1"), ttc=Decimal("1"),
+        tt=Decimal(1), ttc=Decimal(1),
     )
 
     assert result is expected
@@ -273,7 +273,7 @@ async def test_create_sell_stackable_rejects_quantity_above_stock(service):
     with pytest.raises(UnprocessingError, match="Insufficient"):
         await service.create_sell_stackable(
             user_id=uuid4(), item_id=uuid4(), quantity=4,
-            tt=Decimal("1"), ttc=Decimal("1"),
+            tt=Decimal(1), ttc=Decimal(1),
         )
 
     service._repository.create_sell.assert_not_awaited()
@@ -289,19 +289,19 @@ async def test_create_sell_unstackable_reserves_lot(service):
         is_active=True,
         qty=1,
         origin=SimpleNamespace(item=SimpleNamespace(id=uuid4(), name="Test Tool")),
-        tool_lot=SimpleNamespace(tt=Decimal("10")),
+        tool_lot=SimpleNamespace(tt=Decimal(10)),
     )
     expected = transaction_session(
         SessionTransactionType.SELL, SessionTransactionStatus.RUNNING
     )
     service._lot_service.get_unstackable_lot.return_value = lot
     service._item_service.get_item_with_economy.return_value = SimpleNamespace(
-        economy=SimpleNamespace(tt=Decimal("10"))
+        economy=SimpleNamespace(tt=Decimal(10))
     )
     service._repository.create_sell.return_value = (expected, [])
 
     result = await service.create_sell_unstackable(
-        user_id=user_id, lot_id=lot_id, tt=Decimal("2"), fee=Decimal("0.54"), ttc=Decimal("3")
+        user_id=user_id, lot_id=lot_id, tt=Decimal(2), fee=Decimal("0.54"), ttc=Decimal(3)
     )
 
     assert result is expected
@@ -309,7 +309,7 @@ async def test_create_sell_unstackable_reserves_lot(service):
     service._repository.create_sell.assert_awaited_once_with(
         user_id=user_id,
         lines=[{"lot_id": lot_id, "quantity": 1}],
-        tt=Decimal("2"), fee=Decimal("0.54"), ttc=Decimal("3"),
+        tt=Decimal(2), fee=Decimal("0.54"), ttc=Decimal(3),
     )
 
 
@@ -321,16 +321,16 @@ async def test_create_sell_unstackable_rejects_limited_lot_with_zero_tt(service)
         is_active=True,
         qty=1,
         origin=SimpleNamespace(item=SimpleNamespace(id=uuid4(), name="Test Tool (L)")),
-        tool_lot=SimpleNamespace(tt=Decimal("10")),
+        tool_lot=SimpleNamespace(tt=Decimal(10)),
     )
     service._lot_service.get_unstackable_lot.return_value = lot
     service._item_service.get_item_with_economy.return_value = SimpleNamespace(
-        economy=SimpleNamespace(tt=Decimal("10"))
+        economy=SimpleNamespace(tt=Decimal(10))
     )
 
     with pytest.raises(UnprocessingError, match="greater than 0"):
         await service.create_sell_unstackable(
-            user_id=uuid4(), lot_id=lot.id, tt=Decimal("0"), ttc=Decimal("1")
+            user_id=uuid4(), lot_id=lot.id, tt=Decimal(0), ttc=Decimal(1)
         )
 
     service._lot_service.reserve_unstackable_for_sale.assert_not_awaited()
@@ -344,16 +344,16 @@ async def test_create_sell_unstackable_rejects_tt_above_item_base_value(service)
         is_active=True,
         qty=1,
         origin=SimpleNamespace(item=SimpleNamespace(id=uuid4(), name="Test Tool")),
-        tool_lot=SimpleNamespace(tt=Decimal("10")),
+        tool_lot=SimpleNamespace(tt=Decimal(10)),
     )
     service._lot_service.get_unstackable_lot.return_value = lot
     service._item_service.get_item_with_economy.return_value = SimpleNamespace(
-        economy=SimpleNamespace(tt=Decimal("10"))
+        economy=SimpleNamespace(tt=Decimal(10))
     )
 
     with pytest.raises(UnprocessingError, match="base TT value"):
         await service.create_sell_unstackable(
-            user_id=uuid4(), lot_id=lot.id, tt=Decimal("10.01"), ttc=Decimal("11")
+            user_id=uuid4(), lot_id=lot.id, tt=Decimal("10.01"), ttc=Decimal(11)
         )
 
     service._lot_service.reserve_unstackable_for_sale.assert_not_awaited()
@@ -393,7 +393,7 @@ async def test_create_consumed_material_consumes_fifo_with_zero_fee(service):
                 {"lot_id": first.id, "quantity": 3},
                 {"lot_id": second.id, "quantity": 1},
         ],
-            tt=Decimal("5.00"), fee=Decimal("0"), ttc=Decimal("5.00"),
+            tt=Decimal("5.00"), fee=Decimal(0), ttc=Decimal("5.00"),
     )
 
 
@@ -411,7 +411,7 @@ async def test_create_consumed_material_rejects_non_material_or_insufficient_sto
 
     service._item_service.is_item_material.return_value = material
     service._item_service.get_item_with_economy.return_value = SimpleNamespace(
-        economy=SimpleNamespace(tt=Decimal("1"))
+        economy=SimpleNamespace(tt=Decimal(1))
     )
     service._lot_service.get_fifo_lots.return_value = (SimpleNamespace(), [], total_quantity)
 
@@ -433,7 +433,7 @@ async def test_patch_status_settles_each_line_and_persists_status(service):
         session_id=session_id,
         type=SessionTransactionType.SELL,
         status=SessionTransactionStatus.RUNNING,
-        tt=Decimal("1"), ttc=Decimal("1.56"), fee=None,
+        tt=Decimal(1), ttc=Decimal("1.56"), fee=None,
         session=SimpleNamespace(lines=[SimpleNamespace(lot_id=lot_id, quantity=2)]),
     )
     service._repository.get_transaction_by_id.return_value = transaction
@@ -460,7 +460,7 @@ async def test_patch_status_distributes_net_gain_by_quantity(service):
     lots = [SimpleNamespace(id=uuid4()), SimpleNamespace(id=uuid4())]
     transaction = SimpleNamespace(
         type=SessionTransactionType.SELL, status=SessionTransactionStatus.RUNNING,
-        tt=Decimal("10"), ttc=Decimal("10.66"), fee=Decimal("0.10"),
+        tt=Decimal(10), ttc=Decimal("10.66"), fee=Decimal("0.10"),
         session=SimpleNamespace(lines=[
             SimpleNamespace(lot_id=lots[0].id, quantity=54),
             SimpleNamespace(lot_id=lots[1].id, quantity=46),
@@ -468,9 +468,16 @@ async def test_patch_status_distributes_net_gain_by_quantity(service):
     )
     service._repository.get_transaction_by_id.return_value = transaction
     service._lot_service.get_lot_by_id.side_effect = lots
-    await service.patch_status(user_id=uuid4(), session_id=uuid4(), status=SessionTransactionStatus.SOLDED)
+    await service.patch_status(
+        user_id=uuid4(),
+        session_id=uuid4(),
+        status=SessionTransactionStatus.SOLDED,
+    )
     calls = service._lot_service.settle_sale_lot.await_args_list
-    assert [call.kwargs["gain"] for call in calls] == [Decimal("0.3024"), Decimal("0.2576")]
+    assert [call.kwargs["gain"] for call in calls] == [
+        Decimal("0.3024"),
+        Decimal("0.2576"),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -548,9 +555,9 @@ async def test_get_running_transactions_exposes_reserved_lots(service):
         session_id=session_id,
         type=SessionTransactionType.SELL,
         status=SessionTransactionStatus.RUNNING,
-        tt=Decimal("10"),
+        tt=Decimal(10),
         fee=Decimal("0.1"),
-        ttc=Decimal("12"),
+        ttc=Decimal(12),
         session=SimpleNamespace(started_at=date(2026, 1, 2), lines=[line]),
     )
     service._repository.get_running_transactions.return_value = [transaction]

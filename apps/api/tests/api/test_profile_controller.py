@@ -59,7 +59,11 @@ def test_tracker_preferences_are_nullable_and_partial(profile_client):
 
     accepted = client.patch(path, json={"chatTrackerConsent": True, "avatarName": "Ada Avatar"})
     assert accepted.status_code == 200
-    assert accepted.json() == {**original.json(), "chatTrackerConsent": True, "avatarName": "Ada Avatar"}
+    assert accepted.json() == {
+        **original.json(),
+        "chatTrackerConsent": True,
+        "avatarName": "Ada Avatar",
+    }
     assert client.get(path).json() == accepted.json()
 
     refused = client.patch(path, json={"chatTrackerConsent": False, "avatarName": None})

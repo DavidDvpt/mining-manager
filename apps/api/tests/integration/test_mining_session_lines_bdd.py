@@ -4,6 +4,9 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from redis.asyncio import Redis
+from sqlalchemy import select
+
 from api.api.deps import get_current_user
 from api.core.config import get_settings
 from api.core.exceptions import AppError, UnprocessingError
@@ -19,12 +22,12 @@ from api.db.models import (
     Item,
     Lot,
     LotType,
-    SessionLoot,
-    SessionLootType,
     Session,
     SessionLine,
     SessionLineDecay,
     SessionLineType,
+    SessionLoot,
+    SessionLootType,
     SessionMining,
     SessionMiningSearchType,
     Tool,
@@ -33,8 +36,6 @@ from api.db.models import (
 )
 from api.main import app
 from api.services.session_line_service import get_session_line_service
-from redis.asyncio import Redis
-from sqlalchemy import select
 
 
 async def _mining_context(test_db_session):

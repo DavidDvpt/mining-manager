@@ -1,0 +1,11 @@
+line-length = 100
+target-version = "py312"
+# Alembic versions embed historical seed data verbatim; keep them untouched.
+extend-exclude = ["migrations"]
+
+[lint]
+select = ["E", "F", "I", "RUF", "C4", "FURB"]
+ignore = [
+    # Enum members mirror the external protocol vocabulary (E, O, T, ...).
+    "E741",
+]

@@ -74,7 +74,14 @@ async def test_bdd_valuation_weights_buy_and_mining_lots_by_scope(test_db_sessio
         quantity=5,
     )
     test_db_session.add_all(
-        [buy_session, inactive_buy_session, mining_session, buy_line, inactive_buy_line, mining_line]
+        [
+            buy_session,
+            inactive_buy_session,
+            mining_session,
+            buy_line,
+            inactive_buy_line,
+            mining_line,
+        ]
     )
     await test_db_session.flush()
 

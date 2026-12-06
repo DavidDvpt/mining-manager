@@ -1,12 +1,12 @@
 """Business operations for named transaction sessions."""
 
-from contextlib import asynccontextmanager
 from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError, UnprocessingError
+from api.db import transaction_scope
 from api.db.models import (
     LotKind,
     Session,
@@ -16,20 +16,12 @@ from api.db.models import (
     SessionTransactionTypeDetail,
 )
 from api.db.repositories import SessionTransactionRepository
+from api.entities import is_limited_item
 from api.schemas import RunningTransactionLotResponse, RunningTransactionResponse
 
-from .item_service import ItemService, get_item_service, is_limited_item
+from .item_service import ItemService, get_item_service
 from .lot_service import LotService, get_lot_service
 from .material_service import MaterialService, get_material_service
-
-
-@asynccontextmanager
-async def _transaction_scope(session: AsyncSession):
-    """Open an isolated transaction or savepoint for the supplied session."""
-
-    transaction = session.begin_nested() if session.in_transaction() else session.begin()
-    async with transaction:
-        yield
 
 
 class SessionTransactionService:
@@ -78,7 +70,7 @@ class SessionTransactionService:
         
         tt = item.economy.tt * quantity
         
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             transaction_session, line = await self._repository.create_buy(
                 user_id=user_id, item_id=item_id, lot_id=None, quantity=quantity,
                 tt=tt, fee=fee, ttc=ttc, type_detail=type_detail,
@@ -117,7 +109,7 @@ class SessionTransactionService:
 
         tier = 0 if await self._item_service.is_item_tierable(item_id=item_id) else None
 
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             transaction_session: Session | None = None
             for _ in range(purchase_quantity):
                 transaction_session, line = await self._repository.create_buy(
@@ -164,7 +156,7 @@ class SessionTransactionService:
         if not stackable:
             raise UnprocessingError("Item is not stackable")
 
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             _item, lots, total_quantity = await self._lot_service.get_fifo_lots(
                 user_id=user_id, item_id=item_id
             )
@@ -203,7 +195,7 @@ class SessionTransactionService:
         catalogue TT value; limited tools also require a positive TT.
         """
 
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             lot = await self._lot_service.get_unstackable_lot(
                 user_id=user_id, lot_id=lot_id
             )
@@ -259,34 +251,26 @@ class SessionTransactionService:
             raise AppError(404, "Item not found")
         if item.economy is None or item.economy.tt is None:
             raise UnprocessingError("Item has no TT value")
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             _item, lots, total_quantity = await self._lot_service.get_fifo_lots(
                 user_id=user_id, item_id=item_id
             )
             if total_quantity < quantity:
                 raise UnprocessingError("Insufficient active quantity available to consume")
 
-            lines: list[dict[str, object]] = []
             allocations = await self._lot_service.allocate_fifo_quantity(
                 lots=lots, quantity=quantity
             )
-            for lot, consumed_quantity in allocations:
-                lines.append(
-                    {
-                        "lot_id": lot.id,
-                        "quantity": consumed_quantity,
-                    }
-                )
+            lines = [
+                {"lot_id": lot.id, "quantity": consumed_quantity}
+                for lot, consumed_quantity in allocations
+            ]
             await self._lot_service.consume_for_consumption(lots=allocations)
             transaction_session, _lines = await self._repository.create_consumed(
                 user_id=user_id,
-                lines=[
-                    {"lot_id": lot_id, "quantity": consumed_quantity}
-                    for lot, consumed_quantity in allocations
-                    for lot_id in [lot.id]
-                ],
+                lines=lines,
                 tt=item.economy.tt * quantity,
-                fee=Decimal("0"),
+                fee=Decimal(0),
                 ttc=item.economy.tt * quantity,
             )
             return transaction_session
@@ -357,7 +341,7 @@ class SessionTransactionService:
         identifiable for exclusion from future fee and price statistics.
         """
 
-        async with _transaction_scope(self._session):
+        async with transaction_scope(self._session):
             transaction = await self.get_transaction_by_id(
                 user_id=user_id, session_id=session_id
             )
@@ -375,7 +359,11 @@ class SessionTransactionService:
             total_quantity = sum(line.quantity for line in lines)
             if not total_quantity:
                 raise UnprocessingError("SELL transaction has no lot reservation")
-            gain = transaction.ttc - (transaction.fee or Decimal(0)) - transaction.tt if status is SessionTransactionStatus.SOLDED else None
+            gain = (
+                transaction.ttc - (transaction.fee or Decimal(0)) - transaction.tt
+                if status is SessionTransactionStatus.SOLDED
+                else None
+            )
 
             for line in lines:
                 lot = await self._lot_service.get_lot_by_id(

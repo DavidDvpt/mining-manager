@@ -126,7 +126,10 @@ async def get_excavator_lot_valuation(
     )
 
 
-@router.get("/finder-amplifier/{finder_amplifier_id}/lots", response_model=ItemLotsValuationResponse)
+@router.get(
+    "/finder-amplifier/{finder_amplifier_id}/lots",
+    response_model=ItemLotsValuationResponse,
+)
 async def get_finder_amplifier_lot_valuation(
     finder_amplifier_id: UUID,
     current_user: CurrentUser,

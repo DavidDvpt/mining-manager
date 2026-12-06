@@ -4,7 +4,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
 from .lot_service import LotService, get_lot_service
 from .material_service import MaterialService, get_material_service
 

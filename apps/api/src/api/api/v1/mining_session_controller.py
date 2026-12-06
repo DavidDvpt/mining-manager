@@ -80,8 +80,16 @@ async def list_mining_sessions(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> list[MiningSessionListResponse]:
     """Return the authenticated user's mining sessions and their financial summaries."""
-    summaries = await get_session_mining_service(session).list_sessions(user_id=current_user["id"])
-    return [MiningSessionListResponse(**SessionResponse.model_validate(entry.pop("session")).model_dump(), **entry) for entry in summaries]
+    summaries = await get_session_mining_service(session).list_sessions(
+        user_id=current_user["id"]
+    )
+    return [
+        MiningSessionListResponse(
+            **SessionResponse.model_validate(entry.pop("session")).model_dump(),
+            **entry,
+        )
+        for entry in summaries
+    ]
 
 
 @router.get("/current", response_model=CurrentMiningSessionResponse | None)

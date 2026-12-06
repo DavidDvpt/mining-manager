@@ -6,8 +6,8 @@ from uuid import UUID
 import sqlalchemy as sa
 from alembic import op
 
-revision = "018_create_session_loot"
-down_revision = "017_create_planet"
+revision = "019_create_session_loot"
+down_revision = "018_create_planet"
 branch_labels = None
 depends_on = None
 

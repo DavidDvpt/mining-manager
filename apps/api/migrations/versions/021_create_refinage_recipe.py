@@ -5,8 +5,8 @@ from uuid import UUID
 import sqlalchemy as sa
 from alembic import op
 
-revision = "020_create_refinage_recipe"
-down_revision = "019_create_session_zone"
+revision = "021_create_refinage_recipe"
+down_revision = "020_create_session_zone"
 branch_labels = None
 depends_on = None
 

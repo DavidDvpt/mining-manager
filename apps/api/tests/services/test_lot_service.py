@@ -71,6 +71,7 @@ async def test_create_lot_delegates_owned_produced_material_creation(
         kind="MATERIAL",
         quantity=12,
         tt=None,
+        lot_type=LotType.TRANSACTION,
     )
 
 
@@ -473,7 +474,7 @@ async def test_settle_sale_lot_adds_gain_only_for_stackable(session, stackable):
     item_service.is_item_stackable.return_value = stackable
     lot = _lot_with_origin_item(quantity=54, reserved=54)
     lot.type = LotType.MINING
-    lot.final_valuation = Decimal("2")
+    lot.final_valuation = Decimal(2)
     await lot_service.LotService(session, repository, item_service, AsyncMock()).settle_sale_lot(
         lot=lot, quantity=54, sold=True, gain=Decimal("0.3024")
     )
@@ -514,13 +515,16 @@ async def test_sale_gain_traverses_two_refinements_by_consumed_tt(session):
     await lot_service.LotService(session, repository, item_service, AsyncMock()).settle_sale_lot(
         lot=sold, quantity=100, sold=True, gain=Decimal("0.56")
     )
-    assert [(call.kwargs["lot"].id, call.kwargs["final_valuation"]) for call in repository.update_final_valuation.await_args_list] == [
+    assert [
+        (call.kwargs["lot"].id, call.kwargs["final_valuation"])
+        for call in repository.update_final_valuation.await_args_list
+    ] == [
         (first.id, Decimal("10.14")),
         (second.id, Decimal("20.14")),
         (third.id, Decimal("30.28")),
     ]
-    assert sold.final_valuation == Decimal("100")
-    assert intermediate.final_valuation == Decimal("50")
+    assert sold.final_valuation == Decimal(100)
+    assert intermediate.final_valuation == Decimal(50)
 
 
 async def test_sale_gain_rejects_refinement_without_material_tt(session):
@@ -535,7 +539,9 @@ async def test_sale_gain_rejects_refinement_without_material_tt(session):
     lot.user_id = uuid4()
     lot.origin.session_id = uuid4()
     with pytest.raises(UnprocessingError, match="no material input TT"):
-        await lot_service.LotService(session, repository, item_service, AsyncMock()).settle_sale_lot(
+        await lot_service.LotService(
+            session, repository, item_service, AsyncMock()
+        ).settle_sale_lot(
             lot=lot, quantity=1, sold=True, gain=Decimal("0.56")
         )
     repository.update_quantities.assert_not_awaited()
@@ -561,9 +567,18 @@ async def test_reserve_quantity_rejects_non_stackable_item(session):
     repository.update_quantities.assert_not_awaited()
 
 
-@pytest.mark.parametrize("limited,tt,decay,remaining", [(True, "8", "7", "1"), (True, "3", "3", "0"), (False, "0", "7", "0")])
-async def test_consume_finder_decay_only_decreases_limited_tt(session, limited, tt, decay, remaining):
-    """Decrease each L tool by its allocated share, deactivating exhausted tools; allow UL repairs."""
+@pytest.mark.parametrize(
+    "limited,tt,decay,remaining",
+    [
+        (True, "8", "7", "1"),
+        (True, "3", "3", "0"),
+        (False, "0", "7", "0"),
+    ],
+)
+async def test_consume_finder_decay_only_decreases_limited_tt(
+    session, limited, tt, decay, remaining
+):
+    """Decrease each L tool by its allocation, deactivating exhausted tools; allow UL repairs."""
 
     repository = AsyncMock()
     item = SimpleNamespace(name="Finder (L)" if limited else "Finder")

@@ -4,8 +4,8 @@ from typing import TypeVar
 
 from api.db.models import Item
 
-from .item_rules import is_limited_item
 from .item_entity import ItemEntity
+from .item_rules import is_limited_item
 
 TDetails = TypeVar("TDetails")
 

@@ -11,18 +11,22 @@ from api.core.config import get_settings
 from api.core.exceptions import AppError
 from api.db import get_session
 from api.schemas.auth_schema import SignInRequest, SignUpRequest, UserResponse
-from api.services import auth_service
+from api.services.auth_service import AuthTokens, get_auth_service
 
 router = APIRouter(tags=["auth"])
 DbSession = Annotated[AsyncSession, Depends(get_session)]
+
+
 def _delete_auth_cookies(response: Response) -> None:
+    """Expire both authentication cookies."""
+
     response.delete_cookie(ACCESS_TOKEN_COOKIE, path="/")
     response.delete_cookie(REFRESH_TOKEN_COOKIE, path="/")
 
 
-def _set_auth_cookies(
-    response: Response, tokens: auth_service.AuthTokens
-) -> None:
+def _set_auth_cookies(response: Response, tokens: AuthTokens) -> None:
+    """Write the access and optional refresh tokens as secure cookies."""
+
     settings = get_settings()
     response.set_cookie(
         ACCESS_TOKEN_COOKIE, tokens.access_token,
@@ -39,19 +43,22 @@ def _set_auth_cookies(
 
 @router.post("/signup", status_code=201)
 async def signup(body: SignUpRequest, session: DbSession) -> dict[str, str]:
-    await auth_service.signup(
-        session, pseudo=body.pseudo, password=body.password,
-    )
+    """Register a new account."""
+
+    await get_auth_service(session).signup(pseudo=body.pseudo, password=body.password)
     return {"message": "User created"}
 
 
 @router.post("/signin")
 async def signin(body: SignInRequest, session: DbSession) -> Response:
-    user = await auth_service.signin(session, pseudo=body.pseudo, password=body.password)
+    """Authenticate a user and set the authentication cookies."""
+
+    service = get_auth_service(session)
+    user = await service.signin(pseudo=body.pseudo, password=body.password)
     response = JSONResponse(content={"message": "Success"})
     _set_auth_cookies(
         response,
-        auth_service.issue_tokens(
+        service.issue_tokens(
             user,
             access_expires_in=get_settings().jwt_access_expires_in,
             access_issued_from="signin",
@@ -66,7 +73,7 @@ async def refresh_token(request: Request, session: DbSession) -> Response:
 
     token = request.cookies.get(REFRESH_TOKEN_COOKIE)
     try:
-        tokens = await auth_service.refresh_authentication(session, token)
+        tokens = await get_auth_service(session).refresh_authentication(token)
     except AppError as error:
         response = JSONResponse(content={"message": error.message}, status_code=error.status_code)
         _delete_auth_cookies(response)
@@ -79,6 +86,8 @@ async def refresh_token(request: Request, session: DbSession) -> Response:
 
 @router.post("/logout")
 async def logout() -> Response:
+    """Clear the authentication cookies."""
+
     response = JSONResponse(content={"message": "Logged out"})
     _delete_auth_cookies(response)
     return response
@@ -86,7 +95,9 @@ async def logout() -> Response:
 
 @router.get("/me", response_model=UserResponse)
 async def me(current_user: CurrentUser, session: DbSession) -> dict:
-    user = await auth_service.me(session, current_user["id"])
+    """Return the authenticated user's public identity."""
+
+    user = await get_auth_service(session).me(current_user["id"])
     if user is None:
         raise AppError(401, "Unauthorized")
     return user

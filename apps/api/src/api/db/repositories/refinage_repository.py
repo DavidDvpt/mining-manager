@@ -1,0 +1,71 @@
+"""Persistence operations for refining sessions."""
+
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.db.models import (
+    Item,
+    Lot,
+    Session,
+    SessionLine,
+    SessionLineDecay,
+    SessionLineType,
+    SessionRefinage,
+)
+
+
+class RefinageRepository:
+    """Persist refining sessions, their lines and the refiner decay."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Store the request-scoped database session."""
+
+        self._session = session
+
+    async def create_stock_session(
+        self,
+        *,
+        user_id: UUID,
+        recipe_id: UUID,
+        quantity: int,
+        result_item: Item,
+        refiner_lot_id: UUID,
+        decay: Decimal,
+        allocations: list[tuple[Lot, int]],
+    ) -> tuple[Session, SessionLine]:
+        """Persist consumed input/refiner lines and the produced result line."""
+
+        session = Session(user_id=user_id, started_at=date.today())
+        session.refinage = SessionRefinage(
+            refinage_recipe_id=recipe_id,
+            clic=quantity,
+        )
+        for lot, used in allocations:
+            session.lines.append(
+                SessionLine(
+                    type=SessionLineType.CONSUMED,
+                    lot_id=lot.id,
+                    quantity=used,
+                )
+            )
+        session.lines.append(
+            SessionLine(
+                type=SessionLineType.CONSUMED,
+                lot_id=refiner_lot_id,
+                quantity=1,
+                decay=SessionLineDecay(decay_ttc=decay),
+            )
+        )
+        produced = SessionLine(
+            item_id=result_item.id,
+            item=result_item,
+            type=SessionLineType.PRODUCED,
+            quantity=quantity,
+        )
+        session.lines.append(produced)
+        self._session.add(session)
+        await self._session.flush()
+        return session, produced

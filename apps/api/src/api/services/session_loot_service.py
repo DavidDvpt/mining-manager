@@ -4,7 +4,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.db.models import Item, SessionLoot
+from api.db.models import Item
 from api.db.repositories import SessionLootRepository
 
 
@@ -16,7 +16,7 @@ class SessionLootService:
 
     async def list_items(self, *, search_type: str) -> list[tuple[Item, str]]:
         """Return distinct mining items matching E, O or both, plus pick-ups."""
-        types = list(search_type) + ["PICK_UP"]
+        types = [*search_type, "PICK_UP"]
         rows = await self._repository.list_items(types=types)
         grouped = {}
         for item, loot in rows:

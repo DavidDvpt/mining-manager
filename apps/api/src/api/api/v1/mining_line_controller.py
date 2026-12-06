@@ -32,8 +32,14 @@ async def list_produced_session_lines(
     return [
         MiningProducedLineResponse(
             **SessionLineResponse.model_validate(line).model_dump(),
-            material_type=(line.item.material.material_type.name if line.item and line.item.material else None),
-            unit_tt=(line.item.economy.tt if line.item and line.item.economy else None),
+            material_type=(
+                line.item.material.material_type.name
+                if line.item and line.item.material
+                else None
+            ),
+            unit_tt=(
+                line.item.economy.tt if line.item and line.item.economy else None
+            ),
         )
         for line in lines
     ]

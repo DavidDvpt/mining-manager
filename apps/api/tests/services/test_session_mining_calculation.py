@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
+
 from api.core.exceptions import UnprocessingError
 from api.db.models import SessionLineType, SessionMiningSearchType, Tool
 from api.services.mining_enhancer_draft_service import MiningEnhancerUsage
@@ -18,8 +19,14 @@ def equipment_lot(*, role="finder", limited=True, tt="183", decay="2", tier=0, i
     if item is None:
         detail = SimpleNamespace(is_limited=limited, ammo_burn=10)
         item = SimpleNamespace(
-            id=uuid4(), name="Tool (L)" if limited else "Tool", finder=None, excavator=None, finder_amplifier=None,
-            refiner=None, enhancer=None, economy=SimpleNamespace(
+            id=uuid4(),
+            name="Tool (L)" if limited else "Tool",
+            finder=None,
+            excavator=None,
+            finder_amplifier=None,
+            refiner=None,
+            enhancer=None,
+            economy=SimpleNamespace(
                 decay=Decimal(decay), avg_mu_percent=None, avg_mu_plus=None
             ),
         )
@@ -30,7 +37,18 @@ def equipment_lot(*, role="finder", limited=True, tt="183", decay="2", tier=0, i
     )
 
 
-@pytest.mark.parametrize("search_type,ammo", [(SessionMiningSearchType.E, "5"), (SessionMiningSearchType.O, "10"), (SessionMiningSearchType.T, "5"), (SessionMiningSearchType.EO, "15"), (SessionMiningSearchType.ET, "10"), (SessionMiningSearchType.OT, "15"), (SessionMiningSearchType.EOT, "20")])
+@pytest.mark.parametrize(
+    "search_type,ammo",
+    [
+        (SessionMiningSearchType.E, "5"),
+        (SessionMiningSearchType.O, "10"),
+        (SessionMiningSearchType.T, "5"),
+        (SessionMiningSearchType.EO, "15"),
+        (SessionMiningSearchType.ET, "10"),
+        (SessionMiningSearchType.OT, "15"),
+        (SessionMiningSearchType.EOT, "20"),
+    ],
+)
 def test_mining_ammo_and_finder_decay(search_type, ammo):
     """Charge twice the base probe burn for ore while retaining resource-based decay."""
 
@@ -51,7 +69,7 @@ def test_ore_100_clicks_costs_100_ped_in_probes():
     finder = equipment_lot()
     assert SessionMiningService._session_probe_cost(
         finder.origin.item, 100, SessionMiningSearchType.O
-    ) == Decimal("100")
+    ) == Decimal(100)
 
 
 def test_finders_pool_tt_across_different_tiers():
@@ -60,9 +78,13 @@ def test_finders_pool_tt_across_different_tiers():
     first = equipment_lot(tt="6", decay="1", tier=4)
     second = equipment_lot(tt="6", tier=0, item=first.origin.item)
     SessionMiningService._validate_identical_finders([first, second])
-    SessionMiningService._validate_limited_tool_capacity([first, second], role="finder", clic=10, multiplier=Decimal(1))
+    SessionMiningService._validate_limited_tool_capacity(
+        [first, second], role="finder", clic=10, multiplier=Decimal(1)
+    )
     with pytest.raises(UnprocessingError):
-        SessionMiningService._validate_limited_tool_capacity([first, second], role="finder", clic=13, multiplier=Decimal(1))
+        SessionMiningService._validate_limited_tool_capacity(
+            [first, second], role="finder", clic=13, multiplier=Decimal(1)
+        )
 
 
 @pytest.mark.parametrize("multiplier,capacity", [(1, 182), (2, 90)])
@@ -74,9 +96,16 @@ def test_amplifier_residue_is_not_pooled(multiplier, capacity):
     planned = SessionMiningService._allocate_amplifier_decay(
         [first, second], clic=capacity, multiplier=Decimal(multiplier)
     )
-    assert planned == dict.fromkeys([first.id, second.id], Decimal(182 if multiplier == 1 else 180))
+    assert planned == dict.fromkeys(
+        [first.id, second.id],
+        Decimal(182 if multiplier == 1 else 180),
+    )
     with pytest.raises(UnprocessingError):
-        SessionMiningService._allocate_amplifier_decay([first, second], clic=capacity + 1, multiplier=Decimal(multiplier))
+        SessionMiningService._allocate_amplifier_decay(
+            [first, second],
+            clic=capacity + 1,
+            multiplier=Decimal(multiplier),
+        )
 
 
 def test_unlimited_tools_can_be_repaired():
@@ -84,17 +113,24 @@ def test_unlimited_tools_can_be_repaired():
 
     finder = equipment_lot(limited=False, tt="0")
     amplifier = equipment_lot(role="finder_amplifier", limited=False, tt="0")
-    SessionMiningService._validate_limited_tool_capacity([finder], role="finder", clic=100, multiplier=Decimal(2))
-    SessionMiningService._allocate_amplifier_decay([amplifier], clic=100, multiplier=Decimal(2))
+    SessionMiningService._validate_limited_tool_capacity(
+        [finder], role="finder", clic=100, multiplier=Decimal(2)
+    )
+    SessionMiningService._allocate_amplifier_decay(
+        [amplifier], clic=100, multiplier=Decimal(2)
+    )
     planned = SessionMiningService._build_tool_lines(
         finder_lots=[finder], excavator_lots=[], amplifier_lots=[amplifier],
         clic=100, multiplier=Decimal(2),
     )
     tt, _ = SessionMiningService._calculate_costs(
         finder_lots=[finder], amplifier_lots=[amplifier],
-        probe_tt=SessionMiningService._session_probe_cost(finder.origin.item, 100, SessionMiningSearchType.EO), tool_lines=planned,
+        probe_tt=SessionMiningService._session_probe_cost(
+            finder.origin.item, 100, SessionMiningSearchType.EO
+        ),
+        tool_lines=planned,
     )
-    assert tt == Decimal("950")
+    assert tt == Decimal(950)
 
 
 def test_tool_lines_do_not_multiply_session_decay_by_number_of_tools():
@@ -103,7 +139,13 @@ def test_tool_lines_do_not_multiply_session_decay_by_number_of_tools():
     finder = equipment_lot(tt="6", decay="1")
     second = equipment_lot(tt="6", item=finder.origin.item)
     excavator = equipment_lot(role="excavator")
-    lines = SessionMiningService._build_tool_lines(finder_lots=[finder, second], excavator_lots=[excavator], amplifier_lots=[], clic=10, multiplier=Decimal(1))
+    lines = SessionMiningService._build_tool_lines(
+        finder_lots=[finder, second],
+        excavator_lots=[excavator],
+        amplifier_lots=[],
+        clic=10,
+        multiplier=Decimal(1),
+    )
     assert lines == {finder.id: Decimal(6), second.id: Decimal(4), excavator.id: Decimal(0)}
 
 
@@ -147,7 +189,11 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
     repository = AsyncMock()
     repository.get_open_session.return_value = SimpleNamespace(
         id=uuid4(),
-        mining=SimpleNamespace(clic=10, search_type=SessionMiningSearchType.EO, probe_cost_tt=Decimal("14")),
+        mining=SimpleNamespace(
+            clic=10,
+            search_type=SessionMiningSearchType.EO,
+            probe_cost_tt=Decimal(14),
+        ),
         lines=lines,
     )
     service = SessionMiningService(
@@ -175,7 +221,14 @@ def test_multiple_amplifier_models_are_rejected():
     """Reject a crafted request mixing amplifier models despite sufficient stock."""
 
     with pytest.raises(UnprocessingError):
-        SessionMiningService._allocate_amplifier_decay([equipment_lot(role="finder_amplifier"), equipment_lot(role="finder_amplifier")], clic=1, multiplier=Decimal(1))
+        SessionMiningService._allocate_amplifier_decay(
+            [
+                equipment_lot(role="finder_amplifier"),
+                equipment_lot(role="finder_amplifier"),
+            ],
+            clic=1,
+            multiplier=Decimal(1),
+        )
 
 
 
@@ -224,7 +277,16 @@ async def test_close_consumes_each_finders_allocated_share_once():
 
     first = equipment_lot(tt="8", decay="1")
     second = equipment_lot(tt="3", item=first.origin.item)
-    lines = [SimpleNamespace(id=uuid4(), lot=lot, lot_id=lot.id, type=SessionLineType.CONSUMED, decay=SimpleNamespace(decay_ttc=Decimal(decay))) for lot, decay in [(first, 8), (second, 2)]]
+    lines = [
+        SimpleNamespace(
+            id=uuid4(),
+            lot=lot,
+            lot_id=lot.id,
+            type=SessionLineType.CONSUMED,
+            decay=SimpleNamespace(decay_ttc=Decimal(decay)),
+        )
+        for lot, decay in [(first, 8), (second, 2)]
+    ]
     session = MagicMock()
     session.in_transaction.return_value = False
     session.begin.return_value = AsyncMock()
@@ -236,18 +298,38 @@ async def test_close_consumes_each_finders_allocated_share_once():
     service = SessionMiningService(
         session, repository, lots, AsyncMock(), AsyncMock(), AsyncMock(), AsyncMock(), draft,
     )
-    await service.close(user_id=uuid4(), session_id=uuid4(), tool_decays={lines[0].id: Decimal(8), lines[1].id: Decimal(2)}, amplifier_tts={}, produced_quantities={})
+    await service.close(
+        user_id=uuid4(),
+        session_id=uuid4(),
+        tool_decays={lines[0].id: Decimal(8), lines[1].id: Decimal(2)},
+        amplifier_tts={},
+        produced_quantities={},
+    )
     assert {
         call.kwargs["lot_id"]: call.kwargs["decay"]
         for call in lots.consume_tool_decay.await_args_list
     } == {first.id: Decimal(8), second.id: Decimal(2)}
     lots.consume_tool_decay.reset_mock()
     with pytest.raises(UnprocessingError):
-        await service.close(user_id=uuid4(), session_id=uuid4(), tool_decays={line.id: Decimal(10) for line in lines}, amplifier_tts={}, produced_quantities={})
+        await service.close(
+            user_id=uuid4(),
+            session_id=uuid4(),
+            tool_decays={line.id: Decimal(10) for line in lines},
+            amplifier_tts={},
+            produced_quantities={},
+        )
     lots.consume_tool_decay.assert_not_awaited()
 
 
-@pytest.mark.parametrize("limited,percent,plus,expected", [(False, "150", "10", "2"), (False, None, "10", "2"), (True, "150", None, "3"), (True, None, None, "2")])
+@pytest.mark.parametrize(
+    "limited,percent,plus,expected",
+    [
+        (False, "150", "10", "2"),
+        (False, None, "10", "2"),
+        (True, "150", None, "3"),
+        (True, None, None, "2"),
+    ],
+)
 def test_estimated_ttc_marks_up_only_limited_items(limited, percent, plus, expected):
     """Use catalogue markup for L costs and keep unlimited costs at exactly TT."""
 

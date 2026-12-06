@@ -20,8 +20,8 @@ from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
 
 from ..base import Base
-from .session_line import SessionLine
 from .lot_type import LotType
+from .session_line import SessionLine
 
 if TYPE_CHECKING:
     from .enhancer_lot import EnhancerLot

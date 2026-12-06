@@ -81,7 +81,11 @@ class SessionMiningRepository:
     async def list_for_user(self, *, user_id: UUID) -> list[Session]:
         """Load owned mining sessions with equipment and produced lines, newest first."""
         lines = selectinload(Session.lines)
-        items = lines.selectinload(SessionLine.lot).selectinload(Lot.origin).selectinload(SessionLine.item)
+        items = (
+            lines.selectinload(SessionLine.lot)
+            .selectinload(Lot.origin)
+            .selectinload(SessionLine.item)
+        )
         statement = (
             select(Session).join(SessionMining).where(Session.user_id == user_id)
             .options(selectinload(Session.mining), lines.selectinload(SessionLine.decay),

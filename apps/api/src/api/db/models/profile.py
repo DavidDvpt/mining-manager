@@ -1,7 +1,7 @@
 """Personal information associated with a login user."""
 
-from uuid import UUID
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID as PostgresUUID

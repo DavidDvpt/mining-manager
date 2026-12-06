@@ -21,13 +21,13 @@ def test_available_tool_lots_are_scoped_and_grouped(item_data, monkeypatch, endp
     user_id = uuid4()
     item, economy, _ = item_data
     item.finder = SimpleNamespace(
-        is_limited=True, use_per_minute=12, depth=Decimal("250"), range=None, ammo_burn=10
+        is_limited=True, use_per_minute=12, depth=Decimal(250), range=None, ammo_burn=10
     )
     item.finder_amplifier = SimpleNamespace(
-        is_limited=True, efficiency=Decimal("5"), profession_level_min=None
+        is_limited=True, efficiency=Decimal(5), profession_level_min=None
     )
     item.excavator = SimpleNamespace(
-        is_limited=True, efficiency=Decimal("5"), use_per_minute=12
+        is_limited=True, efficiency=Decimal(5), use_per_minute=12
     )
     economy.avg_mu_percent = None
     economy.avg_mu_plus = None

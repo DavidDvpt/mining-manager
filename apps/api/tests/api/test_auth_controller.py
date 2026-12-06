@@ -4,6 +4,9 @@ from uuid import uuid4
 
 import jwt
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
 from api.api.deps import (
     ACCESS_TOKEN_COOKIE,
     REFRESH_TOKEN_COOKIE,
@@ -12,10 +15,9 @@ from api.api.deps import (
 from api.core.config import get_settings
 from api.core.exceptions import AppError
 from api.db import get_session
+from api.db.repositories import UserRepository
 from api.main import app, public_openapi_schema
-from api.services import auth_service
-from fastapi.testclient import TestClient
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from api.services.auth_service import AuthService
 
 
 @pytest.fixture
@@ -36,11 +38,11 @@ def endpoint(path: str) -> str:
 def test_signup_delegates_to_auth_service(client, monkeypatch):
     calls = {}
 
-    async def fake_signup(session, **kwargs):
-        calls["session"] = session
+    async def fake_signup(self, **kwargs):
+        calls["session"] = self._session
         calls["kwargs"] = kwargs
 
-    monkeypatch.setattr(auth_service, "signup", fake_signup)
+    monkeypatch.setattr(AuthService, "signup", fake_signup)
 
     response = client.post(
         endpoint("/signup"),
@@ -59,7 +61,7 @@ def test_signup_delegates_to_auth_service(client, monkeypatch):
 
 
 def test_signup_returns_conflict_when_database_rejects_duplicate_user(client, monkeypatch):
-    async def fake_signup(session, **kwargs):
+    async def fake_signup(self, **kwargs):
         duplicate_error = Exception("duplicate key")
         setattr(duplicate_error, "sqlstate", "23505")
         raise IntegrityError(
@@ -68,7 +70,7 @@ def test_signup_returns_conflict_when_database_rejects_duplicate_user(client, mo
             duplicate_error,
         )
 
-    monkeypatch.setattr(auth_service, "signup", fake_signup)
+    monkeypatch.setattr(AuthService, "signup", fake_signup)
 
     response = client.post(
         endpoint("/signup"),
@@ -99,12 +101,12 @@ def test_signin_returns_access_cookie(client, monkeypatch):
         pseudo="test-user",
     )
 
-    async def fake_signin(session, *, pseudo, password):
+    async def fake_signin(self, *, pseudo, password):
         assert pseudo == "test-user"
         assert password == "password123"
         return user
 
-    monkeypatch.setattr(auth_service, "signin", fake_signin)
+    monkeypatch.setattr(AuthService, "signin", fake_signin)
 
     response = client.post(
         endpoint("/signin"),
@@ -117,10 +119,10 @@ def test_signin_returns_access_cookie(client, monkeypatch):
 
 
 def test_signin_returns_unauthorized_for_invalid_credentials(client, monkeypatch):
-    async def fake_signin(session, *, pseudo, password):
-        raise AppError(401, "Identifiants invalides")
+    async def fake_signin(self, *, pseudo, password):
+        raise AppError(401, "Invalid credentials")
 
-    monkeypatch.setattr(auth_service, "signin", fake_signin)
+    monkeypatch.setattr(AuthService, "signin", fake_signin)
 
     response = client.post(
         endpoint("/signin"),
@@ -128,14 +130,14 @@ def test_signin_returns_unauthorized_for_invalid_credentials(client, monkeypatch
     )
 
     assert response.status_code == 401
-    assert response.json() == {"message": "Identifiants invalides"}
+    assert response.json() == {"message": "Invalid credentials"}
 
 
 def test_signin_returns_internal_error_when_database_fails(client, monkeypatch):
-    async def fake_signin(session, *, pseudo, password):
+    async def fake_signin(self, *, pseudo, password):
         raise SQLAlchemyError("database unavailable")
 
-    monkeypatch.setattr(auth_service, "signin", fake_signin)
+    monkeypatch.setattr(AuthService, "signin", fake_signin)
 
     response = client.post(
         endpoint("/signin"),
@@ -168,7 +170,7 @@ def test_refresh_token_rotates_cookies_and_marks_access_token(client, monkeypatc
             is_active=True,
         )
 
-    monkeypatch.setattr(auth_service.UserRepository, "get_by_id", fake_get_by_id)
+    monkeypatch.setattr(UserRepository, "get_by_id", fake_get_by_id)
     client.cookies.set(REFRESH_TOKEN_COOKIE, refresh_token)
 
     response = client.post(endpoint("/refresh-token"))
@@ -225,7 +227,7 @@ def test_refresh_token_returns_internal_error_when_database_fails(client, monkey
     async def fake_get_by_id(repository, user_id):
         raise SQLAlchemyError("database unavailable")
 
-    monkeypatch.setattr(auth_service.UserRepository, "get_by_id", fake_get_by_id)
+    monkeypatch.setattr(UserRepository, "get_by_id", fake_get_by_id)
     client.cookies.set(REFRESH_TOKEN_COOKIE, refresh_token)
 
     response = client.post(endpoint("/refresh-token"))
@@ -237,7 +239,7 @@ def test_refresh_token_returns_internal_error_when_database_fails(client, monkey
 def test_me_returns_authenticated_user(client, monkeypatch):
     user_id = uuid4()
 
-    async def fake_me(session, current_user_id):
+    async def fake_me(self, current_user_id):
         assert current_user_id == user_id
         return {"id": str(user_id), "role": "USER", "pseudo": "test-user"}
 
@@ -245,7 +247,7 @@ def test_me_returns_authenticated_user(client, monkeypatch):
         return {"id": user_id, "role": "USER", "pseudo": "test-user"}
 
     app.dependency_overrides[get_current_user] = fake_current_user
-    monkeypatch.setattr(auth_service, "me", fake_me)
+    monkeypatch.setattr(AuthService, "me", fake_me)
 
     response = client.get(endpoint("/me"))
 

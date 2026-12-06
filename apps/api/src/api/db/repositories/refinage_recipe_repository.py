@@ -50,17 +50,22 @@ class RefinageRecipeRepository:
         )
         recipes = list(result.all())
         if recipes:
-            requirements = list((await self._session.scalars(
-                select(RefinageRecipe).where(RefinageRecipe.result.in_([recipe.result for recipe in recipes]))
-            )).all())
+            result_ids = [recipe.result for recipe in recipes]
+            rows = await self._session.scalars(
+                select(RefinageRecipe).where(RefinageRecipe.result.in_(result_ids))
+            )
+            requirements = list(rows.all())
             for recipe in recipes:
-                recipe.result_requirements = [row for row in requirements if row.result == recipe.result]
+                recipe.result_requirements = [
+                    row for row in requirements if row.result == recipe.result
+                ]
         return recipes
 
     async def exists_by_origin(self, origin_id: UUID) -> bool:
         """Return whether at least one recipe consumes the given material."""
 
-        return bool(await self._session.scalar(select(exists().where(RefinageRecipe.origin == origin_id))))
+        statement = select(exists().where(RefinageRecipe.origin == origin_id))
+        return bool(await self._session.scalar(statement))
 
     async def list_origin_ids(self) -> set[UUID]:
         """Return distinct material identifiers used as recipe origins."""

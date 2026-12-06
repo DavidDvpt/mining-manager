@@ -1,6 +1,5 @@
 """Business operations for session lines."""
 
-from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -8,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError, UnprocessingError
+from api.db import transaction_scope
 from api.db.models import Item, Session, SessionLine, SessionLineType
 from api.db.repositories import SessionLineRepository
 from api.services.session_loot_service import (
@@ -20,15 +20,6 @@ if TYPE_CHECKING:
     from api.services.lot_service import LotService
 
 
-@asynccontextmanager
-async def _transaction_scope(session: AsyncSession):
-    """Open a transaction or savepoint for a session-line operation."""
-
-    transaction = session.begin_nested() if session.in_transaction() else session.begin()
-    async with transaction:
-        yield
-
-
 class SessionLineService:
     """Provide session-line queries with ownership enforcement."""
 
@@ -37,7 +28,6 @@ class SessionLineService:
         repository: SessionLineRepository,
         session_service: SessionService | None = None,
         session_loot_service: SessionLootService | None = None,
-        lot_service: "LotService | None" = None,
     ) -> None:
         self._repository = repository
         self._session_service = session_service or get_session_service(
@@ -46,12 +36,17 @@ class SessionLineService:
         self._session_loot_service = session_loot_service or get_session_loot_service(
             repository.session
         )
-        self._lot_service = lot_service
 
     async def list_produced_lines(self, *, session_id: UUID, user_id: UUID) -> list[SessionLine]:
         """Return produced lines for an owned mining session, rejecting unknown sessions."""
-        await self._session_service.get_mining_session_for_user(session_id=session_id, user_id=user_id)
-        return await self._repository.list_produced_for_user(session_id=session_id, user_id=user_id)
+        await self._session_service.get_mining_session_for_user(
+            session_id=session_id,
+            user_id=user_id,
+        )
+        return await self._repository.list_produced_for_user(
+            session_id=session_id,
+            user_id=user_id,
+        )
 
     async def refine_mining_lines(
         self,
@@ -66,7 +61,7 @@ class SessionLineService:
     ) -> SessionLine:
         """Allocate ingredients within the locked open session and replace their exact TT."""
 
-        async with _transaction_scope(self._repository.session):
+        async with transaction_scope(self._repository.session):
             mining_session = await self._session_service.get_mining_session_for_user(
                 session_id=session_id, user_id=user_id
             )
@@ -150,7 +145,7 @@ class SessionLineService:
     ) -> SessionLine:
         """Create an owned produced line for an open mining session."""
 
-        async with _transaction_scope(self._repository.session):
+        async with transaction_scope(self._repository.session):
             mining_session = await self._session_service.get_mining_session_for_user(
                 session_id=session_id, user_id=user_id
             )
@@ -174,7 +169,7 @@ class SessionLineService:
     ) -> SessionLine:
         """Update only the quantity of an owned produced mining line."""
 
-        async with _transaction_scope(self._repository.session):
+        async with transaction_scope(self._repository.session):
             line = await self._get_open_produced_line(
                 session_id=session_id,
                 session_line_id=session_line_id,
@@ -194,7 +189,7 @@ class SessionLineService:
     ) -> SessionLine:
         """Add claim quantity to a produced line without an originating lot."""
 
-        async with _transaction_scope(self._repository.session):
+        async with transaction_scope(self._repository.session):
             mining_session = await self._session_service.get_mining_session_for_user(
                 session_id=session_id, user_id=user_id
             )
@@ -233,7 +228,7 @@ class SessionLineService:
     ) -> None:
         """Delete an owned produced line that has no originating lot."""
 
-        async with _transaction_scope(self._repository.session):
+        async with transaction_scope(self._repository.session):
             line = await self._get_open_produced_line(
                 session_id=session_id,
                 session_line_id=session_line_id,
@@ -285,7 +280,7 @@ class SessionLineService:
 
         from api.services.lot_service import get_lot_service
 
-        return self._lot_service or get_lot_service(self._repository.session)
+        return get_lot_service(self._repository.session)
 
     @staticmethod
     def get_legacy_mining_enhancer_lines(lines: list[SessionLine]) -> list[SessionLine]:

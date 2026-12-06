@@ -1,6 +1,5 @@
 """Business operations for mining claims."""
 
-from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import TypedDict
 from uuid import UUID
@@ -8,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError
+from api.db import transaction_scope
 from api.db.models import Claim, DepositSize
 from api.db.repositories import ClaimRepository
 from api.services.deposit_size_service import DepositSizeService
@@ -27,15 +27,6 @@ class ClaimCreateValues(TypedDict):
     latitude: int | None
     longitude: int | None
     is_depleted: bool
-
-
-@asynccontextmanager
-async def _transaction_scope(session: AsyncSession):
-    """Open a transaction or savepoint for an atomic claim operation."""
-
-    transaction = session.begin_nested() if session.in_transaction() else session.begin()
-    async with transaction:
-        yield
 
 
 class ClaimService:
@@ -82,7 +73,7 @@ class ClaimService:
     ) -> Claim:
         """Create a claim for an owned session and return its enriched entity."""
 
-        async with _transaction_scope(self._repository.session):
+        async with transaction_scope(self._repository.session):
             is_depleted = values["is_depleted"]
             claim = await self._repository.create(
                 session_id=session_id,
@@ -105,7 +96,7 @@ class ClaimService:
                 claim_id=claim.id, session_id=session_id, user_id=user_id
             )
             if claim is None:
-                raise AppError(404, "Mining session not found")
+                raise AppError(404, "Claim not found")
             self.enrich(
                 claim=claim,
                 deposit_sizes=await self._deposit_size_service.get_all(),
@@ -122,7 +113,7 @@ class ClaimService:
     ) -> Claim:
         """Update an owned claim and return its recalculated representation."""
 
-        async with _transaction_scope(self._repository.session):
+        async with transaction_scope(self._repository.session):
             claim = await self._repository.get_for_user(
                 claim_id=claim_id, session_id=session_id, user_id=user_id
             )

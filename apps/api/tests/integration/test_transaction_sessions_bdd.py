@@ -95,7 +95,7 @@ async def test_bdd_stackable_sell_reserves_then_returns_fifo_stock(test_db_sessi
         item_id=item.id,
         kind="material",
         fee=None,
-        ttc=Decimal("13"),
+        ttc=Decimal(13),
         type_detail=SessionTransactionTypeDetail.EXISTING_STOCK,
     )
 
@@ -103,7 +103,7 @@ async def test_bdd_stackable_sell_reserves_then_returns_fifo_stock(test_db_sessi
         user_id=user.id,
         item_id=item.id,
         quantity=4,
-        tt=Decimal("4"),
+        tt=Decimal(4),
         ttc=Decimal("4.40"),
     )
     lot = await test_db_session.scalar(
@@ -141,15 +141,15 @@ async def test_bdd_stackable_sell_sold_consumes_reserved_stock(test_db_session):
         item_id=item.id,
         kind="material",
         fee=None,
-        ttc=Decimal("3"),
+        ttc=Decimal(3),
         type_detail=SessionTransactionTypeDetail.GIFT,
     )
     sell = await service.create_sell_stackable(
         user_id=user.id,
         item_id=item.id,
         quantity=2,
-        tt=Decimal("2"),
-        ttc=Decimal("2"),
+        tt=Decimal(2),
+        ttc=Decimal(2),
     )
     await service.patch_status(
         user_id=user.id,
@@ -175,7 +175,7 @@ async def test_bdd_unstackable_tool_buy_sell_and_cancel_restores_lot(test_db_ses
         kind="tool",
         tt=Decimal("12.345"),
         fee=None,
-        ttc=Decimal("15"),
+        ttc=Decimal(15),
         type_detail=SessionTransactionTypeDetail.AUCTION,
     )
     buy_line = await test_db_session.scalar(
@@ -189,7 +189,7 @@ async def test_bdd_unstackable_tool_buy_sell_and_cancel_restores_lot(test_db_ses
     assert tool_lot.tt == Decimal("12.34500")
 
     sell = await service.create_sell_unstackable(
-        user_id=user.id, lot_id=lot.id, tt=Decimal("13"), ttc=Decimal("14")
+        user_id=user.id, lot_id=lot.id, tt=Decimal(13), ttc=Decimal(14)
     )
     await test_db_session.refresh(lot)
     assert lot.reserved == 1

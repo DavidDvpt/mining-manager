@@ -3,7 +3,7 @@
 import sqlalchemy as sa
 from alembic import op
 
-revision = "015a_create_session_mining"
+revision = "016_create_session_mining"
 down_revision = "015_create_session"
 branch_labels = None
 depends_on = None

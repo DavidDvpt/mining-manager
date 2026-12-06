@@ -74,27 +74,15 @@ class SessionTransactionRepository:
         values belong to the single session transaction.
         """
 
-        transaction_session = Session(user_id=user_id)
-        transaction_session.transaction = SessionTransaction(
-            type=SessionTransactionType.SELL,
-            status=SessionTransactionStatus.RUNNING,
+        return await self._create_consumed_session(
+            user_id=user_id,
+            lines=lines,
             tt=tt,
             fee=fee,
             ttc=ttc,
+            transaction_type=SessionTransactionType.SELL,
+            status=SessionTransactionStatus.RUNNING,
         )
-        created_lines: list[SessionLine] = []
-        for values in lines:
-            line = SessionLine(
-                item_id=None,
-                lot_id=values["lot_id"],
-                type=SessionLineType.CONSUMED,
-                quantity=values["quantity"],
-            )
-            transaction_session.lines.append(line)
-            created_lines.append(line)
-        self._session.add(transaction_session)
-        await self._session.flush()
-        return transaction_session, created_lines
 
     async def create_consumed(
         self,
@@ -107,10 +95,33 @@ class SessionTransactionRepository:
     ) -> tuple[Session, list[SessionLine]]:
         """Persist a completed CONSUMED session and its material lines."""
 
+        return await self._create_consumed_session(
+            user_id=user_id,
+            lines=lines,
+            tt=tt,
+            fee=fee,
+            ttc=ttc,
+            transaction_type=SessionTransactionType.CONSUMED,
+            status=SessionTransactionStatus.SOLDED,
+        )
+
+    async def _create_consumed_session(
+        self,
+        *,
+        user_id: UUID,
+        lines: list[dict[str, object]],
+        tt: Decimal,
+        fee: Decimal | None,
+        ttc: Decimal,
+        transaction_type: SessionTransactionType,
+        status: SessionTransactionStatus,
+    ) -> tuple[Session, list[SessionLine]]:
+        """Persist a session whose lines reference consumed lots."""
+
         transaction_session = Session(user_id=user_id)
         transaction_session.transaction = SessionTransaction(
-            type=SessionTransactionType.CONSUMED,
-            status=SessionTransactionStatus.SOLDED,
+            type=transaction_type,
+            status=status,
             tt=tt,
             fee=fee,
             ttc=ttc,

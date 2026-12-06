@@ -20,12 +20,22 @@ async def test_adjustment_respects_bounds_and_selected_items():
     lots = SimpleNamespace(get_available_quantities=AsyncMock(return_value={item_id: 1}))
     service = MiningEnhancerDraftService(repository, enhancer, lots)
 
-    result = await service.increment(session_id=session_id, user_id=user_id, item_id=item_id, delta=-1)
+    result = await service.increment(
+        session_id=session_id,
+        user_id=user_id,
+        item_id=item_id,
+        delta=-1,
+    )
     assert result.used == 0
     repository.save.assert_awaited_once_with(session_id, {item_id: 0})
     repository.load.return_value = {item_id: 0}
     with pytest.raises(UnprocessingError):
-        await service.increment(session_id=session_id, user_id=user_id, item_id=item_id, delta=-1)
+        await service.increment(
+            session_id=session_id,
+            user_id=user_id,
+            item_id=item_id,
+            delta=-1,
+        )
     repository.load.return_value = {item_id: 1}
     with pytest.raises(UnprocessingError):
         await service.increment(session_id=session_id, user_id=user_id, item_id=item_id)
