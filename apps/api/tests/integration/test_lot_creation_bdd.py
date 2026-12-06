@@ -141,7 +141,7 @@ async def test_bdd_trigger_enforces_produced_and_consumed_rules(test_db_session)
                 {"session_id": mining_session.id},
             )
 
-    with pytest.raises(DBAPIError, match="cannot have item_id"):
+    with pytest.raises(DBAPIError, match="requires lot_id outside refinage"):
         async with test_db_session.begin_nested():
             await test_db_session.execute(
                 text(

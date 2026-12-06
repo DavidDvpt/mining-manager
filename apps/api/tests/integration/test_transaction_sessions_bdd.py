@@ -43,6 +43,8 @@ async def given_user_and_unstackable_item(test_db_session):
     user = User(pseudo=f"transaction-tool-{uuid4().hex[:12]}", password_hash="hash")
     item = Item(name=f"Transaction tool {uuid4()}")
     test_db_session.add_all([user, item])
+    await test_db_session.flush()
+    test_db_session.add(Economy(item_id=item.id, tt=Decimal(20)))
     await test_db_session.commit()
     await test_db_session.close()
     return user, item
@@ -72,7 +74,7 @@ async def test_bdd_stackable_buy_persists_transaction_line_and_lot(test_db_sessi
 
     assert transaction is not None
     assert transaction.type is SessionTransactionType.BUY
-    assert transaction.status is SessionTransactionStatus.SOLDED
+    assert transaction.status is None
     assert line.item_id == item.id
     assert line.quantity == 4
     assert transaction.tt == Decimal("5.00000")

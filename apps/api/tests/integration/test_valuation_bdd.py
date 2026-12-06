@@ -34,7 +34,7 @@ async def test_bdd_valuation_weights_buy_and_mining_lots_by_scope(test_db_sessio
     buy_session = Session(user=user)
     buy_transaction = SessionTransaction(
         type=SessionTransactionType.BUY,
-        status=SessionTransactionStatus.SOLDED,
+        status=None,
     )
     buy_session.transaction = buy_transaction
     buy_line = SessionLine(
@@ -49,7 +49,7 @@ async def test_bdd_valuation_weights_buy_and_mining_lots_by_scope(test_db_sessio
     inactive_buy_session = Session(user=user)
     inactive_buy_transaction = SessionTransaction(
         type=SessionTransactionType.BUY,
-        status=SessionTransactionStatus.SOLDED,
+        status=None,
     )
     inactive_buy_session.transaction = inactive_buy_transaction
     inactive_buy_line = SessionLine(
@@ -182,7 +182,7 @@ async def test_bdd_lot_valuation_attributes_only_sold_profit(test_db_session):
     buy_session = Session(user=user)
     buy_transaction = SessionTransaction(
         type=SessionTransactionType.BUY,
-        status=SessionTransactionStatus.SOLDED,
+        status=None,
     )
     buy_session.transaction = buy_transaction
     buy_line = SessionLine(
