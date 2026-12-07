@@ -1,5 +1,6 @@
 """Business operations for named transaction sessions."""
 
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
@@ -51,8 +52,10 @@ class SessionTransactionService:
         fee: Decimal | None,
         ttc: Decimal,
         type_detail: SessionTransactionTypeDetail,
+        started_at: date | None = None,
+        ended_at: date | None = None,
     ) -> Session:
-        """Create a stackable BUY line with quantity and no lot reference."""
+        """Create a stackable BUY and optional session dates, defaulting to today."""
 
         if quantity < 1:
             raise UnprocessingError("Quantity must be at least 1")
@@ -74,6 +77,7 @@ class SessionTransactionService:
             transaction_session, line = await self._repository.create_buy(
                 user_id=user_id, item_id=item_id, lot_id=None, quantity=quantity,
                 tt=tt, fee=fee, ttc=ttc, type_detail=type_detail,
+                started_at=started_at, ended_at=ended_at,
             )
             await self._lot_service.create_transaction_lot(
                 user_id=user_id,
@@ -95,8 +99,10 @@ class SessionTransactionService:
         ttc: Decimal,
         type_detail: SessionTransactionTypeDetail,
         purchase_quantity: int = 1,
+        started_at: date | None = None,
+        ended_at: date | None = None,
     ) -> Session:
-        """Create the requested number of identical non-stackable BUY sessions."""
+        """Create non-stackable BUY sessions with optional dates, defaulting to today."""
 
         if purchase_quantity < 1:
             raise UnprocessingError("Purchase quantity must be at least 1")
@@ -115,6 +121,7 @@ class SessionTransactionService:
                 transaction_session, line = await self._repository.create_buy(
                     user_id=user_id, item_id=item_id, lot_id=None, quantity=1,
                     tt=tt, fee=fee, ttc=ttc, type_detail=type_detail,
+                    started_at=started_at, ended_at=ended_at,
                 )
                 lot_kwargs = {
                     "user_id": user_id,
@@ -139,8 +146,10 @@ class SessionTransactionService:
         tt: Decimal,
         ttc: Decimal,
         fee: Decimal | None = None,
+        started_at: date | None = None,
+        ended_at: date | None = None,
     ) -> Session:
-        """Create a stackable SELL from active owned lots in FIFO order.
+        """Create a dated stackable SELL from active owned lots in FIFO order.
 
         The sale is accepted when active available lots have at least the
         requested quantity. One
@@ -176,7 +185,8 @@ class SessionTransactionService:
                 )
             await self._lot_service.reserve_for_sale(lots=allocations)
             transaction_session, _lines = await self._repository.create_sell(
-                user_id=user_id, lines=lines, tt=tt, fee=fee, ttc=ttc
+                user_id=user_id, lines=lines, tt=tt, fee=fee, ttc=ttc,
+                started_at=started_at, ended_at=ended_at,
             )
             return transaction_session
 
@@ -188,11 +198,14 @@ class SessionTransactionService:
         tt: Decimal,
         ttc: Decimal,
         fee: Decimal | None = None,
+        started_at: date | None = None,
+        ended_at: date | None = None,
     ) -> Session:
-        """Create a SELL for one owned active unstackable lot.
+        """Create a dated SELL for one owned active unstackable lot.
 
         The lot must represent exactly one item. The sale TT cannot exceed the
-        catalogue TT value; limited tools also require a positive TT.
+        catalogue TT value; limited tools also require a positive TT. Optional
+        session dates default to the database's current-date behavior.
         """
 
         async with transaction_scope(self._session):
@@ -221,6 +234,8 @@ class SessionTransactionService:
                 tt=tt,
                 fee=fee,
                 ttc=ttc,
+                started_at=started_at,
+                ended_at=ended_at,
             )
             return transaction_session
 

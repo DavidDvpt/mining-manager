@@ -1,5 +1,6 @@
 """Persistence operations for named transaction sessions."""
 
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
@@ -36,10 +37,17 @@ class SessionTransactionRepository:
         fee: Decimal | None,
         ttc: Decimal,
         type_detail: SessionTransactionTypeDetail,
+        started_at: date | None = None,
+        ended_at: date | None = None,
     ) -> tuple[Session, SessionLine]:
-        """Create the session, BUY metadata, line, and price details atomically."""
+        """Persist a BUY and its optional historical session dates atomically."""
 
-        transaction_session = Session(user_id=user_id)
+        session_dates = {}
+        if started_at is not None:
+            session_dates["started_at"] = started_at
+        if ended_at is not None:
+            session_dates["ended_at"] = ended_at
+        transaction_session = Session(user_id=user_id, **session_dates)
         transaction_session.transaction = SessionTransaction(
             type=SessionTransactionType.BUY,
             status=None,
@@ -67,8 +75,10 @@ class SessionTransactionRepository:
         tt: Decimal,
         fee: Decimal | None,
         ttc: Decimal,
+        started_at: date | None = None,
+        ended_at: date | None = None,
     ) -> tuple[Session, list[SessionLine]]:
-        """Persist transaction totals and consumed lot lines atomically.
+        """Persist a SELL, its optional historical dates, and consumed lines.
 
         Input dictionaries contain only ``lot_id`` and ``quantity``; monetary
         values belong to the single session transaction.
@@ -82,6 +92,8 @@ class SessionTransactionRepository:
             ttc=ttc,
             transaction_type=SessionTransactionType.SELL,
             status=SessionTransactionStatus.RUNNING,
+            started_at=started_at,
+            ended_at=ended_at,
         )
 
     async def create_consumed(
@@ -92,8 +104,10 @@ class SessionTransactionRepository:
         tt: Decimal,
         fee: Decimal | None,
         ttc: Decimal,
+        started_at: date | None = None,
+        ended_at: date | None = None,
     ) -> tuple[Session, list[SessionLine]]:
-        """Persist a completed CONSUMED session and its material lines."""
+        """Persist a completed CONSUMED session, lines, and optional dates."""
 
         return await self._create_consumed_session(
             user_id=user_id,
@@ -103,6 +117,8 @@ class SessionTransactionRepository:
             ttc=ttc,
             transaction_type=SessionTransactionType.CONSUMED,
             status=SessionTransactionStatus.SOLDED,
+            started_at=started_at,
+            ended_at=ended_at,
         )
 
     async def _create_consumed_session(
@@ -115,10 +131,17 @@ class SessionTransactionRepository:
         ttc: Decimal,
         transaction_type: SessionTransactionType,
         status: SessionTransactionStatus,
+        started_at: date | None = None,
+        ended_at: date | None = None,
     ) -> tuple[Session, list[SessionLine]]:
-        """Persist a session whose lines reference consumed lots."""
+        """Persist a consumed session and optional dates with its lot lines."""
 
-        transaction_session = Session(user_id=user_id)
+        session_dates = {}
+        if started_at is not None:
+            session_dates["started_at"] = started_at
+        if ended_at is not None:
+            session_dates["ended_at"] = ended_at
+        transaction_session = Session(user_id=user_id, **session_dates)
         transaction_session.transaction = SessionTransaction(
             type=transaction_type,
             status=status,

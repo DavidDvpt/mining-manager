@@ -10,6 +10,7 @@ services:
     image: postgres:16-alpine
     container_name: mining-manager-postgres-dev
     restart: unless-stopped
+    command: ['postgres', '-c', 'mining_manager.environment=development']
     environment:
       POSTGRES_USER: mining_manager
       POSTGRES_PASSWORD: mining_manager
@@ -92,6 +93,7 @@ services:
       - '127.0.0.1:${API_PORT:-8040}:8040'
     volumes:
       - ../../apps/api/src:/app/src
+      - ../../apps/api/local-trade-import:/app/local-trade-import
 
   client:
     build:
