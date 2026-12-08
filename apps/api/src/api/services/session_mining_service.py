@@ -407,7 +407,7 @@ class SessionMiningService:
         produced_quantities: dict[UUID, int],
         enhancer_quantities: dict[UUID, int] | None = None,
     ) -> Session:
-        """Atomically settle planned tool decay, recorded enhancer use and produced stock."""
+        """Settle mining results and create inventory lots only for positive quantities."""
 
         async with transaction_scope(self._session):
             mining_session = await self._lock_open_session(session_id=session_id, user_id=user_id)
@@ -485,6 +485,9 @@ class SessionMiningService:
                 await self._session_line_service.set_final_produced_quantity(
                     line=line, quantity=quantity
                 )
+                if quantity == 0:
+                    continue
+
                 await self._lot_service.create_lot(
                     user_id=user_id,
                     kind=LotKind.MATERIAL,

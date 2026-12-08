@@ -161,12 +161,9 @@ export function RefinageModal({
   const refinerCatalogue = useGetApiV1Refiners();
   const catalogue = refinerCatalogue.data ?? [];
   const refinerQueries = useQueries({
-    queries:
-      scope.kind === 'stock'
-        ? catalogue.map((item) =>
-            getGetApiV1LotsUnstackableItemItemIdQueryOptions(item.id),
-          )
-        : [],
+    queries: catalogue.map((item) =>
+      getGetApiV1LotsUnstackableItemItemIdQueryOptions(item.id),
+    ),
   });
   const requirementIds = new Set(
     (recipes.data ?? []).flatMap((recipe) =>
@@ -212,11 +209,12 @@ export function RefinageModal({
   const max = (recipeId: string): number => maxByRecipe.get(recipeId) ?? 0;
 
   const refiners: RefinerChoice[] =
-    scope.kind === 'stock'
-      ? refinerQueries.flatMap((query) => query.data ?? [])
-      : catalogue
-          .filter((item) => item.economy.decay != null)
-          .map((item) => ({ id: item.id, item }));
+    refinerQueries.flatMap((query) =>
+      (query.data ?? []).map((lot) => ({
+        id: lot.id,
+        item: lot.item,
+      })),
+    );
 
   const schema = z
     .object({
@@ -237,6 +235,14 @@ export function RefinageModal({
 
   /** Commit the validated refinement and invalidate the affected queries. */
   async function submit(values: Values): Promise<void> {
+    const selectedRefiner = refiners.find(
+      (refiner) => refiner.id === values.refinerId,
+    );
+    if (!selectedRefiner) {
+      toast.error(t('MINING.REFINAGE_ERROR'));
+      return;
+    }
+
     const common = { recipe_id: values.recipeId, quantity: values.quantity };
     try {
       if (scope.kind === 'mining') {
@@ -246,7 +252,7 @@ export function RefinageModal({
             scope: 'mining',
             mining_session_id: scope.sessionId,
             source_line_id: scope.sourceLineId,
-            refiner_item_id: values.refinerId,
+            refiner_item_id: selectedRefiner.item.id,
           },
         });
         await Promise.all(
