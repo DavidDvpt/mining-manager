@@ -1,7 +1,7 @@
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
 
-# General Guidelines for working with Nx
+## General Guidelines for working with Nx
 
 - For navigating/exploring the workspace, invoke the `nx-workspace` skill first - it has patterns for querying projects, targets, and dependencies
 - When running tasks (for example build, lint, test, e2e, etc.), always prefer running the task through `nx` (i.e. `nx run`, `nx run-many`, `nx affected`) instead of using the underlying tooling directly
@@ -19,26 +19,6 @@
 - USE for: advanced config options, unfamiliar flags, migration guides, plugin configuration, edge cases
 - DON'T USE for: basic generator syntax (`nx g @nx/react:app`), standard commands, things you already know
 - The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
-
-# Code documentation
-
-- Every new or modified function and method must have a concise docstring describing its responsibility, important inputs and validation rules, side effects, and return value when applicable.
-- Keep the documentation close to the implementation and update it whenever the function's behavior changes.
-
-# Frontend forms
-
-- Every application form must be built with `GenericForm`.
-- Form fields must use the shared React Hook Form components (`InputRHF`, `CheckboxRHF`, and equivalent shared RHF field components) so values and validation remain in the form context.
-- Every form must use a Zod schema through `GenericForm` for input validation.
-- Form actions must use `FormButtonsSection`; do not create ad-hoc submit or cancel button rows.
-- Split complex forms into one component per logical subsection and keep each subsection focused on its own fields and validation display.
-
-# Reuse before extension
-
-- Before adding a function, helper, service method, repository query, or API endpoint, search the existing services, repositories, controllers, generated client, and shared helpers for an equivalent capability.
-- Prefer reusing or extending the existing domain-owned implementation over introducing a parallel abstraction or endpoint.
-- Preserve the existing OpenAPI surface when it already supports the use case; add a new endpoint only when the existing contract cannot support the requirement.
-- After every API endpoint addition or modification, run `npm run api:update` from the workspace root to regenerate the frontend client with Orval and run the client typecheck. Use the generated OpenAPI client and types in the frontend.
 
 <!-- nx configuration end-->
 
