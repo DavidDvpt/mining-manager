@@ -6,3 +6,4 @@ export * from './modal';
 export * from './mining';
 export * from './route';
 export * from './claim';
+export * from './refinage';

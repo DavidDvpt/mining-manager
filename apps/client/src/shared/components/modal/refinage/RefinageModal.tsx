@@ -1,24 +1,12 @@
-import { useEffect } from 'react';
-import { useFormContext, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { useQueryClient, useQueries } from '@tanstack/react-query';
 import { Label } from '@em-app/ui';
-import {
-  InputRHF,
-  ModalForm,
-  RadioRHF,
-  RadioRHFItem,
-  SelectRHF,
-} from '@em-app/form-rhf';
+import { ModalForm, RadioRHF, RadioRHFItem } from '@em-app/form-rhf';
 import { SubSection } from '@/shared/components';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { getItemImageUrl } from '@/config/images';
 import { useTranslations } from '@/i18n/useTranslations';
-import type {
-  ItemSummaryResponse,
-  MiningProducedLineResponse,
-} from '@/api/generated/model';
 import {
   getGetApiV1LotsItemIdQueryKey,
   getGetApiV1LotsItemIdQueryOptions,
@@ -41,120 +29,19 @@ import {
 } from './refinageAvailability';
 import styles from './refinage-modal.module.scss';
 import choiceStyles from '../itemChoiceModal/item-choice-modal.module.scss';
-
-type Values = { recipeId: string; refinerId: string; quantity: number };
-type Scope =
-  | { kind: 'stock' }
-  | {
-      kind: 'mining';
-      sessionId: string;
-      sourceLineId: string;
-      lines: MiningProducedLineResponse[];
-    };
-type Props = { originId: string; scope: Scope; onCancel: () => void };
-type RefinerChoice = {
-  id: string;
-  item: Pick<ItemSummaryResponse, 'id' | 'imgId' | 'name'>;
-};
-
-/** Keep the requested quantity synchronized with the selected recipe maximum. */
-function RefinageQuantity({
-  max,
-}: {
-  max: (recipeId: string) => number;
-}): import('react').JSX.Element {
-  const { t } = useTranslations();
-  const { setValue } = useFormContext<Values>();
-
-  const recipeId = useWatch<Values>({ name: 'recipeId' });
-
-  const maximum = max(String(recipeId ?? ''));
-
-  useEffect(() => {
-    if (maximum > 0) setValue('quantity', maximum);
-  }, [maximum, setValue]);
-
-  return (
-    <InputRHF
-      name="quantity"
-      label={t('MINING.REFINAGE_QUANTITY')}
-      type="number"
-      min={1}
-      max={maximum || undefined}
-    />
-  );
-}
-
-/** Render the dependent refiner and quantity fields after a result is selected. */
-function RefinageDependentFields({
-  refiners,
-  max,
-  catalogue,
-}: {
-  refiners: RefinerChoice[];
-  max: (recipeId: string) => number;
-  catalogue: Array<{ id: string; economy: { decay: string | null } }>;
-}): import('react').JSX.Element | null {
-  const { t } = useTranslations();
-  const recipeId = useWatch<Values>({ name: 'recipeId' });
-  const refinerId = useWatch<Values>({ name: 'refinerId' });
-  const quantity = useWatch<Values>({ name: 'quantity' });
-
-  const selected = refiners.find((refiner) => refiner.id === refinerId);
-  const clicks =
-    selected && typeof quantity === 'number'
-      ? quantity
-      : max(String(recipeId ?? ''));
-  const options = refiners.map((refiner) => {
-    const decay = catalogue.find((item) => item.id === refiner.item.id)?.economy
-      .decay;
-    const cost =
-      decay == null
-        ? '—'
-        : (Number(decay) * Math.max(0, clicks)).toLocaleString(undefined, {
-            maximumFractionDigits: 8,
-          });
-    return {
-      value: refiner.id,
-      label: `${refiner.item.name} · ${cost}`,
-      content: (
-        <span className={styles.refinerOption}>
-          <span className={styles.card}>
-            <EntropiaImage
-              url={getItemImageUrl(refiner.item.imgId)}
-              alt={refiner.item.name}
-              size="small"
-            />
-            {refiner.item.name}
-          </span>
-          <span className={styles.refinerCost}>{cost}</span>
-        </span>
-      ),
-    };
-  });
-  if (!recipeId) return null;
-
-  return (
-    <section aria-labelledby="refiner-selection-title">
-      <Label id="refiner-selection-title">{t('MINING.REFINAGE_REFINER')}</Label>
-      <SelectRHF
-        name="refinerId"
-        label={t('MINING.REFINAGE_REFINER')}
-        labelHidden
-        trigger={selected?.item.name ?? t('MINING.REFINAGE_CHOOSE_REFINER')}
-        options={options}
-      />
-      {selected && <RefinageQuantity max={max} />}
-    </section>
-  );
-}
+import { RefinageDependentFields } from './RefinageDependentFields';
+import type {
+  RefinageProps,
+  RefinageRefinerChoice,
+  RefinageValues,
+} from '@/shared/types/refinage';
 
 /** Prepare and submit the same recipe form against stock or the open session's loot. */
 export function RefinageModal({
   originId,
   scope,
   onCancel,
-}: Props): import('react').JSX.Element {
+}: RefinageProps): import('react').JSX.Element {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
   const recipes = useGetApiV1RefinageRecipeOriginId(originId);
@@ -208,7 +95,7 @@ export function RefinageModal({
   /** Return the supported click count for the selected recipe in this scope. */
   const max = (recipeId: string): number => maxByRecipe.get(recipeId) ?? 0;
 
-  const refiners: RefinerChoice[] =
+  const refiners: RefinageRefinerChoice[] =
     refinerQueries.flatMap((query) =>
       (query.data ?? []).map((lot) => ({
         id: lot.id,
@@ -234,7 +121,7 @@ export function RefinageModal({
     });
 
   /** Commit the validated refinement and invalidate the affected queries. */
-  async function submit(values: Values): Promise<void> {
+  async function submit(values: RefinageValues): Promise<void> {
     const selectedRefiner = refiners.find(
       (refiner) => refiner.id === values.refinerId,
     );
@@ -304,7 +191,7 @@ export function RefinageModal({
   }
 
   return (
-    <ModalForm<Values>
+    <ModalForm<RefinageValues>
       open
       onOpenChange={(nextOpen): void => {
         if (!nextOpen) onCancel();
