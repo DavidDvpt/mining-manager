@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
-import { Label } from '@em-app/ui';
 import { SelectRHF } from '@em-app/form-rhf';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { getItemImageUrl } from '@/config/images';
@@ -70,12 +69,10 @@ export function RefinageDependentFields({
   if (!recipeId) return null;
 
   return (
-    <section aria-labelledby="refiner-selection-title">
-      <Label id="refiner-selection-title">{t('MINING.REFINAGE_REFINER')}</Label>
+    <section className={styles.dependentFields} aria-label={t('MINING.REFINAGE_REFINER')}>
       <SelectRHF
         name="refinerId"
         label={t('MINING.REFINAGE_REFINER')}
-        labelHidden
         trigger={selected?.item.name ?? t('MINING.REFINAGE_CHOOSE_REFINER')}
         options={options}
       />

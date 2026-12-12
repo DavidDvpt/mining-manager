@@ -46,7 +46,7 @@ function combineRefiners(
 export function RefinageModal({
   source,
   onCancel,
-}: RefinageProps): import('react').JSX.Element {
+}: RefinageProps): import('react').JSX.Element | null {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
   const { originId, sessionId, recipes, max, isError } =
@@ -92,6 +92,8 @@ export function RefinageModal({
 
   /** Commit the validated refinement and invalidate the affected queries. */
   async function submit(values: RefinageValues): Promise<void> {
+    if (!source) return;
+
     const selectedRefiner = refiners.find(
       (refiner) => refiner.id === values.refinerId,
     );
@@ -158,6 +160,8 @@ export function RefinageModal({
     }
   }
 
+  if (!source) return null;
+
   return (
     <ModalForm<RefinageValues>
       open
@@ -201,7 +205,7 @@ export function RefinageModal({
           ))}
         </RadioRHF>
       </SubSection>
-      {source.scope === 'mining' && (
+      {source?.scope === 'mining' && (
         <p>{t('MINING.REFINAGE_ESTIMATED_DECAY')}</p>
       )}
       <RefinageDependentFields

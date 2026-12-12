@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import {
   getGetApiV1MiningSessionIdLinesQueryKey,
+  getGetApiV1RefinageRecipeOriginIdQueryKey,
   getGetApiV1StorageMaterialStockQueryKey,
   useGetApiV1MiningSessionIdLines,
   useGetApiV1RefinageRecipeOriginId,
@@ -16,37 +17,42 @@ import {
 const emptyRecipes: RefinageRecipeResponse[] = [];
 
 /** Load recipe availability within the selected inventory or mining scope. */
-export function useRefinageAvailability(source: RefinageRouteState) {
+export function useRefinageAvailability(source: RefinageRouteState | undefined) {
   const originId =
-    source.scope === 'stock'
+    source?.scope === 'stock'
       ? source.itemRow.id
-      : (source.sessionLine.itemId ?? '');
+      : (source?.sessionLine?.itemId ?? '');
   const sessionId =
-    source.scope === 'mining' ? source.sessionLine.sessionId : '';
+    source?.scope === 'mining' ? source.sessionLine.sessionId : '';
 
-  const recipes = useGetApiV1RefinageRecipeOriginId(originId);
+  const recipes = useGetApiV1RefinageRecipeOriginId(originId, {
+    query: {
+      queryKey: getGetApiV1RefinageRecipeOriginIdQueryKey(originId),
+      enabled: !!originId,
+    },
+  });
 
   const miningLines = useGetApiV1MiningSessionIdLines(sessionId, {
     query: {
       queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
-      enabled: source.scope === 'mining',
+      enabled: source?.scope === 'mining',
     },
   });
 
   const stock = useGetApiV1StorageMaterialStock({
     query: {
       queryKey: getGetApiV1StorageMaterialStockQueryKey(),
-      enabled: source.scope === 'stock',
+      enabled: source?.scope === 'stock',
     },
   });
 
-  const scope = source.scope;
-  const sourceLineId = source.scope === 'mining' ? source.sessionLine.id : null;
+  const scope = source?.scope;
+  const sourceLineId = source?.scope === 'mining' ? source.sessionLine.id : null;
   const isPending =
     recipes.isPending ||
     (scope === 'stock' ? stock.isPending : miningLines.isPending);
   const isError =
-    recipes.isError ||
+    !source || recipes.isError ||
     (scope === 'stock' ? stock.isError : miningLines.isError);
 
   const maxByRecipe = useMemo(() => {

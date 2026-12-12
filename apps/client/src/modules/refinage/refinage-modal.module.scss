@@ -3,6 +3,14 @@
   gap: 0.5rem;
   margin-block: 0.75rem;
 }
+.dependentFields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.quantity {
+  width: 50%;
+}
 .card {
   display: flex;
   align-items: center;
@@ -23,6 +31,6 @@
   color: var(--text-muted);
   cursor: not-allowed;
 }
-.actions {
+.actions.actions {
   margin-top: 1rem;
 }
