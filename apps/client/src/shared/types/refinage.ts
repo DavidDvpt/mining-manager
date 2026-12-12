@@ -2,6 +2,7 @@ import type {
   ItemSummaryResponse,
   MiningProducedLineResponse,
 } from '@/api/generated/model';
+import type { ItemRow } from './listItem';
 
 export type RefinageValues = {
   recipeId: string;
@@ -9,18 +10,12 @@ export type RefinageValues = {
   quantity: number;
 };
 
-export type RefinageScope =
-  | { kind: 'stock' }
-  | {
-      kind: 'mining';
-      sessionId: string;
-      sourceLineId: string;
-      lines: MiningProducedLineResponse[];
-    };
+export type RefinageRouteState =
+  | { scope: 'stock'; itemRow: ItemRow; sessionLine?: never }
+  | { scope: 'mining'; sessionLine: MiningProducedLineResponse; itemRow?: never };
 
 export type RefinageProps = {
-  originId: string;
-  scope: RefinageScope;
+  source: RefinageRouteState;
   onCancel: () => void;
 };
 

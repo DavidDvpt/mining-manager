@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Label } from '@em-app/ui';
 import { SelectRHF } from '@em-app/form-rhf';
@@ -22,16 +23,23 @@ export function RefinageDependentFields({
   catalogue: Array<{ id: string; economy: { decay: string | null } }>;
 }): import('react').JSX.Element | null {
   const { t } = useTranslations();
+
   const recipeId = useWatch<RefinageValues>({ name: 'recipeId' });
+
   const refinerId = useWatch<RefinageValues>({ name: 'refinerId' });
+
   const quantity = useWatch<RefinageValues>({ name: 'quantity' });
 
-  const selected = refiners.find((refiner) => refiner.id === refinerId);
+  const selected = useMemo(
+    () => refiners.find((refiner) => refiner.id === refinerId),
+    [refiners, refinerId],
+  );
+
   const clicks =
     selected && typeof quantity === 'number'
       ? quantity
       : max(String(recipeId ?? ''));
-  const options = refiners.map((refiner) => {
+  const options = useMemo(() => refiners.map((refiner) => {
     const decay = catalogue.find((item) => item.id === refiner.item.id)?.economy
       .decay;
     const cost =
@@ -57,7 +65,8 @@ export function RefinageDependentFields({
         </span>
       ),
     };
-  });
+  }), [refiners, catalogue, clicks]);
+
   if (!recipeId) return null;
 
   return (

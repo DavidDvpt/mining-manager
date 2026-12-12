@@ -1,7 +1,7 @@
 import BuyTransactionRoute from '@/pages/itemPage/BuyTransactionRoute';
 import SellTransactionRoute from '@/pages/itemPage/SellTransactionRoute';
 import ToolEditRoute from '@/pages/itemPage/ToolEditRoute';
-import RefinageRoute from '@/pages/itemPage/RefinageRoute';
+import { RefinageRoute } from '@/modules/refinage';
 import { Route } from 'react-router-dom';
 import { JSX } from 'react/jsx-runtime';
 

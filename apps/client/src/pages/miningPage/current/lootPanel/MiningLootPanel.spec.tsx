@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { RefinageModal } from '@/shared/components/modal/refinage';
+import { RefinageModal } from '@/modules/refinage';
 import { MiningLootPanel } from './MiningLootPanel';
 
 vi.stubGlobal(
@@ -322,8 +322,14 @@ it('still refines inventory using the stock quantities and refiner lot', async (
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RefinageModal
-        originId="a"
-        scope={{ kind: 'stock' }}
+        source={{
+          scope: 'stock',
+          itemRow: {
+            id: 'a', name: 'Zinc Ore', kind: 'material', imageUrl: null,
+            isRare: false, isUntradeable: false, tt: null, decay: null,
+            stock: 8, details: { type: { id: 'ore', name: 'Ore' } },
+          },
+        }}
         onCancel={vi.fn()}
       />
     </QueryClientProvider>,

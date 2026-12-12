@@ -12,6 +12,7 @@ import { RequireAuth } from '@/router/guards/RequireAuth';
 import itemRoutes from '@/router/itemRoutes';
 import { useGetApiV1MaterialTypes } from '@/api/generated/miningManagerAPI';
 import { toSlug } from '@/shared/utils/string';
+import { RefinageRoute } from '@/modules/refinage';
 
 /** Render the public and authenticated business routes. */
 export function AppRouter(): import('react').JSX.Element {
@@ -41,7 +42,9 @@ export function AppRouter(): import('react').JSX.Element {
               }
             />
             <Route path=":sessionId">
-              <Route path="current" element={<MiningSessionCurrent />} />
+              <Route path="current" element={<MiningSessionCurrent />}>
+                <Route path=":id/refinage" element={<RefinageRoute />} />
+              </Route>
               <Route path="close" element={<MiningSessionCurrent close />} />
             </Route>
           </Route>

@@ -4,6 +4,7 @@ import { useTranslations } from '@/i18n/useTranslations';
 import {
   useLocation,
   useNavigate,
+  Outlet,
   useOutletContext,
   useParams,
 } from 'react-router-dom';
@@ -71,6 +72,7 @@ export function MiningSessionCurrent({
           isError={current.isError}
         />
       </Section>
+      <Outlet />
     </Panel>
   );
 }

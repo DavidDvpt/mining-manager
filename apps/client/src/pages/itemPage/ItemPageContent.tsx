@@ -85,7 +85,7 @@ export function ItemPageContent({
           onBuy={(row) => handleClick(row, 'buy')}
           onSell={(row) => handleClick(row, 'sell')}
           onEdit={(row) => handleClick(row, 'edit')}
-          onRefine={(row) => navigate(`${row.id}/refinage`)}
+          onRefine={(row) => navigate(`${row.id}/refinage`, { state: { scope: 'stock', itemRow: row } })}
         />
       </Section>
       <Outlet context={{ kind }} />
