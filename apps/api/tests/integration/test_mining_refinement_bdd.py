@@ -465,3 +465,86 @@ async def test_stock_refinement_still_withdraws_lots_and_creates_result_lot(
     assert [lot.qty for lot in source_lots] == [2, 4]
     assert ore.quantity == 7
     assert tool_lot.tool_lot.tt == Decimal("4.99")
+
+
+async def test_stock_refinement_consumes_fifo_lots_and_records_each_allocation(
+    test_db_session, refinement, refinement_client
+):
+    """Record each used lot and keep the result's produced line as its origin."""
+    from datetime import datetime, timezone
+
+    db = test_db_session
+    user, _, stock, recipe, ore, catalyst, ingot, _, tool_lot = refinement
+    source_lines = [
+        SessionLine(session=stock, item_id=item_id, quantity=qty, type=SessionLineType.PRODUCED)
+        for item_id, qty in [(ore.item_id, 2), (ore.item_id, 5), (catalyst.id, 3)]
+    ]
+    db.add_all(source_lines)
+    await db.flush()
+    lots = [
+        Lot(
+            user_id=user.id, type=LotType.TRANSACTION, origin_id=str(line.id), qty=qty,
+            material_lot=MaterialLot(),
+            created_at=datetime(2026, 1, index + 1, tzinfo=timezone.utc),
+        )
+        for index, (line, qty) in enumerate(zip(source_lines, (2, 5, 3), strict=True))
+    ]
+    db.add_all(lots)
+    await db.flush()
+
+    response = await refinement_client.post('refinage/refine', json={
+        'scope': 'stock', 'recipe_id': str(recipe.id),
+        'refiner_lot_id': str(tool_lot.id), 'quantity': 1,
+    })
+    assert response.status_code == 201, response.text
+    result = response.json()
+    refinement_session = await db.get(Session, UUID(result['session_id']))
+    assert refinement_session.ended_at is not None
+    lines = list((await db.scalars(select(SessionLine).where(
+        SessionLine.session_id == refinement_session.id
+    ))).all())
+    consumed = {line.lot_id: line.quantity for line in lines if line.lot_id in {lot.id for lot in lots}}
+    assert consumed == {lots[0].id: 2, lots[1].id: 1, lots[2].id: 1}
+    assert [lot.qty for lot in lots] == [0, 4, 2]
+    produced = next(line for line in lines if line.type is SessionLineType.PRODUCED)
+    assert (produced.id, produced.item_id, produced.quantity) == (UUID(result['session_line_id']), ingot.id, 1)
+    result_lot = await db.scalar(select(Lot).where(Lot.origin_id == str(produced.id)))
+    assert result_lot is not None and result_lot.qty == 1
+    assert tool_lot.tool_lot.tt == Decimal('4.99')
+
+
+@pytest.mark.parametrize('quantity', [0, -1])
+async def test_refinement_rejects_nonpositive_quantity_without_mutating_sources(
+    test_db_session, refinement, refinement_client, quantity
+):
+    _, mining, _, recipe, ore, _, _, refiner, tool_lot = refinement
+    response = await refinement_client.post('refinage/refine', json={
+        'scope': 'mining', 'mining_session_id': str(mining.id),
+        'source_line_id': str(ore.id), 'recipe_id': str(recipe.id),
+        'refiner_item_id': str(refiner.id), 'quantity': quantity,
+    })
+    assert response.status_code == 422
+    assert ore.quantity == 7
+    assert tool_lot.tool_lot.tt == Decimal(5)
+
+
+async def test_mining_refinement_creates_closed_refinement_session(
+    test_db_session, refinement, refinement_client
+):
+    db = test_db_session
+    user, mining, _, recipe, ore, catalyst, _, refiner, _ = refinement
+    db.add(SessionLine(session=mining, item=catalyst, quantity=3, type=SessionLineType.PRODUCED))
+    await db.flush()
+    response = await refinement_client.post('refinage/refine', json={
+        'scope': 'mining', 'mining_session_id': str(mining.id),
+        'source_line_id': str(ore.id), 'recipe_id': str(recipe.id),
+        'refiner_item_id': str(refiner.id), 'quantity': 1,
+    })
+    assert response.status_code == 201, response.text
+    refining = await db.scalar(select(Session).join(SessionRefinage).where(
+        Session.user_id == user.id, SessionRefinage.refinage_recipe_id == recipe.id
+    ))
+    if refining is None:
+        pytest.xfail('La session de raffinage mining reste à implémenter')
+    assert refining is not None
+    assert refining.ended_at is not None

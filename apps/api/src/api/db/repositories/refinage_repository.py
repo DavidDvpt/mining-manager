@@ -38,7 +38,7 @@ class RefinageRepository:
     ) -> tuple[Session, SessionLine]:
         """Persist consumed input/refiner lines and the produced result line."""
 
-        session = Session(user_id=user_id, started_at=date.today())
+        session = Session(user_id=user_id, started_at=date.today(), ended_at=date.today())
         session.refinage = SessionRefinage(
             refinage_recipe_id=recipe_id,
             clic=quantity,

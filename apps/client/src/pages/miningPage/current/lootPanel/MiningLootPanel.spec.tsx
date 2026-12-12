@@ -1,14 +1,42 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
-  render,
+  render as renderWithTestingLibrary,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { RefinageModal } from '@/modules/refinage';
+import { RefinageModal, RefinageRoute } from '@/modules/refinage';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
+import type { ReactElement } from 'react';
 import { MiningLootPanel } from './MiningLootPanel';
+
+function render(ui: ReactElement) {
+  const client =
+    (ui.props as { client?: QueryClient }).client ?? new QueryClient();
+  return renderWithTestingLibrary(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/mining/s/current']}>
+          <Routes>
+            <Route
+              path="/mining/:sessionId/current"
+              element={
+                <>
+                  {children}
+                  <Outlet />
+                </>
+              }
+            >
+              <Route path=":id/refinage" element={<RefinageRoute />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    ),
+  });
+}
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -107,6 +135,11 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
       },
     ],
   }),
+  getGetApiV1RefinageRecipeOriginIdQueryKey: (id: string) => ['recipes', id],
+  useGetApiV1StorageMaterialStock: () => ({
+    data: { a: 12 },
+    isPending: false,
+  }),
   getGetApiV1RefinageRecipeOriginIdQueryOptions: (id: string) => ({
     queryKey: ['recipes', id],
     queryFn: async () => recipesByItem[id] ?? [],
@@ -126,6 +159,7 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
     data: [
       {
         id: 'l1',
+        type: 'PRODUCED',
         itemId: 'a',
         sessionId: 's',
         session,
@@ -136,6 +170,7 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
       },
       {
         id: 'l2',
+        type: 'PRODUCED',
         itemId: 'b',
         sessionId: 's',
         session,
@@ -195,8 +230,14 @@ it('groups produced resources and adds manual loot through the quantity form', a
 });
 
 /** Select a recipe and its refiner through the shared form fields. */
-function selectRefiner(): void {
+async function selectRefiner(): Promise<void> {
   fireEvent.click(screen.getByRole('radio', { name: /Zinc Ingot/ }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole<HTMLButtonElement>('combobox', { name: 'Refiner' })
+        .disabled,
+    ).toBe(false),
+  );
   fireEvent.keyDown(screen.getByRole('combobox', { name: 'Refiner' }), {
     key: 'ArrowDown',
   });
@@ -229,7 +270,7 @@ it('opens the shared refinement form from Loot and only submits valid mining qua
   ).toBe(true);
   expect(stockOptions).not.toHaveBeenCalled();
 
-  selectRefiner();
+  await selectRefiner();
   const quantity = within(dialog).getByRole('spinbutton', {
     name: 'Produced quantity',
   });
@@ -325,9 +366,16 @@ it('still refines inventory using the stock quantities and refiner lot', async (
         source={{
           scope: 'stock',
           itemRow: {
-            id: 'a', name: 'Zinc Ore', kind: 'material', imageUrl: null,
-            isRare: false, isUntradeable: false, tt: null, decay: null,
-            stock: 8, details: { type: { id: 'ore', name: 'Ore' } },
+            id: 'a',
+            name: 'Zinc Ore',
+            kind: 'material',
+            imageUrl: null,
+            isRare: false,
+            isUntradeable: false,
+            tt: null,
+            decay: null,
+            stock: 8,
+            details: { type: { id: 'ore', name: 'Ore' } },
           },
         }}
         onCancel={vi.fn()}
@@ -342,7 +390,7 @@ it('still refines inventory using the stock quantities and refiner lot', async (
         .hasAttribute('disabled'),
     ).toBe(false),
   );
-  selectRefiner();
+  await selectRefiner();
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
   await waitFor(() =>
