@@ -36,11 +36,11 @@ def upgrade() -> None:
         sa.Column("longitude", sa.Integer(), nullable=True),
         sa.Column(
             "created_at",
-            sa.Date(),
+            sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
             nullable=False,
         ),
-        sa.Column("updated_at", sa.Date(), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
             "depleted",
             sa.Boolean(),

@@ -1,6 +1,6 @@
 """create mining loot and planet relation tables"""
 
-from datetime import date
+from datetime import datetime, timezone
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -205,8 +205,13 @@ def upgrade() -> None:
         ),
         sa.Column("type", session_loot_type, nullable=False),
         sa.Column("resource_id", sa.Uuid(), nullable=False),
-        sa.Column("created_at", sa.Date(), server_default=sa.text("now()"), nullable=False),
-        sa.Column("updated_at", sa.Date(), nullable=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
@@ -225,12 +230,16 @@ def upgrade() -> None:
         "session_loot",
         sa.column("resource_id", sa.Uuid()),
         sa.column("type", session_loot_type),
-        sa.column("created_at", sa.Date()),
+        sa.column("created_at", sa.DateTime(timezone=True)),
     )
     op.bulk_insert(
         loot_table,
         [
-            {"resource_id": UUID(resource_id), "type": loot_type, "created_at": date(2026, 11, 28)}
+            {
+                "resource_id": UUID(resource_id),
+                "type": loot_type,
+                "created_at": datetime(2026, 11, 28, tzinfo=timezone.utc),
+            }
             for resource_id, loot_type in SESSION_LOOT
         ],
     )

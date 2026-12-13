@@ -11,8 +11,6 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     Numeric,
-    String,
-    cast,
     text,
 )
 from sqlalchemy import Enum as SqlEnum
@@ -54,7 +52,9 @@ class Lot(Base):
         SqlEnum(LotType, name="lot_type"),
         nullable=False,
     )
-    origin_id: Mapped[str] = mapped_column(String(), nullable=False)
+    origin_id: Mapped[UUID] = mapped_column(
+        PostgresUUID(as_uuid=True), nullable=False
+    )
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     final_valuation: Mapped[Decimal] = mapped_column(
         Numeric(), nullable=False, server_default=text("0")
@@ -88,7 +88,7 @@ class Lot(Base):
     )
     user: Mapped["User"] = relationship()
     origin: Mapped["SessionLine | None"] = relationship(
-        primaryjoin=lambda: foreign(Lot.origin_id) == cast(SessionLine.id, String),
+        primaryjoin=lambda: foreign(Lot.origin_id) == SessionLine.id,
         viewonly=True,
         uselist=False,
     )

@@ -27,7 +27,7 @@ def upgrade() -> None:
         ),
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column("type", lot_and_session_type, nullable=False),
-        sa.Column("origin_id", sa.String(), nullable=False),
+        sa.Column("origin_id", sa.Uuid(), nullable=False),
         sa.Column("qty", sa.Integer(), nullable=False),
         sa.Column(
             "final_valuation", sa.Numeric(), server_default=sa.text("0"), nullable=False
@@ -156,7 +156,7 @@ def upgrade() -> None:
                                THEN 'refiner'
                        END
                 FROM lot l
-                JOIN session_line sl ON sl.id::text = l.origin_id
+                JOIN session_line sl ON sl.id = l.origin_id
                 WHERE l.id = $1
             $query$ INTO owner_id, tool_category USING NEW.lot_id;
 
@@ -173,7 +173,7 @@ def upgrade() -> None:
                 UPDATE tool_lot tl
                 SET is_default = false
                 FROM lot l
-                JOIN session_line sl ON sl.id::text = l.origin_id
+                JOIN session_line sl ON sl.id = l.origin_id
                 WHERE tl.lot_id = l.id
                   AND l.user_id = $1
                   AND tl.lot_id <> $3

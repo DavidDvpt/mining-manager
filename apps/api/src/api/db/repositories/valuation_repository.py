@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import String, and_, case, cast, func, literal, or_, select
+from sqlalchemy import and_, case, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -77,7 +77,7 @@ class ValuationRepository:
                 ).label("remaining_purchase_percent"),
             )
             .select_from(Lot)
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .outerjoin(
                 SessionTransaction,
                 SessionTransaction.session_id == SessionLine.session_id,
@@ -131,7 +131,7 @@ class ValuationRepository:
                     SessionRefinage.session_id.label("refinage_session_id"),
                 )
                 .select_from(Lot)
-                .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+                .join(SessionLine, SessionLine.id == Lot.origin_id)
                 .join(Session, Session.id == SessionLine.session_id)
                 .outerjoin(SessionTransaction, SessionTransaction.session_id == Session.id)
                 .outerjoin(SessionMining, SessionMining.session_id == Session.id)
@@ -163,7 +163,7 @@ class ValuationRepository:
                 .select_from(SessionLine)
                 .join(Session, Session.id == SessionLine.session_id)
                 .join(Lot, Lot.id == SessionLine.lot_id)
-                .outerjoin(origin, cast(origin.id, String) == Lot.origin_id)
+                .outerjoin(origin, origin.id == Lot.origin_id)
                 .outerjoin(Economy, Economy.item_id == origin.item_id)
                 .outerjoin(SessionLineDecay, SessionLineDecay.session_line_id == SessionLine.id)
                 .outerjoin(SessionTransaction, SessionTransaction.session_id == Session.id)

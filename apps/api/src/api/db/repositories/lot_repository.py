@@ -4,7 +4,7 @@ from collections.abc import Collection
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import String, cast, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -37,7 +37,7 @@ class LotRepository:
             return []
         statement = (
             select(Lot.id, SessionTransaction.tt, SessionTransaction.ttc)
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .join(SessionTransaction, SessionTransaction.session_id == SessionLine.session_id)
             .where(
                 Lot.user_id == user_id,
@@ -69,7 +69,7 @@ class LotRepository:
         lot = Lot(
             user_id=user_id,
             type=lot_type,
-            origin_id=str(session_line.id),
+            origin_id=session_line.id,
             qty=quantity,
             final_valuation=final_valuation,
             is_active=True,
@@ -100,7 +100,7 @@ class LotRepository:
 
         statement = (
             select(Lot)
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .options(
                 joinedload(Lot.origin).joinedload(SessionLine.item),
                 joinedload(Lot.tool_lot),
@@ -118,7 +118,7 @@ class LotRepository:
 
         statement = (
             select(Lot)
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .options(
                 joinedload(Lot.origin)
                 .joinedload(SessionLine.item)
@@ -164,7 +164,7 @@ class LotRepository:
 
         statement = (
             select(Lot)
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .options(
                 joinedload(Lot.origin)
                 .joinedload(SessionLine.item)
@@ -201,7 +201,7 @@ class LotRepository:
             return []
         statement = (
             select(Lot)
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .join(ToolLot, ToolLot.lot_id == Lot.id)
             .options(
                 joinedload(Lot.origin).joinedload(SessionLine.item).joinedload(Item.economy),
@@ -245,7 +245,7 @@ class LotRepository:
             return {}
         statement = (
             select(SessionLine.session_id, func.sum(Lot.final_valuation))
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .join(Session, Session.id == SessionLine.session_id)
             .where(
                 Lot.user_id == user_id,
@@ -327,7 +327,7 @@ class LotRepository:
 
         return (
             select(Lot)
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .join(Session, Session.id == SessionLine.session_id)
             .join(Item, Item.id == SessionLine.item_id)
             .where(
@@ -362,7 +362,7 @@ class LotRepository:
         statement = (
             select(SessionLine.item_id, func.sum(Lot.qty - Lot.reserved))
             .select_from(Lot)
-            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
             .where(
                 Lot.user_id == user_id,
                 SessionLine.item_id.in_(item_ids),

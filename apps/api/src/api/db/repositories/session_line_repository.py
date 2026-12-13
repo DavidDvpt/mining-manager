@@ -3,7 +3,7 @@
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import String, cast, select, text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -116,7 +116,7 @@ class SessionLineRepository:
 
         statement = (
             select(Lot.id)
-            .where(Lot.origin_id == str(session_line_id))
+            .where(Lot.origin_id == session_line_id)
             .limit(1)
         )
         return await self._session.scalar(statement) is not None
@@ -151,7 +151,7 @@ class SessionLineRepository:
         if unconverted_only:
             origin_lot = (
                 select(Lot.id)
-                .where(Lot.origin_id == cast(SessionLine.id, String))
+                .where(Lot.origin_id == SessionLine.id)
                 .exists()
             )
             statement = statement.where(~origin_lot).execution_options(populate_existing=True)

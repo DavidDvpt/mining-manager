@@ -26,11 +26,11 @@ def upgrade() -> None:
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column(
             "started_at",
-            sa.Date(),
+            sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
             nullable=False,
         ),
-        sa.Column("ended_at", sa.Date(), nullable=True),
+        sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(
             ["user_id"], ["user.id"], ondelete="CASCADE"
         ),
@@ -363,7 +363,7 @@ def upgrade() -> None:
                     FROM session
                     JOIN session_mining ON session_mining.session_id = session.id
                     JOIN lot ON lot.id = NEW.lot_id AND lot.user_id = session.user_id
-                    JOIN session_line origin_line ON origin_line.id::text = lot.origin_id
+                    JOIN session_line origin_line ON origin_line.id = lot.origin_id
                     JOIN enhancer ON enhancer.item_id = origin_line.item_id
                     WHERE session.id = NEW.session_id
                         AND lot.reserved >= NEW.quantity
@@ -405,7 +405,7 @@ def upgrade() -> None:
                     LEFT JOIN lot
                         ON lot.id = session_line.lot_id
                     LEFT JOIN session_line origin_line
-                        ON origin_line.id::text = lot.origin_id
+                        ON origin_line.id = lot.origin_id
                     LEFT JOIN item origin_item
                         ON origin_item.id = origin_line.item_id
                     LEFT JOIN finder
@@ -454,7 +454,7 @@ def upgrade() -> None:
             IF EXISTS (
                 SELECT 1
                 FROM lot
-                WHERE lot.origin_id = OLD.id::text
+                WHERE lot.origin_id = OLD.id
             )
             THEN
                 RAISE EXCEPTION
