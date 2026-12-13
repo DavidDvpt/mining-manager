@@ -162,7 +162,7 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
             id=uuid4(),
             lot=lot,
             type=SessionLineType.CONSUMED,
-            decay=SimpleNamespace(decay_ttc=Decimal(decay)) if decay is not None else None,
+            decay=SimpleNamespace(decay_tt=Decimal(decay)) if decay is not None else None,
         )
         for lot, decay in [
             (finder, 7), (second_finder, 3), (amplifier, 4), (excavator, None)
@@ -288,7 +288,7 @@ async def test_close_consumes_each_finders_allocated_share_once():
             lot=lot,
             lot_id=lot.id,
             type=SessionLineType.CONSUMED,
-            decay=SimpleNamespace(decay_ttc=Decimal(decay)),
+            decay=SimpleNamespace(decay_tt=Decimal(decay)),
         )
         for lot, decay in [(first, 8), (second, 2)]
     ]

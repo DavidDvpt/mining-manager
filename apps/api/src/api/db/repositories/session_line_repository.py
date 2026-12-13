@@ -69,7 +69,7 @@ class SessionLineRepository:
                 session=session,
                 type=SessionLineType.CONSUMED,
                 lot_id=lot_id,
-                decay=SessionLineDecay(decay_ttc=decay),
+                decay=SessionLineDecay(decay_tt=decay),
             )
             for lot_id, decay in tool_lines.items()
         )
@@ -80,9 +80,9 @@ class SessionLineRepository:
 
         await self._session.execute(text("SET LOCAL app.session_line_update_mode = 'close'"))
         if line.decay is None:
-            line.decay = SessionLineDecay(decay_ttc=decay)
+            line.decay = SessionLineDecay(decay_tt=decay)
         else:
-            line.decay.decay_ttc = decay
+            line.decay.decay_tt = decay
         await self._session.flush()
 
     async def create_consumed_enhancer_line(

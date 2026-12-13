@@ -22,7 +22,7 @@ class SessionLineDecay(Base):
         ForeignKey("session_line.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    decay_ttc: Mapped[Decimal] = mapped_column(
+    decay_tt: Mapped[Decimal] = mapped_column(
         Numeric(precision=12, scale=5), nullable=False
     )
 

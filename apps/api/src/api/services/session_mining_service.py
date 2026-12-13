@@ -120,7 +120,7 @@ class SessionMiningService:
             if item is None or lot is None or lot.tool_lot is None:
                 continue
 
-            decay = line.decay.decay_ttc if line.decay is not None else Decimal(0)
+            decay = line.decay.decay_tt if line.decay is not None else Decimal(0)
             if item.finder is not None:
                 finders.append(lot)
             elif item.excavator is not None:
@@ -226,7 +226,7 @@ class SessionMiningService:
                 if item.enhancer is not None and item.enhancer.tool is Tool.FINDER:
                     finder_enhancer = True
                 if line.decay is not None:
-                    decay = line.decay.decay_ttc
+                    decay = line.decay.decay_tt
                     cost_tt += decay
                     price = prices.get(line.lot.id) if line.lot is not None else None
                     cost_ttc += LotValuation.tool_decay_ttc(decay, item, price)
@@ -483,7 +483,7 @@ class SessionMiningService:
                     continue
                 if line.decay is None:
                     raise UnprocessingError("Tool line is missing its planned decay")
-                decay = line.decay.decay_ttc
+                decay = line.decay.decay_tt
                 if tool_decays.get(line.id, decay) != decay:
                     role = "Finder" if item.finder is not None else "Amplifier"
                     raise UnprocessingError(f"{role} decay must match the planned allocation")

@@ -563,7 +563,7 @@ async def test_mining_refinement_creates_closed_refinement_session(
     decay = await db.scalar(select(SessionLineDecay).join(SessionLine).where(
         SessionLine.session_id == refining.id
     ))
-    assert decay.decay_ttc == Decimal('0.01')
+    assert decay.decay_tt == Decimal('0.01')
     assert await db.scalar(select(func.count()).select_from(SessionLineRefinage).join(
         SessionLine, SessionLineRefinage.session_line_id == SessionLine.id
     ).where(SessionLine.session_id == refining.id)) == 0

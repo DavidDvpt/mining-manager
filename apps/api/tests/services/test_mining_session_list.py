@@ -33,7 +33,7 @@ async def test_list_sessions_uses_closed_lot_valuations():
     line = SimpleNamespace(
         type=SessionLineType.CONSUMED,
         lot=SimpleNamespace(id=uuid4(), origin=SimpleNamespace(item=finder)),
-        decay=SimpleNamespace(decay_ttc=Decimal(10)),
+        decay=SimpleNamespace(decay_tt=Decimal(10)),
     )
     produced = _produced_line()
     session = SimpleNamespace(

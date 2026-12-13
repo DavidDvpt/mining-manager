@@ -194,9 +194,9 @@ def upgrade() -> None:
     op.create_table(
         "session_line_decay",
         sa.Column("session_line_id", sa.Uuid(), nullable=False),
-        sa.Column("decay_ttc", sa.Numeric(precision=12, scale=5), nullable=False),
+        sa.Column("decay_tt", sa.Numeric(precision=12, scale=5), nullable=False),
         sa.CheckConstraint(
-            "decay_ttc >= 0",
+            "decay_tt >= 0",
             name="ck_session_line_decay_non_negative",
         ),
         sa.ForeignKeyConstraint(

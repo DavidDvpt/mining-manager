@@ -44,7 +44,7 @@ class RefinageRepository:
             type=SessionLineType.CONSUMED,
             lot_id=refiner_lot_id,
             quantity=1,
-            decay=SessionLineDecay(decay_ttc=decay),
+            decay=SessionLineDecay(decay_tt=decay),
         ))
         await self._session.flush()
         return session
@@ -80,7 +80,7 @@ class RefinageRepository:
                 type=SessionLineType.CONSUMED,
                 lot_id=refiner_lot_id,
                 quantity=1,
-                decay=SessionLineDecay(decay_ttc=decay),
+                decay=SessionLineDecay(decay_tt=decay),
             )
         )
         produced = SessionLine(

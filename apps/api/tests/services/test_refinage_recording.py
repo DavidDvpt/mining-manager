@@ -35,7 +35,7 @@ async def test_mining_refinement_records_each_ingredient_and_refiner_decay():
     }
     assert all(line.type == SessionLineType.CONSUMED for line in session.lines)
     assert [line.lot_id for line in session.lines] == [None, None, refiner_lot_id]
-    assert session.lines[-1].decay.decay_ttc == Decimal('0.02')
+    assert session.lines[-1].decay.decay_tt == Decimal('0.02')
     assert db.flush.await_count == 2
 
 

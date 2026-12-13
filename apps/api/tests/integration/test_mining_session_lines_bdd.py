@@ -177,7 +177,7 @@ async def test_bdd_mining_defers_inventory_changes_until_close(
         ]
 
         tool_lines = (await test_db_session.execute(
-            select(SessionLine.lot_id, SessionLine.id, SessionLineDecay.decay_ttc)
+            select(SessionLine.lot_id, SessionLine.id, SessionLineDecay.decay_tt)
             .join(SessionLine.decay)
             .where(SessionLine.session_id == session_id)
         )).all()
