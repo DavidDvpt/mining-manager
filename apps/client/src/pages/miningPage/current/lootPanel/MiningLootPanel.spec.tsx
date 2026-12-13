@@ -295,7 +295,7 @@ it('opens the shared refinement form from Loot and only submits valid mining qua
         mining_session_id: 's',
         source_line_id: 'l1',
         recipe_id: 'recipe',
-        refiner_item_id: 'tool',
+          refiner_lot_id: 'tool-lot',
         quantity: 1,
       },
     }),

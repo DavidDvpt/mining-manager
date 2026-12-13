@@ -3,6 +3,7 @@ import type {
   FinderResponse,
   ExcavatorResponse,
   FinderAmplifierResponse,
+  EnhancerResponse,
   UnstackableLotResponse,
 } from '@/api/generated/model';
 import { miningSessionFormDefaultValues } from './miningSessionFormSchema';
@@ -84,7 +85,7 @@ describe('mining session calculations', () => {
     ['O', 10, 1],
     ['OE', 15, 2],
   ] as const)(
-    'prices ammo and finder decay for %s',
+    'calculateFinderCosts prices ammo and finder decay for %s',
     (searchType, ammo, decay) => {
       const { equipment, values } = fixture(false);
       const estimate = calculateMiningSession(
@@ -110,6 +111,31 @@ describe('mining session calculations', () => {
     ).toBe(true);
   });
 
+  it('selectMiningTools resolves only the selected owned tool lots', () => {
+    const { equipment, values } = fixture();
+    const estimate = calculateMiningSession(
+      { ...values, finderLotIds: ['f2'], amplifierItemId: 'amp' },
+      equipment,
+    );
+
+    expect(estimate.finder?.id).toBe('finder');
+    expect(estimate.finderLots.map((lot) => lot.id)).toEqual(['f2']);
+    expect(estimate.excavatorLots.map((lot) => lot.id)).toEqual(['e1']);
+    expect(estimate.amplifier?.id).toBe('amp');
+    expect(estimate.amplifierLots.map((lot) => lot.id)).toEqual(['a1', 'a2']);
+  });
+
+  it('calculateSocketTiers uses the minimum finder tier and maximum excavator tier', () => {
+    const { equipment, values } = fixture();
+    equipment.lots[0].tier = 4;
+    equipment.lots[1].tier = 2;
+    equipment.lots[2].tier = 6;
+    const estimate = calculateMiningSession(values, equipment);
+
+    expect(estimate.finderSocketTier).toBe(2);
+    expect(estimate.excavatorSocketTier).toBe(6);
+  });
+
   it('preserves the primary finder and trims trailing lots once covered', () => {
     const { equipment } = fixture();
     const [first, second] = equipment.lots;
@@ -124,7 +150,7 @@ describe('mining session calculations', () => {
     expect(selectUsefulFinders([first, second], 1, false)).toEqual([first]);
   });
 
-  it('allocates decay and ammo starting with the lowest-TT finder', () => {
+  it('allocateFinderDecayByLot consumes finder TT in ascending order', () => {
     const { equipment, values } = fixture();
     equipment.lots[0].tt = '1';
     equipment.lots[1].tt = '0.8';
@@ -132,15 +158,22 @@ describe('mining session calculations', () => {
     expect(estimate.finderLots.map((lot) => lot.id)).toEqual(['f1', 'f2']);
     expect(estimate.finderDecayByLot.f1).toBeCloseTo(0.2);
     expect(estimate.finderDecayByLot.f2).toBe(0.8);
-    expect(estimate.finderAmmoByLot.f1).toBe(20);
-    expect(estimate.finderAmmoByLot.f2).toBe(80);
   });
 
-  it('allocates whole clicks and integer ammunition when a lot runs out mid-click', () => {
+  it('calculateFinderAmmoByLot assigns whole clicks to lots that run out mid-click', () => {
     const { equipment, values } = fixture();
     equipment.lots[0].tt = '0.65';
     equipment.lots[1].tt = '1';
-    equipment.finderPurchasePrices = {
+    const estimate = calculateMiningSession(values, equipment);
+
+    expect(estimate.finderAmmoByLot).toEqual({ f1: 70, f2: 30 });
+  });
+
+  it('calculateFinderTtcByLot applies each limited tool lot purchase ratio', () => {
+    const { equipment, values } = fixture();
+    equipment.lots[0].tt = '0.65';
+    equipment.lots[1].tt = '1';
+    equipment.toolPurchasePrices = {
       f1: { tt: 1, ttc: 1.5 },
       f2: { tt: 1, ttc: 2 },
     };
@@ -150,13 +183,28 @@ describe('mining session calculations', () => {
     expect(estimate.finderTtcByLot.f2).toBeCloseTo(0.7);
   });
 
-  it('estimates TTC using markup only on L tools and leaves ammunition at TT', () => {
+  it('calculateAmplifierTtc prices only the amplifier lots consumed by this session', () => {
     const { equipment, values } = fixture();
-    equipment.finderPurchasePrices = {
+    equipment.toolPurchasePrices = {
+      a1: { tt: 100, ttc: 125 },
+      a2: { tt: 100, ttc: 140 },
+    };
+    const estimate = calculateMiningSession(
+      { ...values, amplifierItemId: 'amp' },
+      equipment,
+    );
+
+    expect(estimate.amplifierTtc).toBe(25);
+  });
+
+  it('calculateAmplifierTtc estimates TTC using markup only on L tools and leaves ammo at TT', () => {
+    const { equipment, values } = fixture();
+    equipment.toolPurchasePrices = {
       f1: { tt: 1, ttc: 1.5 },
       f2: { tt: 1, ttc: 1.5 },
+      a1: { tt: 100, ttc: 125 },
     };
-    equipment.amplifiers[0].economy.avgMuPercent = '125';
+    equipment.amplifiers[0].economy.avgMuPercent = '145';
     const estimate = calculateMiningSession(
       { ...values, amplifierItemId: 'amp' },
       equipment,
@@ -179,11 +227,11 @@ describe('mining session calculations', () => {
       { ...values, amplifierItemId: 'amp' },
       equipment,
     );
-    expect(estimate.totalTtc).toBe(29);
+    expect(estimate.totalTtc).toBe(26);
     expect(calculateMiningSession(values, equipment).totalTtc).toBe(6);
   });
 
-  it('discards each amplifier residue before summing capacities', () => {
+  it('calculateAmplifierClicks discards each amplifier residue before summing capacities', () => {
     const { equipment, values } = fixture();
     expect(
       calculateMiningSession({ ...values, amplifierItemId: 'amp' }, equipment)
@@ -210,5 +258,59 @@ describe('mining session calculations', () => {
     );
     expect(estimate.issues).toEqual([]);
     expect(estimate.amplifierClicks).toBe(Infinity);
+  });
+
+  it('validateMiningSelections reports insufficient finder TT and invalid tool selections', () => {
+    const { equipment, values } = fixture();
+    equipment.lots[0].tt = '0.2';
+    const estimate = calculateMiningSession(
+      {
+        ...values,
+        finderLotIds: ['f1'],
+        excavatorLotIds: ['missing'],
+        amplifierItemId: 'missing',
+      },
+      equipment,
+    );
+
+    expect(estimate.needsMoreFinderTt).toBe(true);
+    expect(estimate.issues.map((issue) => issue.path)).toEqual([
+      'finderLotIds',
+      'excavatorLotIds',
+      'amplifierItemId',
+    ]);
+  });
+
+  it('calculateEnhancedFinderDepth validates sockets and applies finder depth enhancers', () => {
+    const { equipment, values } = fixture();
+    equipment.finders[0].details.depth = '100';
+    equipment.lots[0].tier = 2;
+    equipment.lots[1].tier = 2;
+    equipment.enhancers = [
+      {
+        id: 'depth',
+        details: { tool: 'FINDER', type: 'DEPTH', socket: 1, bonus: '10' },
+      } as EnhancerResponse,
+    ];
+    equipment.enhancerStock.depth = 1;
+    const estimate = calculateMiningSession(
+      { ...values, enhancers: { s1: 'depth' } },
+      equipment,
+    );
+
+    expect(estimate.enhancedFinderDepth).toBeCloseTo(110);
+    expect(estimate.issues).toEqual([]);
+
+    const invalidSocket = calculateMiningSession(
+      { ...values, enhancers: { s2: 'depth' } },
+      equipment,
+    );
+    expect(invalidSocket.enhancedFinderDepth).toBeNull();
+    expect(invalidSocket.issues).toEqual([
+      {
+        path: 'enhancers.s2',
+        message: 'MINING.SETUP.INVALID_ENHANCER',
+      },
+    ]);
   });
 });

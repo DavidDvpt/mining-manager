@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import {
   act,
   fireEvent,
@@ -230,7 +231,7 @@ function mountClaims() {
   }
 
   return {
-    ...render(session()),
+    ...render(session(), { wrapper: MemoryRouter }),
     session,
     client,
     persistence,

@@ -111,7 +111,7 @@ export function RefinageModal({
             scope: 'mining',
             mining_session_id: sessionId,
             source_line_id: source.sessionLine.id,
-            refiner_item_id: selectedRefiner.item.id,
+            refiner_lot_id: selectedRefiner.id,
           },
         });
         await Promise.all(
@@ -120,6 +120,8 @@ export function RefinageModal({
             getGetApiV1ValuationsMiningSessionIdLotsQueryKey(sessionId),
             getGetApiV1MiningCurrentQueryKey(),
             getGetApiV1MiningSessionsQueryKey(),
+            getGetApiV1RefinersStockQueryKey(),
+            getGetApiV1LotsUnstackableItemItemIdQueryKey(selectedRefiner.item.id),
           ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
         );
       } else {
