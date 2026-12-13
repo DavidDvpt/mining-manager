@@ -5,14 +5,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.db.models import Refiner
 from api.db.repositories import RefinerRepository
 
-from .catalogue_service import CatalogueService
+from .catalogue_service import ToolCatalogueService
 from .lot_service import LotService, get_lot_service
 
 
-class RefinerService(CatalogueService[Refiner]):
+class RefinerService(ToolCatalogueService[Refiner]):
     """Provide refiner catalogue use cases."""
 
     catalogue_name = "refiner"
+    tool_attr = "refiner"
+    tool_not_found_message = "Refiner lot not found"
+    tool_required_message = "A refiner lot is required"
 
 
 def get_refiner_service(
