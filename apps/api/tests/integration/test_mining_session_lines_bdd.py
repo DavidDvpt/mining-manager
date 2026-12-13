@@ -4,7 +4,8 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text, update
+from sqlalchemy.exc import DBAPIError
 
 from api.api.deps import get_current_user
 from api.core.config import get_settings
@@ -199,6 +200,22 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
             select(Lot.id, Lot.reserved).where(Lot.id.in_(enhancer_lot_ids))
         )
         assert dict(reserved.all()) == dict(zip(enhancer_lot_ids, [1, 1, 0], strict=True))
+        enhancer_update = update(SessionLine).where(
+            SessionLine.session_id == session_id, SessionLine.lot_id == enhancer_lot_ids[0],
+        )
+        with pytest.raises(DBAPIError, match="Only a reserved mining enhancer quantity"):
+            async with test_db_session.begin_nested():
+                await test_db_session.execute(
+                    text("SET LOCAL app.session_line_update_mode TO DEFAULT")
+                )
+                await test_db_session.execute(enhancer_update.values(quantity=0))
+        with pytest.raises(DBAPIError, match="Only a reserved mining enhancer quantity"):
+            async with test_db_session.begin_nested():
+                await test_db_session.execute(
+                    text("SET LOCAL app.session_line_update_mode = 'enhancer_qty'")
+                )
+                await test_db_session.execute(enhancer_update.values(quantity=2))
+
         transaction_service = get_session_transaction_service(test_db_session)
         with pytest.raises(
             UnprocessingError, match="Insufficient active quantity available to sell",
@@ -244,6 +261,23 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
             close_url, json={"excavators": [{"lineId": excavator_line_id, "decay": "2"}]},
         )
         assert closed.status_code == 200, closed.text
+
+        with pytest.raises(DBAPIError, match="Only an open session can change line quantity"):
+            async with test_db_session.begin_nested():
+                await test_db_session.execute(
+                    text("SET LOCAL app.session_line_update_mode = 'enhancer_qty'")
+                )
+                await test_db_session.execute(enhancer_update.values(quantity=0))
+        with pytest.raises(DBAPIError, match="Only closing may update excavator decay"):
+            async with test_db_session.begin_nested():
+                await test_db_session.execute(
+                    text("SET LOCAL app.session_line_update_mode = 'close'")
+                )
+                await test_db_session.execute(
+                    update(SessionLineDecay)
+                    .where(SessionLineDecay.session_line_id == UUID(excavator_line_id))
+                    .values(decay_tt=Decimal(3))
+                )
 
         balances = await test_db_session.execute(
             select(ToolLot.lot_id, ToolLot.tt).where(ToolLot.lot_id.in_(tool_ids))

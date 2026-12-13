@@ -312,9 +312,6 @@ def upgrade() -> None:
         RETURNS trigger
         LANGUAGE plpgsql
         AS $$
-        DECLARE
-            available_quantity integer;
-            used_quantity integer;
         BEGIN
             IF NEW.id IS DISTINCT FROM OLD.id
                 OR NEW.session_id IS DISTINCT FROM OLD.session_id
@@ -324,11 +321,11 @@ def upgrade() -> None:
             THEN
                 RAISE EXCEPTION 'Session line identity and type are immutable';
             END IF;
-
+        
             IF NEW.quantity IS NOT DISTINCT FROM OLD.quantity THEN
                 RETURN NEW;
             END IF;
-
+        
             IF NOT EXISTS (
                 SELECT 1
                 FROM session
@@ -338,13 +335,14 @@ def upgrade() -> None:
             THEN
                 RAISE EXCEPTION 'Only an open session can change line quantity';
             END IF;
-
+        
             IF current_setting('app.session_line_update_mode', true)
                 = 'produced_qty'
             THEN
                 IF NEW.type <> 'PRODUCED'
                     OR NEW.lot_id IS NOT NULL
                     OR NEW.item_id IS NULL
+                    OR NEW.quantity IS NULL
                     OR NEW.quantity < 0
                 THEN
                     RAISE EXCEPTION
@@ -352,58 +350,28 @@ def upgrade() -> None:
                 END IF;
                 RETURN NEW;
             END IF;
-
+        
             IF current_setting('app.session_line_update_mode', true)
-                NOT IN ('enhancer_qty', 'close')
+                IS DISTINCT FROM 'enhancer_qty'
                 OR NEW.type <> 'CONSUMED'
                 OR NEW.item_id IS NOT NULL
-                OR (
-                    NEW.lot_id IS NULL
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM session_line_refinage
-                        WHERE session_line_id = NEW.id
-                    )
-                )
+                OR NEW.lot_id IS NULL
+                OR NEW.quantity IS NULL
                 OR NEW.quantity < 0
-                OR (
-                    current_setting('app.session_line_update_mode', true)
-                        = 'enhancer_qty'
-                    AND NEW.quantity < OLD.quantity
-                )
                 OR NOT EXISTS (
                     SELECT 1
-                    FROM lot
-                    JOIN session_line origin_line
-                        ON origin_line.id::text = lot.origin_id
-                    JOIN enhancer
-                        ON enhancer.item_id = origin_line.item_id
-                    WHERE lot.id = NEW.lot_id
-                        AND lot.user_id = (
-                            SELECT user_id
-                            FROM session
-                            WHERE id = NEW.session_id
-                        )
+                    FROM session
+                    JOIN session_mining ON session_mining.session_id = session.id
+                    JOIN lot ON lot.id = NEW.lot_id AND lot.user_id = session.user_id
+                    JOIN session_line origin_line ON origin_line.id::text = lot.origin_id
+                    JOIN enhancer ON enhancer.item_id = origin_line.item_id
+                    WHERE session.id = NEW.session_id
+                        AND lot.reserved >= NEW.quantity
                 )
             THEN
-                RAISE EXCEPTION 'Only enhancer quantity can be changed here';
+                RAISE EXCEPTION 'Only a reserved mining enhancer quantity can be changed here';
             END IF;
-
-            SELECT lot.qty - lot.reserved
-            INTO available_quantity
-            FROM lot
-            WHERE lot.id = NEW.lot_id;
-
-            SELECT coalesce(sum(session_line.quantity), 0)
-            INTO used_quantity
-            FROM session_line
-            WHERE session_line.lot_id = NEW.lot_id
-                AND session_line.id <> NEW.id;
-
-            IF NEW.quantity + used_quantity > available_quantity THEN
-                RAISE EXCEPTION 'Enhancer quantity exceeds available stock';
-            END IF;
-
+        
             RETURN NEW;
         END;
         $$;
@@ -426,11 +394,12 @@ def upgrade() -> None:
             IF NEW.session_line_id IS DISTINCT FROM OLD.session_line_id THEN
                 RAISE EXCEPTION 'Session line decay identity is immutable';
             END IF;
-
-            IF current_setting('app.session_line_update_mode', true) <> 'close'
+        
+            IF current_setting('app.session_line_update_mode', true) IS DISTINCT FROM 'close'
                 OR NOT EXISTS (
                     SELECT 1
                     FROM session_line
+                    JOIN session ON session.id = session_line.session_id
                     LEFT JOIN item direct_item
                         ON direct_item.id = session_line.item_id
                     LEFT JOIN lot
@@ -452,6 +421,7 @@ def upgrade() -> None:
                             direct_item.id, origin_item.id
                         )
                     WHERE session_line.id = NEW.session_line_id
+                        AND session.ended_at IS NULL
                         AND (
                             finder.item_id IS NOT NULL
                             OR excavator.item_id IS NOT NULL
@@ -461,7 +431,7 @@ def upgrade() -> None:
             THEN
                 RAISE EXCEPTION 'Only closing may update excavator decay';
             END IF;
-
+        
             RETURN NEW;
         END;
         $$;

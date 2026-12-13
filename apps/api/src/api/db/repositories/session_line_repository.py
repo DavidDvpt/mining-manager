@@ -60,8 +60,11 @@ class SessionLineRepository:
         return line
 
     async def update_enhancer_quantity(self, *, line: SessionLine, quantity: int) -> None:
-        """Persist the quantity of a consumed enhancer line."""
+        """Persist a reserved enhancer quantity under the database guard."""
 
+        await self._session.execute(
+            text("SET LOCAL app.session_line_update_mode = 'enhancer_qty'")
+        )
         line.quantity = quantity
         await self._session.flush()
 
