@@ -30,6 +30,11 @@ class SessionLineRepository:
 
         return self._session
 
+    async def insert_lines(self, *, lines: list[SessionLine]) -> None:
+        """Persist the provided lines and their related records."""
+        self._session.add_all(lines)
+        await self._session.flush()
+
     async def create_produced_line(
         self, *, session: Session, item: Item, quantity: int
     ) -> SessionLine:

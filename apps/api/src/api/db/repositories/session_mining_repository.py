@@ -130,10 +130,12 @@ class SessionMiningRepository:
         )
         return await self._session.scalar(statement)
 
-    async def close_session(self, *, session: Session) -> Session:
+    async def close_session(
+        self, *, session: Session, ended_at: datetime | None = None
+    ) -> Session:
         """Set the session end timestamp after all closing invariants are met."""
 
-        session.ended_at = datetime.now(timezone.utc)
+        session.ended_at = ended_at if ended_at is not None else datetime.now(timezone.utc)
         await self._session.flush()
         return session
 
@@ -145,10 +147,17 @@ class SessionMiningRepository:
         zone_id: UUID | None,
         search_type: SessionMiningSearchType,
         probe_cost_tt: Decimal,
+        session_id: UUID | None = None,
+        started_at: datetime | None = None,
     ) -> Session:
         """Persist session configuration and its calculated total probe TT cost."""
 
         mining_session = Session(user_id=user_id)
+        if session_id is not None:
+            mining_session.id = session_id
+        if started_at is not None:
+            mining_session.started_at = started_at
+
         mining_session.mining = SessionMining(
             clic=clic,
             session_zone_id=zone_id,

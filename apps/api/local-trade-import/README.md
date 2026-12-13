@@ -20,3 +20,18 @@ python /app/local-trade-import/import_trades.py --sell /app/local-trade-import/t
 ```
 
 Il faut obligatoirement choisir `--buy` ou `--sell` pour chaque exécution. Le script vérifie que la base cible est bien le PostgreSQL Docker de développement.
+
+## Importer les sessions de minage
+
+Les lots utilisés par les consommations doivent exister dans la base. Pour l’export
+`session_lines.csv`, les achats correspondants figurent dans `transactions.csv`.
+Une fois ces achats importés, lance la commande suivante dans le conteneur API.
+
+```bash
+python /app/local-trade-import/import_mining_sessions.py /app/local-trade-import/session_lines.csv
+```
+
+Le script ouvre chaque session, ajoute les consommations avec leur `lot_id` et leur
+decay, ajoute une seule ligne par article produit, puis enregistre la date de
+clôture du CSV. Le `lot_id` des lignes produites est ignoré. Les quantités en stock
+et le TT restant des outils ne sont pas modifiés par l’import.

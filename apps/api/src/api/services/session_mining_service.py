@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -36,7 +37,11 @@ from .mining_enhancer_service import (
     MiningEnhancerUsage,
     get_mining_enhancer_service,
 )
-from .session_line_service import SessionLineService, get_session_line_service
+from .session_line_service import (
+    HistoricalMiningLine,
+    SessionLineService,
+    get_session_line_service,
+)
 
 
 @dataclass(frozen=True)
@@ -246,6 +251,39 @@ class SessionMiningService:
                 }
             )
         return summaries
+
+    async def import_closed_session(
+        self,
+        *,
+        session_id: UUID,
+        user_id: UUID,
+        started_at: datetime,
+        ended_at: datetime,
+        clic: int,
+        session_zone_id: UUID | None,
+        search_type: SessionMiningSearchType,
+        probe_cost_tt: Decimal,
+        lines: list[HistoricalMiningLine],
+    ) -> Session:
+        """Record the historical session and close it with its source timestamp."""
+        if session_zone_id is not None:
+            zone = await self._repository.get_zone(zone_id=session_zone_id, user_id=user_id)
+            if zone is None:
+                raise UnprocessingError("Mining session zone does not belong to the user")
+
+        session = await self._repository.create(
+            session_id=session_id,
+            user_id=user_id,
+            started_at=started_at,
+            clic=clic,
+            zone_id=session_zone_id,
+            search_type=search_type,
+            probe_cost_tt=probe_cost_tt,
+        )
+        await self._session_line_service.import_mining_lines(
+            session=session, source_lines=lines
+        )
+        return await self._repository.close_session(session=session, ended_at=ended_at)
 
     async def create(
         self,

@@ -1,5 +1,6 @@
 """Business operations for session lines."""
 
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -8,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.exceptions import AppError, UnprocessingError
 from api.db import transaction_scope
-from api.db.models import Item, Session, SessionLine, SessionLineType
+from api.db.models import Item, Session, SessionLine, SessionLineDecay, SessionLineType
 from api.db.repositories import SessionLineRepository
 from api.services.session_loot_service import (
     SessionLootService,
@@ -18,6 +19,18 @@ from api.services.session_service import SessionService, get_session_service
 
 if TYPE_CHECKING:
     from api.services.lot_service import LotService
+
+
+@dataclass(frozen=True)
+class HistoricalMiningLine:
+    """Source data for a produced item or consumed lot."""
+
+    id: UUID
+    item_id: UUID
+    type: SessionLineType
+    quantity: int
+    decay_tt: Decimal | None
+    lot_id: UUID | None
 
 
 class SessionLineService:
@@ -36,6 +49,41 @@ class SessionLineService:
         self._session_loot_service = session_loot_service or get_session_loot_service(
             repository.session
         )
+
+    async def import_mining_lines(
+        self, *, session: Session, source_lines: list[HistoricalMiningLine]
+    ) -> None:
+        """Record historical lines and attach the decay of each consumed item."""
+        if session.ended_at is not None or session.mining is None:
+            raise UnprocessingError("Historical lines require an open mining session")
+
+        inventory = self._inventory()
+        lines = []
+        for source in source_lines:
+            consumed = source.type is SessionLineType.CONSUMED
+            decay = None
+            if consumed:
+                if source.lot_id is None or source.decay_tt is None:
+                    raise UnprocessingError("Consumed historical lines require a lot and decay")
+                lot = await inventory.get_lot_by_id(
+                    user_id=session.user_id, lot_id=source.lot_id
+                )
+                if lot.origin.item_id != source.item_id:
+                    raise UnprocessingError(f"Lot {lot.id} does not match item {source.item_id}")
+                decay = SessionLineDecay(decay_tt=source.decay_tt)
+
+            lines.append(
+                SessionLine(
+                    id=source.id,
+                    session_id=session.id,
+                    item_id=None if consumed else source.item_id,
+                    lot_id=source.lot_id if consumed else None,
+                    type=source.type,
+                    quantity=source.quantity,
+                    decay=decay,
+                )
+            )
+        await self._repository.insert_lines(lines=lines)
 
     async def list_produced_lines(self, *, session_id: UUID, user_id: UUID) -> list[SessionLine]:
         """Return produced lines for an owned mining session, rejecting unknown sessions."""

@@ -1,4 +1,4 @@
-"""create planet and session zone tables"""
+"""Create planet and session zone tables and seed the planet catalogue."""
 
 import sqlalchemy as sa
 from alembic import op
@@ -9,10 +9,36 @@ branch_labels = None
 depends_on = None
 
 
+PLANETS = [
+    ("Entropia Universe", "/planets/0"),
+    ("Calypso", "/planets/1"),
+    ("Arkadia", "/planets/2"),
+    ("Monria", "/planets/3"),
+    ("ROCKtropia", "/planets/4"),
+    ("Toulan", "/planets/5"),
+    ("Next Island", "/planets/6"),
+    ("Cyrene", "/planets/7"),
+    ("DSEC9", "/planets/8"),
+    ("Hunt The THING", "/planets/9"),
+    ("Ancient Greece", "/planets/11"),
+    ("Arkadia Underground", "/planets/12"),
+    ("Arkadia Moon", "/planets/13"),
+    ("Secret Island", "/planets/14"),
+    ("Asteroid F.O.M.A.", "/planets/15"),
+    ("Crystal Palace", "/planets/16"),
+    ("Space", "/planets/17"),
+    ("HELL", "/planets/18"),
+    ("ARIS", "/planets/19"),
+    ("Setesh", "/planets/20"),
+    ("Howling Mine", "/planets/21"),
+    ("The HUB", "/planets/24"),
+]
+
+
 def upgrade() -> None:
     """Create the planet catalogue and owned session-zone tables."""
 
-    op.create_table(
+    planet_table = op.create_table(
         "planet",
         sa.Column(
             "id",
@@ -31,6 +57,11 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
+    op.bulk_insert(
+        planet_table,
+        [{"name": name, "nexus_url": url} for name, url in PLANETS],
+    )
+
     op.create_table(
         "session_zone",
         sa.Column(
@@ -65,7 +96,6 @@ def upgrade() -> None:
         ["id"],
         ondelete="CASCADE",
     )
-
 
 def downgrade() -> None:
     """Drop the session-zone and planet tables."""
