@@ -30,7 +30,7 @@ export type MiningEquipment = {
   enhancers: EnhancerResponse[];
   lots: UnstackableLotResponse[];
   enhancerStock: Record<string, number>;
-  finderPurchasePrices?: Record<string, { tt: number; ttc: number }>;
+  toolPurchasePrices?: Record<string, { tt: number; ttc: number }>;
 };
 
 /** Tracker settings request passed to the current mining route. */

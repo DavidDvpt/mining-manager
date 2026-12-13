@@ -36,6 +36,18 @@ Le système SHALL consommer uniquement des lots de stock appartenant à l'utilis
 
 Le système SHALL consommer uniquement des lignes PRODUCED disponibles de la session mining ouverte et y enregistrer le résultat produit, sans créer de lot tant que la session mining reste ouverte.
 
+Le raffineur SHALL être désigné par l'identifiant de son lot. Son decay TT SHALL être débité et enregistré sur une ligne reliée à cette instance. Le coût TTC SHALL être calculé à la lecture quand il est demandé, à partir du decay TT et du prix d'achat du lot.
+
+#### Scenario: Raffineur sélectionné par instance
+
+- **WHEN** la demande de raffinage mining désigne un lot de raffineur appartenant à l'utilisateur
+- **THEN** le système déduit le decay TT du lot sélectionné et enregistre ce montant sur sa ligne de consommation
+
+#### Scenario: Identifiant de catalogue seul
+
+- **WHEN** une demande de raffinage mining fournit seulement un identifiant d'item pour désigner le raffineur
+- **THEN** la demande est rejetée sans modification du loot ni de l'inventaire
+
 #### Scenario: Conservation du TT
 
 - **WHEN** le raffinage mining est validé

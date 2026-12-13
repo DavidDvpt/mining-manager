@@ -8,7 +8,8 @@ from uuid import uuid4
 import pytest
 
 from api.core.exceptions import UnprocessingError
-from api.db.models import SessionLineType, SessionMiningSearchType, Tool
+from api.db.models import LotType, SessionLineType, SessionMiningSearchType, Tool
+from api.entities.lot_valuation import LotValuation
 from api.services.mining_enhancer_draft_service import MiningEnhancerUsage
 from api.services.session_mining_service import SessionMiningService
 
@@ -153,7 +154,6 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
     """Sum FIFO usage, keep tool roles separate and count planned decay once."""
 
     finder = equipment_lot(tier=4)
-    finder.origin.item.economy.avg_mu_percent = Decimal(120)
     second_finder = equipment_lot(tier=2, item=finder.origin.item)
     amplifier = equipment_lot(role="finder_amplifier")
     excavator = equipment_lot(role="excavator")
@@ -197,8 +197,13 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
         lines=lines,
     )
     service = SessionMiningService(
-        MagicMock(), repository, MagicMock(), AsyncMock(),
-        MagicMock(), MagicMock(), MagicMock(), draft,
+        MagicMock(), repository, SimpleNamespace(
+            get_purchase_valuations=AsyncMock(return_value={
+                finder.id: LotValuation(Decimal(320), Decimal(372)),
+                second_finder.id: LotValuation(Decimal(100), Decimal(150)),
+            }),
+            estimate_stackable_usage_ttc=AsyncMock(side_effect=[Decimal("3.70"), Decimal("0.80")]),
+        ), AsyncMock(), MagicMock(), MagicMock(), MagicMock(), draft,
     )
 
     current = await service.get_open_session(user_id=uuid4())
@@ -214,7 +219,7 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
     assert current.excavator_enhancers == draft_usage[2:]
     assert not current.enhancer_recovery_required
     assert current.total_tt == Decimal(31)
-    assert current.total_ttc == Decimal(36)
+    assert current.total_ttc == Decimal("35.1375")
 
 
 def test_multiple_amplifier_models_are_rejected():
@@ -321,24 +326,49 @@ async def test_close_consumes_each_finders_allocated_share_once():
     lots.consume_tool_decay.assert_not_awaited()
 
 
+async def test_close_creates_mining_lots_for_positive_produced_lines():
+    user_id, session_id = uuid4(), uuid4()
+    produced = [
+        SimpleNamespace(id=uuid4(), type=SessionLineType.PRODUCED, lot=None,
+                        item=SimpleNamespace(economy=SimpleNamespace(tt=Decimal('0.1'))))
+        for _ in range(3)
+    ]
+    session = MagicMock()
+    session.in_transaction.return_value = False
+    session.begin.return_value = AsyncMock()
+    repository = AsyncMock()
+    repository.get_session_for_close.return_value = SimpleNamespace(lines=produced, ended_at=None)
+    lots = AsyncMock()
+    draft = AsyncMock()
+    draft.load_quantities.return_value = {}
+    service = SessionMiningService(
+        session, repository, lots, AsyncMock(), AsyncMock(), AsyncMock(), AsyncMock(), draft,
+    )
+
+    await service.close(
+        user_id=user_id, session_id=session_id, tool_decays={}, amplifier_tts={},
+        produced_quantities={produced[0].id: 7, produced[1].id: 2, produced[2].id: 0},
+    )
+
+    assert lots.create_lot.await_count == 2
+    assert {call.kwargs['session_line_id'] for call in lots.create_lot.await_args_list} == {
+        produced[0].id, produced[1].id,
+    }
+    assert all(call.kwargs['lot_type'] == LotType.MINING for call in lots.create_lot.await_args_list)
+
+
 @pytest.mark.parametrize(
-    "limited,percent,plus,expected",
+    "limited,price,expected",
     [
-        (False, "150", "10", "2"),
-        (False, None, "10", "2"),
-        (True, "150", None, "3"),
-        (True, None, None, "2"),
+        (False, LotValuation(Decimal(320), Decimal(372)), "10"),
+        (True, LotValuation(Decimal(320), Decimal(372)), "11.625"),
+        (True, LotValuation(Decimal(0), Decimal(372)), "10"),
+        (True, None, "10"),
     ],
 )
-def test_estimated_ttc_marks_up_only_limited_items(limited, percent, plus, expected):
-    """Use catalogue markup for L costs and keep unlimited costs at exactly TT."""
-
+def test_tool_decay_uses_purchase_ratio(limited, price, expected):
     lot = equipment_lot(limited=limited)
-    item = lot.origin.item
-    item.economy.avg_mu_percent = Decimal(percent) if percent is not None else None
-    item.economy.avg_mu_plus = Decimal(plus) if plus is not None else None
-    assert SessionMiningService._with_markup(Decimal(2), item) == Decimal(expected)
-    assert SessionMiningService._with_markup(Decimal(0), item) == Decimal(0)
+    assert LotValuation.tool_decay_ttc(Decimal(10), lot.origin.item, price) == Decimal(expected)
 
 
 async def test_creation_uses_highest_excavator_tier_for_the_shared_enhancer_list():
@@ -364,7 +394,7 @@ async def test_creation_uses_highest_excavator_tier_for_the_shared_enhancer_list
     excavator_service = AsyncMock()
     excavator_service.get_owned_lot.side_effect = excavators
     service = SessionMiningService(
-        session, repository, AsyncMock(), line_service,
+        session, repository, SimpleNamespace(get_purchase_valuations=AsyncMock(return_value={})), line_service,
         finder_service, excavator_service, AsyncMock(), draft,
     )
     finder_enhancer, excavator_enhancer = uuid4(), uuid4()

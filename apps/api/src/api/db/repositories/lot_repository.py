@@ -17,6 +17,8 @@ from api.db.models import (
     Session,
     SessionLine,
     SessionLineType,
+    SessionTransaction,
+    SessionTransactionType,
     ToolLot,
 )
 
@@ -26,6 +28,24 @@ class LotRepository:
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def get_purchase_amounts(
+        self, *, user_id: UUID, lot_ids: Collection[UUID]
+    ) -> list[tuple[UUID, Decimal, Decimal]]:
+        """Retrieve original BUY amounts for the requested owned lots."""
+        if not lot_ids:
+            return []
+        statement = (
+            select(Lot.id, SessionTransaction.tt, SessionTransaction.ttc)
+            .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
+            .join(SessionTransaction, SessionTransaction.session_id == SessionLine.session_id)
+            .where(
+                Lot.user_id == user_id,
+                Lot.id.in_(lot_ids),
+                SessionTransaction.type == SessionTransactionType.BUY,
+            )
+        )
+        return list((await self._session.execute(statement)).tuples().all())
 
     async def create(
         self,
@@ -183,7 +203,7 @@ class LotRepository:
             .join(SessionLine, cast(SessionLine.id, String) == Lot.origin_id)
             .join(ToolLot, ToolLot.lot_id == Lot.id)
             .options(
-                joinedload(Lot.origin).joinedload(SessionLine.item),
+                joinedload(Lot.origin).joinedload(SessionLine.item).joinedload(Item.economy),
                 joinedload(Lot.tool_lot),
             )
             .where(
@@ -273,7 +293,7 @@ class LotRepository:
         return lot
 
     async def get_fifo_lots_for_item(
-        self, *, user_id: UUID, item_id: UUID
+        self, *, user_id: UUID, item_id: UUID, lock: bool = True
     ) -> tuple[Item | None, list[Lot], int]:
         """Lock and refresh FIFO stock and load its item with enhancer details and economy."""
 
@@ -293,9 +313,10 @@ class LotRepository:
                 origin_item.options(joinedload(Item.enhancer), joinedload(Item.economy)),
             )
             .order_by(Lot.created_at.asc(), Lot.id.asc())
-            .with_for_update(of=Lot)
             .execution_options(populate_existing=True)
         )
+        if lock:
+            statement = statement.with_for_update(of=Lot)
         result = await self._session.scalars(statement)
         lots = list(result.unique().all())
         return item, lots, sum(lot.qty - lot.reserved for lot in lots)

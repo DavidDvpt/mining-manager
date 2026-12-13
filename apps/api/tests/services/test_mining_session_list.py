@@ -3,7 +3,7 @@
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 from api.db.models import SessionLineType
@@ -32,7 +32,7 @@ async def test_list_sessions_uses_closed_lot_valuations():
     )
     line = SimpleNamespace(
         type=SessionLineType.CONSUMED,
-        lot=SimpleNamespace(origin=SimpleNamespace(item=finder)),
+        lot=SimpleNamespace(id=uuid4(), origin=SimpleNamespace(item=finder)),
         decay=SimpleNamespace(decay_ttc=Decimal(10)),
     )
     produced = _produced_line()
@@ -44,6 +44,7 @@ async def test_list_sessions_uses_closed_lot_valuations():
     )
     repository = SimpleNamespace(list_for_user=AsyncMock(return_value=[session]))
     lots = SimpleNamespace(
+        get_purchase_valuations=AsyncMock(return_value={}),
         get_produced_valuations_by_session=AsyncMock(
             return_value={session.id: Decimal(65)}
         )
@@ -51,12 +52,7 @@ async def test_list_sessions_uses_closed_lot_valuations():
     service = SessionMiningService(None, repository, lots, None, None, None, None, None)
     service.get_open_session = AsyncMock(return_value=None)
 
-    with patch.object(
-        service,
-        "_with_markup",
-        side_effect=lambda value, item, **kwargs: value,
-    ):
-        summaries = await service.list_sessions(user_id=user_id)
+    summaries = await service.list_sessions(user_id=user_id)
 
     assert summaries[0]["finder_name"] == "Finder"
     assert summaries[0]["cost_tt"] == Decimal(50)
@@ -90,6 +86,7 @@ async def test_list_sessions_uses_tt_for_open_session_and_zero_for_closed_withou
         list_for_user=AsyncMock(return_value=[current_session, closed_session])
     )
     lots = SimpleNamespace(
+        get_purchase_valuations=AsyncMock(return_value={}),
         get_produced_valuations_by_session=AsyncMock(
             return_value={current_session.id: Decimal(999)}
         )

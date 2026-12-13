@@ -49,8 +49,13 @@ async def get_available_excavator_lots(
     """Return the authenticated user's available excavator lots grouped by catalogue ID."""
 
     inventory = await service.get_available_lots(user_id=current_user["id"])
+    prices = await service.get_lot_purchase_valuations(
+        user_id=current_user["id"],
+        lot_ids=[lot.id for group in inventory.values() for lot, _ in group],
+    )
     return serialize_tool_lots(
         inventory,
+        prices=prices,
         lot_response_model=ExcavatorLotResponse,
         item_response_model=ExcavatorResponse,
     )

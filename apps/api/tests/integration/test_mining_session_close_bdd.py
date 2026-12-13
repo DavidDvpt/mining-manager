@@ -7,6 +7,7 @@ from api.core.config import get_settings
 from api.db.models import (
     Item,
     Lot,
+    LotType,
     MaterialLot,
     Session,
     SessionLine,
@@ -57,6 +58,7 @@ async def test_bdd_closing_mining_session_creates_produced_lot(test_db_session):
     assert produced_lot is not None
     assert produced_lot.user_id == user.id
     assert produced_lot.qty == 7
+    assert produced_lot.type == LotType.MINING
 
     material_lot = await test_db_session.scalar(
         select(MaterialLot).where(MaterialLot.lot_id == produced_lot.id)

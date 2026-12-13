@@ -132,12 +132,17 @@ class MiningEnhancerDraftService:
 
     async def require_quantities(self, session_id: UUID) -> dict[UUID, int]:
         """Load the authoritative counters, requiring recovery when the key was lost."""
-        quantities = await self._repository.load(session_id)
+        quantities = await self.load_quantities(session_id)
         if quantities is None:
             raise UnprocessingError(
                 "Restore the missing enhancer draft before continuing"
             )
         return quantities
+
+    async def load_quantities(self, session_id: UUID) -> dict[UUID, int] | None:
+        """Return the stored enhancer counters, or None when no draft exists."""
+
+        return await self._repository.load(session_id)
 
     async def increment(
         self, *, session_id: UUID, user_id: UUID, item_id: UUID, delta: int = 1

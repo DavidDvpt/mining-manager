@@ -53,8 +53,13 @@ async def get_available_finder_lots(
     """Return available finder lots for the authenticated user, grouped by item ID."""
 
     inventory = await service.get_available_lots(user_id=current_user["id"])
+    prices = await service.get_lot_purchase_valuations(
+        user_id=current_user["id"],
+        lot_ids=[lot.id for group in inventory.values() for lot, _ in group],
+    )
     return serialize_tool_lots(
         inventory,
+        prices=prices,
         lot_response_model=FinderLotResponse,
         item_response_model=FinderResponse,
     )

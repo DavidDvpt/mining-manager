@@ -129,6 +129,7 @@ async def create_sell_stackable(
         tt=payload.tt,
         fee=payload.fee,
         ttc=payload.ttc,
+        **({"sold": True} if payload.status == "SOLDED" else {}),
     )
     transaction = transaction_session.transaction
     if transaction is None:

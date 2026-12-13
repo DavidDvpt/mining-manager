@@ -46,6 +46,8 @@ class ToolLotResponse[TItem: ApiResponseModel](ApiResponseModel):
     reserved: int
     tier: int | None
     tt: Decimal | None
+    purchase_tt: Decimal | None = None
+    purchase_ttc: Decimal | None = None
     is_default: bool
     created_at: datetime
     updated_at: datetime | None
@@ -54,6 +56,9 @@ class ToolLotResponse[TItem: ApiResponseModel](ApiResponseModel):
 
 class UnstackableLotResponse(ToolLotResponse[ItemSummaryResponse]):
     """Serialized unstackable lot with specialized item attributes."""
+
+    purchase_markup_percent: Decimal | None = None
+    purchase_markup_ped: Decimal | None = None
 
 
 class UpdateUnstackableLotRequest(BaseModel):

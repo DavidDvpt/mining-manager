@@ -17,6 +17,8 @@ export interface FinderLotResponse {
   reserved: number;
   tier: number | null;
   tt: string | null;
+  purchaseTt?: string | null;
+  purchaseTtc?: string | null;
   isDefault: boolean;
   createdAt: string;
   updatedAt: string | null;

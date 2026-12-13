@@ -148,6 +148,7 @@ class SessionTransactionService:
         fee: Decimal | None = None,
         started_at: date | None = None,
         ended_at: date | None = None,
+        sold: bool = False,
     ) -> Session:
         """Create a dated stackable SELL from active owned lots in FIFO order.
 
@@ -188,6 +189,11 @@ class SessionTransactionService:
                 user_id=user_id, lines=lines, tt=tt, fee=fee, ttc=ttc,
                 started_at=started_at, ended_at=ended_at,
             )
+            if sold:
+                await self.patch_status(
+                    user_id=user_id, session_id=transaction_session.id,
+                    status=SessionTransactionStatus.SOLDED,
+                )
             return transaction_session
 
     async def create_sell_unstackable(

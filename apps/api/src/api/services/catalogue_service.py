@@ -4,6 +4,7 @@ import logging
 from typing import Generic, TypeVar
 from uuid import UUID
 
+from api.entities.lot_valuation import LotValuation
 from api.core.exceptions import AppError, UnprocessingError
 from api.db.models import Lot
 from api.db.repositories.catalogue_repository import CatalogueRepository
@@ -96,6 +97,14 @@ class ToolCatalogueService(CatalogueService[TDetails]):
             if item is not None:
                 inventory.setdefault(item.id, []).append((lot, item))
         return inventory
+
+    async def get_lot_purchase_valuations(
+        self, *, user_id: UUID, lot_ids: list[UUID]
+    ) -> dict[UUID, LotValuation]:
+        """Get original purchase amounts for the tool inventory."""
+        if self._lot_service is None:
+            raise RuntimeError(f"LotService is required for {self.catalogue_name} lot queries")
+        return await self._lot_service.get_purchase_valuations(user_id=user_id, lot_ids=lot_ids)
 
     async def get_owned_lot(self, *, user_id: UUID, lot_id: UUID) -> Lot:
         """Return an owned lot after confirming that it matches this tool type."""

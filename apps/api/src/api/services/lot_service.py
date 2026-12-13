@@ -11,6 +11,7 @@ from api.db import transaction_scope
 from api.db.models import Item, Lot, LotKind, LotType, SessionLine, SessionLineType
 from api.db.repositories.lot_repository import LotRepository
 from api.entities import is_limited_item
+from api.entities.lot_valuation import LotValuation
 
 from .item_service import ItemService, get_item_service
 from .session_line_service import SessionLineService, get_session_line_service
@@ -99,6 +100,34 @@ class LotService:
         if item is None:
             raise AppError(404, "Item not found")
         return item, lots, total_quantity
+
+    async def get_purchase_valuations(
+        self, *, user_id: UUID, lot_ids: Collection[UUID]
+    ) -> dict[UUID, LotValuation]:
+        """Price owned lots using their original purchase session."""
+        amounts = await self._repository.get_purchase_amounts(user_id=user_id, lot_ids=lot_ids)
+        return {lot_id: LotValuation(tt, ttc) for lot_id, tt, ttc in amounts}
+
+    async def estimate_stackable_usage_ttc(
+        self, *, user_id: UUID, item_id: UUID, quantity: int, unit_tt: Decimal
+    ) -> Decimal:
+        """Estimate FIFO cost without locking stock or assigning lots."""
+        _, lots, stock = await self._repository.get_fifo_lots_for_item(
+            user_id=user_id, item_id=item_id, lock=False
+        )
+        allocated_quantity = min(quantity, stock)
+        if not allocated_quantity:
+            return quantity * unit_tt
+        allocations = await self.allocate_fifo_quantity(lots=lots, quantity=allocated_quantity)
+        prices = await self.get_purchase_valuations(
+            user_id=user_id, lot_ids=[lot.id for lot, _ in allocations]
+        )
+        total = (quantity - allocated_quantity) * unit_tt
+        for lot, count in allocations:
+            tt = count * unit_tt
+            price = prices.get(lot.id)
+            total += price.consumption_ttc(tt) if price is not None else tt
+        return total
 
     async def get_available_quantity(self, *, user_id: UUID, item_id: UUID) -> int:
         """Return one stackable item's active, unreserved stock quantity."""
@@ -331,6 +360,7 @@ class LotService:
             quantity=quantity,
             tt=tt if kind is LotKind.TOOL else None,
             tier=tier if kind is LotKind.TOOL else None,
+            final_valuation=tt if tt is not None else Decimal(0),
         )
 
 
@@ -495,10 +525,10 @@ class LotService:
 
         if lot.id in ancestors:
             raise UnprocessingError("Cyclic refinement lot origin")
+        await self._repository.update_final_valuation(
+            lot=lot, final_valuation=lot.final_valuation + gain
+        )
         if lot.type != LotType.REFINING:
-            await self._repository.update_final_valuation(
-                lot=lot, final_valuation=lot.final_valuation + gain
-            )
             return
         if lot.origin is None:
             raise UnprocessingError("Refinement lot has no origin")

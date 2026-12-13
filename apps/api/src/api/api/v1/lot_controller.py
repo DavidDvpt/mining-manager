@@ -1,5 +1,6 @@
 """HTTP endpoints for lot management."""
 
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.api.deps import CurrentUser
 from api.core.exceptions import AppError
 from api.db import get_session
+from api.entities.lot_valuation import LotValuation
 from api.schemas import (
     ItemSummaryResponse,
     LotCollectionResponse,
@@ -32,29 +34,44 @@ async def get_unstackable_lots_for_item(
 ) -> list[UnstackableLotResponse]:
     """Return detailed available lots for one unstackable catalogue item."""
 
-    lots = await get_lot_service(session).get_unstackable_lots_for_item(
+    service = get_lot_service(session)
+    lots = await service.get_unstackable_lots_for_item(
         user_id=current_user["id"],
         item_id=item_id,
     )
-    return [
-        UnstackableLotResponse(
+    prices = await service.get_purchase_valuations(
+        user_id=current_user["id"], lot_ids=[lot.id for lot in lots]
+    )
+    response = []
+    for lot in lots:
+        if lot.origin is None or lot.origin.item is None or lot.tool_lot is None:
+            continue
+        price = prices.get(lot.id, LotValuation(Decimal(0), Decimal(0)))
+        item = lot.origin.item
+        percent, ped = price.display_markup(item)
+        tt = lot.tool_lot.tt
+        if tt is None and item.economy is not None:
+            tt = item.economy.tt
+        response.append(UnstackableLotResponse(
             id=lot.id,
             user_id=lot.user_id,
             type=lot.type.value,
-            item=ItemSummaryResponse.model_validate(lot.origin.item),
+            item=ItemSummaryResponse.model_validate(item),
             qty=lot.qty,
             final_valuation=lot.final_valuation,
             reserved=lot.reserved,
             tier=lot.tool_lot.tier,
-            tt=lot.tool_lot.tt,
+            tt=tt,
+            purchase_tt=price.purchase_tt if lot.id in prices else None,
+            purchase_ttc=price.purchase_ttc if lot.id in prices else None,
+            purchase_markup_percent=percent,
+            purchase_markup_ped=ped,
             is_default=lot.tool_lot.is_default,
             created_at=lot.created_at,
             updated_at=lot.updated_at,
             is_active=lot.is_active,
-        )
-        for lot in lots
-        if lot.origin is not None and lot.origin.item is not None and lot.tool_lot is not None
-    ]
+        ))
+    return response
 
 
 @router.get("/unstackable/{lot_id}", response_model=UnstackableLotResponse)

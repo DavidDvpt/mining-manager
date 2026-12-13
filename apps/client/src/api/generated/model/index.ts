@@ -26,6 +26,7 @@ export * from './createStackableBuyRequest.js';
 export * from './createStackableBuyRequestKind.js';
 export * from './createStackableBuyRequestTypeDetail.js';
 export * from './createStackableSellRequest.js';
+export * from './createStackableSellRequestStatus.js';
 export * from './createStockRefinageRequest.js';
 export * from './createUnstackableBuyRequest.js';
 export * from './createUnstackableBuyRequestKind.js';

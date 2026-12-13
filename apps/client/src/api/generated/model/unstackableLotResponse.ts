@@ -17,8 +17,12 @@ export interface UnstackableLotResponse {
   reserved: number;
   tier: number | null;
   tt: string | null;
+  purchaseTt?: string | null;
+  purchaseTtc?: string | null;
   isDefault: boolean;
   createdAt: string;
   updatedAt: string | null;
   isActive: boolean;
+  purchaseMarkupPercent?: string | null;
+  purchaseMarkupPed?: string | null;
 }

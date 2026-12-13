@@ -47,6 +47,7 @@ class CreateStackableSellRequest(BaseModel):
     tt: Decimal = Field(ge=0)
     fee: Decimal | None = Field(default=None, ge=0)
     ttc: Decimal = Field(ge=0)
+    status: Literal["RUNNING", "SOLDED"] = "RUNNING"
 
 
 class CreateConsumedMaterialRequest(BaseModel):

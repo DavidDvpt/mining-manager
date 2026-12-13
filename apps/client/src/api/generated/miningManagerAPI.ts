@@ -119,6 +119,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * Register a new account.
  * @summary Signup
  */
 export const postApiV1Signup = (
@@ -187,6 +188,7 @@ export const usePostApiV1Signup = <TError = ErrorType<HTTPValidationError>,
     }
 
 /**
+ * Authenticate a user and set the authentication cookies.
  * @summary Signin
  */
 export const postApiV1Signin = (
@@ -322,6 +324,7 @@ export const usePostApiV1RefreshToken = <TError = ErrorType<unknown>,
     }
 
 /**
+ * Clear the authentication cookies.
  * @summary Logout
  */
 export const postApiV1Logout = (
@@ -388,6 +391,7 @@ export const usePostApiV1Logout = <TError = ErrorType<unknown>,
     }
 
 /**
+ * Return the authenticated user's public identity.
  * @summary Me
  */
 export const getApiV1Me = (

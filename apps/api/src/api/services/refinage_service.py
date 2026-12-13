@@ -35,19 +35,21 @@ class RefinageService:
         return decay_value * quantity
 
     async def create_mining_refinement(
-        self, *, user_id: UUID, recipe_id: UUID, refiner_item_id: UUID,
+        self, *, user_id: UUID, recipe_id: UUID, refiner_lot_id: UUID,
         mining_session_id: UUID, source_line_id: UUID, quantity: int,
     ) -> tuple[Session, SessionLine, Decimal]:
-        """Refine only the open session's produced loot and calculate catalogue decay."""
+        """Refine the open session's loot and debit the selected refiner lot."""
 
         if quantity < 1:
             raise UnprocessingError("Refinement quantity must be positive")
         async with transaction_scope(self._session):
             recipe = await self._recipes.get_recipe(recipe_id)
-            refiner = await get_refiner_service(self._session).get_by_id(refiner_item_id)
-            if refiner is None:
-                raise AppError(404, "Refiner not found")
-            decay = self._calculate_decay(refiner.economy.decay, quantity)
+            lot_service = get_lot_service(self._session)
+            refiner_lot = await get_refiner_service(self._session, lot_service).get_owned_lot(
+                user_id=user_id, lot_id=refiner_lot_id
+            )
+            item = refiner_lot.origin.item
+            decay = self._calculate_decay(item.economy.decay if item.economy else None, quantity)
 
             requirements: dict[UUID, int] = {}
             for requirement in await self._recipes.get_requirements(recipe):
@@ -60,6 +62,12 @@ class RefinageService:
                 session_id=mining_session_id, user_id=user_id, source_line_id=source_line_id,
                 origin_id=recipe.origin, requirements=requirements,
                 result_item=recipe.result_item, quantity=quantity,
+            )
+            await lot_service.consume_tool_decay(user_id=user_id, lot_id=refiner_lot.id, decay=decay)
+            await self._refinage.create_mining_session(
+                user_id=user_id, recipe_id=recipe.id, quantity=quantity,
+                requirements=requirements, refiner_lot_id=refiner_lot.id,
+                decay=decay,
             )
             return result.session, result, decay
 
@@ -81,30 +89,29 @@ class RefinageService:
                 raise AppError(404, "Refiner lot not found")
             decay_value = item.economy.decay if item.economy else None
             decay = self._calculate_decay(decay_value, quantity)
-            current_tt = refiner_lot.tool_lot.tt
-            if (
-                item.refiner.use_per_minute is not None
-                and current_tt is not None
-                and decay > current_tt
-            ):
-                raise UnprocessingError("Refiner TT insufficient")
-
             allocations: list[tuple[Lot, int]] = []
+            consumed_tt = Decimal(0)
             for requirement in await self._recipes.get_requirements(recipe):
                 needed = requirement.quantity * quantity
-                _item, lots, stock = await lot_service.get_fifo_lots(
+                ingredient, lots, stock = await lot_service.get_fifo_lots(
                     user_id=user_id, item_id=requirement.origin
                 )
                 if stock < needed:
                     raise UnprocessingError("One of the required resources is insufficient")
+                if ingredient.economy is None or ingredient.economy.tt is None:
+                    raise UnprocessingError("A required resource has no TT value")
+                consumed_tt += ingredient.economy.tt * needed
                 allocations.extend(
                     await lot_service.allocate_fifo_quantity(lots=lots, quantity=needed)
                 )
 
-            await lot_service.consume_for_consumption(lots=allocations)
             result_item = recipe.result_material.item
             if result_item is None or result_item.economy is None or result_item.economy.tt is None:
                 raise UnprocessingError("Result item has no TT value")
+            if consumed_tt != result_item.economy.tt * quantity:
+                raise UnprocessingError("This recipe does not preserve the resource TT")
+
+            await lot_service.consume_for_consumption(lots=allocations)
 
             session, produced = await self._refinage.create_stock_session(
                 user_id=user_id,

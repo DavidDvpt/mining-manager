@@ -4,7 +4,7 @@
  */
 
 /**
- * Require the mining session, its source line and a catalogue refiner.
+ * Require the mining session, its source line and the selected refiner lot.
  */
 export interface CreateMiningRefinageRequest {
   recipe_id: string;
@@ -13,5 +13,5 @@ export interface CreateMiningRefinageRequest {
   scope: 'mining';
   mining_session_id: string;
   source_line_id: string;
-  refiner_item_id: string;
+  refiner_lot_id: string;
 }

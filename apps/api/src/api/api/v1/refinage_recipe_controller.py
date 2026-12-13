@@ -51,7 +51,7 @@ async def create_refinement(
     if isinstance(payload, CreateMiningRefinageRequest):
         refinement_session, line, decay = await service.create_mining_refinement(
             user_id=current_user["id"], recipe_id=payload.recipe_id,
-            refiner_item_id=payload.refiner_item_id, quantity=payload.quantity,
+            refiner_lot_id=payload.refiner_lot_id, quantity=payload.quantity,
             mining_session_id=payload.mining_session_id, source_line_id=payload.source_line_id,
         )
     else:

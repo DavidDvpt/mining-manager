@@ -487,7 +487,7 @@ async def test_settle_sale_lot_adds_gain_only_for_stackable(session, stackable):
 
 
 async def test_sale_gain_traverses_two_refinements_by_consumed_tt(session):
-    """Leave refined valuations untouched and apportion gain to original lots by TT."""
+    """Credit refined lots and apportion gain to original lots by TT."""
 
     repository = AsyncMock()
     item_service = AsyncMock()
@@ -519,6 +519,8 @@ async def test_sale_gain_traverses_two_refinements_by_consumed_tt(session):
         (call.kwargs["lot"].id, call.kwargs["final_valuation"])
         for call in repository.update_final_valuation.await_args_list
     ] == [
+        (sold.id, Decimal("100.56")),
+        (intermediate.id, Decimal("50.28")),
         (first.id, Decimal("10.14")),
         (second.id, Decimal("20.14")),
         (third.id, Decimal("30.28")),
@@ -536,6 +538,7 @@ async def test_sale_gain_rejects_refinement_without_material_tt(session):
     item_service.is_item_stackable.return_value = True
     lot = _lot_with_origin_item(quantity=1, reserved=1)
     lot.type = LotType.REFINING
+    lot.final_valuation = Decimal(0)
     lot.user_id = uuid4()
     lot.origin.session_id = uuid4()
     with pytest.raises(UnprocessingError, match="no material input TT"):
@@ -597,3 +600,25 @@ async def test_consume_finder_decay_only_decreases_limited_tt(
         assert repository.update_tool_lot.await_args.kwargs["is_active"] is (Decimal(remaining) > 0)
     else:
         repository.update_tool_lot.assert_not_awaited()
+
+
+async def test_enhancer_cost_uses_fifo_and_each_purchase_ratio(session):
+    user_id, item_id = uuid4(), uuid4()
+    first = SimpleNamespace(id=uuid4(), qty=2, reserved=1)
+    second = SimpleNamespace(id=uuid4(), qty=4, reserved=0)
+    repository = AsyncMock()
+    repository.get_fifo_lots_for_item.return_value = (None, [first, second], 5)
+    repository.get_purchase_amounts.return_value = [
+        (first.id, Decimal(10), Decimal(11)),
+        (second.id, Decimal(10), Decimal(15)),
+    ]
+    service = lot_service.LotService(session, repository, AsyncMock(), AsyncMock())
+
+    cost = await service.estimate_stackable_usage_ttc(
+        user_id=user_id, item_id=item_id, quantity=3, unit_tt=Decimal(1),
+    )
+
+    assert cost == Decimal("4.10")
+    repository.get_fifo_lots_for_item.assert_awaited_once_with(
+        user_id=user_id, item_id=item_id, lock=False
+    )

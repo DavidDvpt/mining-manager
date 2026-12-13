@@ -24,6 +24,8 @@ from api.db.models import (
     Session,
     SessionLine,
     SessionLineType,
+    SessionLineDecay,
+    SessionLineRefinage,
     SessionMining,
     SessionMiningSearchType,
     SessionRefinage,
@@ -31,6 +33,7 @@ from api.db.models import (
     User,
 )
 from api.main import app
+from api.db.repositories.refinage_repository import RefinageRepository
 
 
 @pytest.fixture
@@ -134,7 +137,7 @@ async def test_mining_refinement_keeps_loot_tt_and_ingredient_remainders(
     """Keep local ingredient remainders and TT across one or multiple outputs."""
 
     db = test_db_session
-    user, mining, _, recipe, ore, catalyst, ingot, refiner, tool_lot = refinement
+    user, mining, _, recipe, ore, catalyst, ingot, _, tool_lot = refinement
     catalyst_line = SessionLine(
         session=mining,
         item=catalyst,
@@ -156,7 +159,7 @@ async def test_mining_refinement_keeps_loot_tt_and_ingredient_remainders(
         "scope": "mining",
         "mining_session_id": str(mining.id),
         "source_line_id": str(ore.id),
-        "refiner_item_id": str(refiner.id),
+        "refiner_lot_id": str(tool_lot.id),
         "recipe_id": str(recipe.id),
         "quantity": 2,
     }
@@ -185,7 +188,7 @@ async def test_mining_refinement_keeps_loot_tt_and_ingredient_remainders(
         await db.scalar(
             select(func.count()).select_from(Session).where(Session.user_id == user.id)
         )
-        == 2
+        == 2 + len(click_counts)
     )
     assert (
         await db.scalar(
@@ -194,7 +197,7 @@ async def test_mining_refinement_keeps_loot_tt_and_ingredient_remainders(
             .join(Session)
             .where(Session.user_id == user.id)
         )
-        == 0
+        == len(click_counts)
     )
     assert (
         await db.scalar(
@@ -202,7 +205,7 @@ async def test_mining_refinement_keeps_loot_tt_and_ingredient_remainders(
         )
         == 1
     )
-    assert tool_lot.tool_lot.tt == Decimal(5)
+    assert tool_lot.tool_lot.tt == Decimal(5) - Decimal("0.01") * sum(click_counts)
     assert (
         await refinement_client.post("refinage/refine", json=body)
     ).status_code == 409
@@ -215,7 +218,7 @@ async def test_mining_refines_melchi_water_and_keeps_one_unit(
 ):
     """Verify that the source TT equals the output TT plus the remaining water TT."""
 
-    _, mining, _, _, _, _, _, refiner, _ = refinement
+    _, mining, _, _, _, _, _, _, tool_lot = refinement
     water_id = UUID("108b9d9d-d43e-4b2a-9c1e-b9bc25b87b14")
     crystal_id = UUID("068c9188-821c-4e74-9a54-f6c03c07333f")
     recipe_id = await test_db_session.scalar(
@@ -246,7 +249,7 @@ async def test_mining_refines_melchi_water_and_keeps_one_unit(
             "scope": "mining",
             "mining_session_id": str(mining.id),
             "source_line_id": str(water.id),
-            "refiner_item_id": str(refiner.id),
+            "refiner_lot_id": str(tool_lot.id),
             "recipe_id": str(recipe_id),
             "quantity": 150,
         },
@@ -323,16 +326,17 @@ async def test_refinement_rejects_mixed_and_external_inputs(
         "scope": "mining",
         "mining_session_id": str(mining.id),
         "source_line_id": str(ore.id),
-        "refiner_item_id": str(refiner.id),
+        "refiner_lot_id": str(tool_lot.id),
     }
     stock_body = {**common, "refiner_lot_id": str(tool_lot.id)}
     url = "refinage/refine"
+    legacy_body = {key: value for key, value in mining_body.items() if key != "refiner_lot_id"}
     assert (
         await refinement_client.post(
             url,
             json={
-                **mining_body,
-                "refiner_lot_id": str(tool_lot.id),
+                **legacy_body,
+                "refiner_item_id": str(refiner.id),
             },
         )
     ).status_code == 422
@@ -376,7 +380,7 @@ async def test_mining_rejects_nonconserving_recipe(
     """Reject unequal input and output TT before changing any produced quantities."""
 
     db = test_db_session
-    _, mining, _, recipe, ore, catalyst, ingot, refiner, _ = refinement
+    _, mining, _, recipe, ore, catalyst, ingot, _, tool_lot = refinement
     ingot.economy.tt = Decimal("0.31")
     catalyst_line = SessionLine(
         session=mining,
@@ -393,7 +397,7 @@ async def test_mining_rejects_nonconserving_recipe(
             "scope": "mining",
             "mining_session_id": str(mining.id),
             "source_line_id": str(ore.id),
-            "refiner_item_id": str(refiner.id),
+            "refiner_lot_id": str(tool_lot.id),
             "recipe_id": str(recipe.id),
             "quantity": 1,
         },
@@ -517,11 +521,11 @@ async def test_stock_refinement_consumes_fifo_lots_and_records_each_allocation(
 async def test_refinement_rejects_nonpositive_quantity_without_mutating_sources(
     test_db_session, refinement, refinement_client, quantity
 ):
-    _, mining, _, recipe, ore, _, _, refiner, tool_lot = refinement
+    _, mining, _, recipe, ore, _, _, _, tool_lot = refinement
     response = await refinement_client.post('refinage/refine', json={
         'scope': 'mining', 'mining_session_id': str(mining.id),
         'source_line_id': str(ore.id), 'recipe_id': str(recipe.id),
-        'refiner_item_id': str(refiner.id), 'quantity': quantity,
+        'refiner_lot_id': str(tool_lot.id), 'quantity': quantity,
     })
     assert response.status_code == 422
     assert ore.quantity == 7
@@ -532,19 +536,70 @@ async def test_mining_refinement_creates_closed_refinement_session(
     test_db_session, refinement, refinement_client
 ):
     db = test_db_session
-    user, mining, _, recipe, ore, catalyst, _, refiner, _ = refinement
+    user, mining, _, recipe, ore, catalyst, ingot, _, tool_lot = refinement
     db.add(SessionLine(session=mining, item=catalyst, quantity=3, type=SessionLineType.PRODUCED))
     await db.flush()
     response = await refinement_client.post('refinage/refine', json={
         'scope': 'mining', 'mining_session_id': str(mining.id),
         'source_line_id': str(ore.id), 'recipe_id': str(recipe.id),
-        'refiner_item_id': str(refiner.id), 'quantity': 1,
+        'refiner_lot_id': str(tool_lot.id), 'quantity': 1,
     })
     assert response.status_code == 201, response.text
     refining = await db.scalar(select(Session).join(SessionRefinage).where(
         Session.user_id == user.id, SessionRefinage.refinage_recipe_id == recipe.id
     ))
-    if refining is None:
-        pytest.xfail('La session de raffinage mining reste à implémenter')
     assert refining is not None
     assert refining.ended_at is not None
+    details = await db.scalar(select(SessionRefinage).where(SessionRefinage.session_id == refining.id))
+    assert details.clic == 1
+    assert recipe.result == ingot.id
+    lines = (await db.scalars(select(SessionLine).where(SessionLine.session_id == refining.id))).all()
+    assert {(line.item_id, line.quantity) for line in lines} == {
+        (ore.item_id, 3), (catalyst.id, 1), (None, 1),
+    }
+    assert all(line.type == SessionLineType.CONSUMED for line in lines)
+    assert {line.lot_id for line in lines} == {None, tool_lot.id}
+    assert tool_lot.tool_lot.tt == Decimal("4.99")
+    decay = await db.scalar(select(SessionLineDecay).join(SessionLine).where(
+        SessionLine.session_id == refining.id
+    ))
+    assert decay.decay_ttc == Decimal('0.01')
+    assert await db.scalar(select(func.count()).select_from(SessionLineRefinage).join(
+        SessionLine, SessionLineRefinage.session_line_id == SessionLine.id
+    ).where(SessionLine.session_id == refining.id)) == 0
+    output = await db.get(SessionLine, UUID(response.json()['session_line_id']))
+    assert output.session_id == mining.id
+    assert output.item_id == ingot.id
+
+
+async def test_mining_refinement_rolls_back_if_recording_fails(
+    test_db_session, refinement, refinement_client, monkeypatch
+):
+    db = test_db_session
+    user, mining, _, recipe, ore, catalyst, ingot, _, tool_lot = refinement
+    mining_id, ore_id, user_id, ingot_id = mining.id, ore.id, user.id, ingot.id
+    tool_lot_id = tool_lot.id
+    db.add(SessionLine(session=mining, item=catalyst, quantity=3, type=SessionLineType.PRODUCED))
+    await db.flush()
+    original = RefinageRepository.create_mining_session
+
+    async def fail_after_recording(self, **kwargs):
+        await original(self, **kwargs)
+        raise RuntimeError('simulated recording failure')
+
+    monkeypatch.setattr(RefinageRepository, 'create_mining_session', fail_after_recording)
+    with pytest.raises(RuntimeError, match='simulated recording failure'):
+        await refinement_client.post('refinage/refine', json={
+            'scope': 'mining', 'mining_session_id': str(mining_id),
+            'source_line_id': str(ore_id), 'recipe_id': str(recipe.id),
+            'refiner_lot_id': str(tool_lot_id), 'quantity': 1,
+        })
+
+    assert await db.scalar(select(SessionLine.quantity).where(SessionLine.id == ore_id)) == 7
+    assert await db.scalar(select(ToolLot.tt).where(ToolLot.lot_id == tool_lot_id)) == Decimal(5)
+    assert await db.scalar(select(func.count()).select_from(SessionRefinage).join(Session).where(
+        Session.user_id == user_id
+    )) == 0
+    assert await db.scalar(select(func.count()).select_from(SessionLine).where(
+        SessionLine.session_id == mining_id, SessionLine.item_id == ingot_id
+    )) == 0

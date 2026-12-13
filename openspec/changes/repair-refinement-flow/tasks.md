@@ -28,3 +28,4 @@
 - [ ] Appliquer FIFO avec une ligne consommée par lot ; décompter les lignes mining sans lien de parenté et agréger les lignes de même ressource dans l’interface sans les fusionner en base.
 - [ ] Vérifier la remontée depuis une transaction au travers de plusieurs transformations jusqu’aux sessions trade ou mining d’origine.
 - [ ] Créer et clôturer une session de raffinage avec sa ligne de decay aussi pour chaque opération mining, sans créer de liens de parenté ni de lot mining.
+- [x] Exiger le lot du raffineur en mining et supprimer le chemin de compatibilité par identifiant de catalogue.

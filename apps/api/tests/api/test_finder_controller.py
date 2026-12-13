@@ -53,6 +53,11 @@ def test_available_tool_lots_are_scoped_and_grouped(item_data, monkeypatch, endp
     lot_result.unique.return_value.all.return_value = lots
     session = AsyncMock()
     session.scalars.side_effect = [catalogue_result, lot_result]
+    prices = MagicMock()
+    prices.tuples.return_value.all.return_value = [
+        (lots[0].id, Decimal(320), Decimal(372)),
+    ]
+    session.execute.return_value = prices
 
     async def fake_session():
         """Use the existing repository and service with a simulated DB result."""
@@ -78,6 +83,9 @@ def test_available_tool_lots_are_scoped_and_grouped(item_data, monkeypatch, endp
         (str(lots[1].id), 4, "15"),
     ]
     assert owned_lots[0]["finalValuation"] == "12.50"
+    assert owned_lots[0]["purchaseTt"] == "320"
+    assert owned_lots[0]["purchaseTtc"] == "372"
+    assert owned_lots[1]["purchaseTtc"] is None
     details = owned_lots[0]["item"]["details"]
     if endpoint == "finders":
         assert details["depth"] == "250"
@@ -88,7 +96,8 @@ def test_available_tool_lots_are_scoped_and_grouped(item_data, monkeypatch, endp
         assert details["usePerMinute"] == 12
     assert owned_lots[0]["item"]["economy"]["decay"] == "2"
     query = session.scalars.await_args_list[1].args[0]
-    assert set(query.compile().params["item_id_1"]) == {item.id}
-    assert query.compile().params["user_id_1"] == user_id
+    params = list(query.compile().params.values())
+    assert [item.id] in params
+    assert user_id in params
     assert "lot.is_active IS true" in str(query)
     assert "lot.qty - lot.reserved" in str(query)

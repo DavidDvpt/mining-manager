@@ -238,7 +238,6 @@ REFINAGE_RECIPES = [
     (UUID("db9d934a-15dd-41c3-bcd2-b0a63ca1b171"), UUID("49e7d8cd-7843-4277-b2ef-aa2fcd6fb3b9"), 1),
     (UUID("db9d934a-15dd-41c3-bcd2-b0a63ca1b171"), UUID("1515e3ba-f18c-4789-bd1e-fca473e5dc04"), 1),
     (UUID("db9d934a-15dd-41c3-bcd2-b0a63ca1b171"), UUID("70710ff2-0a06-4ba8-8f6d-ed15ba022e03"), 1),
-    (UUID("228423e6-d4b6-4ee6-a2a1-70f1f3669c31"), UUID("40ccbbe4-85d0-4fa4-8d6d-04af16298775"), 3),
 ]
 
 

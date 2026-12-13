@@ -13,6 +13,7 @@ from api.db.models import (
     Item,
     Lot,
     LotKind,
+    LotType,
     Session,
     SessionLine,
     SessionLineType,
@@ -21,6 +22,7 @@ from api.db.models import (
 )
 from api.db.repositories import SessionMiningRepository
 from api.entities import is_limited_item
+from api.entities.lot_valuation import LotValuation
 
 from .excavator_service import ExcavatorService, get_excavator_service
 from .finder_amplifier_service import (
@@ -106,7 +108,9 @@ class SessionMiningService:
         excavators: list[Lot] = []
         excavator_line_ids: dict[UUID, UUID] = {}
         amplifiers: list[Lot] = []
-        finder_decay = Decimal(0)
+        prices = await self._lot_service.get_purchase_valuations(
+            user_id=user_id, lot_ids=[line.lot.id for line in session.lines if line.lot is not None]
+        )
         total_tt = total_ttc = session.mining.probe_cost_tt
         for line in session.lines:
             if line.type is not SessionLineType.CONSUMED:
@@ -119,9 +123,7 @@ class SessionMiningService:
             decay = line.decay.decay_ttc if line.decay is not None else Decimal(0)
             if item.finder is not None:
                 finders.append(lot)
-                finder_decay += decay
-                continue
-            if item.excavator is not None:
+            elif item.excavator is not None:
                 excavators.append(lot)
                 excavator_line_ids[lot.id] = line.id
             elif item.finder_amplifier is not None:
@@ -130,18 +132,16 @@ class SessionMiningService:
                 continue
 
             total_tt += decay
-            total_ttc += self._with_markup(decay, item)
+            total_ttc += LotValuation.tool_decay_ttc(decay, item, prices.get(lot.id))
 
         clics = session.mining.clic
         finder_tier = None
         if finders:
             finder_tier = min(lot.tool_lot.tier or 0 for lot in finders)
-            item = finders[0].origin.item
-            total_tt += finder_decay
-            total_ttc += self._with_markup(finder_decay, item)
 
         draft = await self._enhancer_draft.read(session_id=session.id, user_id=user_id)
         usage = draft
+        enhancer_recovery_required = False
         if draft is None:
             previous_quantities: dict[UUID, int] = {}
             for line in self._session_line_service.get_legacy_mining_enhancer_lines(session.lines):
@@ -149,6 +149,9 @@ class SessionMiningService:
                 previous_quantities[item_id] = (
                     previous_quantities.get(item_id, 0) + (line.quantity or 0)
                 )
+            enhancer_recovery_required = (
+                session.mining.enhancers_selected or bool(previous_quantities)
+            )
             usage = await self._enhancer_draft.describe(
                 user_id=user_id, quantities=previous_quantities
             ) if previous_quantities else []
@@ -162,7 +165,9 @@ class SessionMiningService:
             if quantity and item.economy is not None and item.economy.tt is not None:
                 unit_tt = item.economy.tt
                 total_tt += quantity * unit_tt
-                total_ttc += quantity * self._with_markup(unit_tt, item, stackable=True)
+                total_ttc += await self._lot_service.estimate_stackable_usage_ttc(
+                    user_id=user_id, item_id=item.id, quantity=quantity, unit_tt=unit_tt,
+                )
 
         return CurrentMiningSession(
             session=session,
@@ -172,7 +177,7 @@ class SessionMiningService:
             finder_amplifiers=amplifiers,
             finder_enhancers=enhancers[Tool.FINDER],
             excavator_enhancers=enhancers[Tool.EXCAVATOR],
-            enhancer_recovery_required=draft is None,
+            enhancer_recovery_required=enhancer_recovery_required,
             total_tt=total_tt,
             total_ttc=total_ttc,
             clics=clics,
@@ -184,6 +189,15 @@ class SessionMiningService:
 
         sessions = await self._repository.list_for_user(user_id=user_id)
         current = await self.get_open_session(user_id=user_id)
+        prices = await self._lot_service.get_purchase_valuations(
+            user_id=user_id,
+            lot_ids={
+                line.lot.id
+                for session in sessions
+                for line in session.lines
+                if line.type is SessionLineType.CONSUMED and line.lot is not None
+            },
+        )
         valuations = await self._lot_service.get_produced_valuations_by_session(
             user_id=user_id,
             session_ids=[session.id for session in sessions if session.ended_at is not None],
@@ -214,11 +228,14 @@ class SessionMiningService:
                 if line.decay is not None:
                     decay = line.decay.decay_ttc
                     cost_tt += decay
-                    cost_ttc += self._with_markup(decay, item)
+                    price = prices.get(line.lot.id) if line.lot is not None else None
+                    cost_ttc += LotValuation.tool_decay_ttc(decay, item, price)
                 elif item.enhancer is not None and item.economy and item.economy.tt is not None:
                     quantity = line.quantity or 0
-                    cost_tt += quantity * item.economy.tt
-                    cost_ttc += quantity * self._with_markup(item.economy.tt, item, stackable=True)
+                    tt = quantity * item.economy.tt
+                    price = prices.get(line.lot.id) if line.lot is not None else None
+                    cost_tt += tt
+                    cost_ttc += price.consumption_ttc(tt) if price is not None else tt
             if current and current.session.id == session.id:
                 cost_tt, cost_ttc = current.total_tt, current.total_ttc
                 finder_name = current.finders[0].origin.item.name if current.finders else None
@@ -316,16 +333,21 @@ class SessionMiningService:
                     user_id=user_id, clic=clic, zone_id=zone_id,
                     search_type=search_type,
                     probe_cost_tt=probe_cost_tt,
+                    enhancers_selected=bool(finder_enhancers or excavator_enhancers),
                 )
                 await self._session_line_service.create_mining_tool_lines(
                     session=session, tool_lines=tool_lines
                 )
                 amplifier_lots = [lot for lot in amplifier_lots if lot.id in tool_lines]
+                prices = await self._lot_service.get_purchase_valuations(
+                    user_id=user_id, lot_ids=tool_lines.keys()
+                )
                 total_tt, total_ttc = self._calculate_costs(
                     finder_lots=finder_lots,
                     amplifier_lots=amplifier_lots,
                     probe_tt=probe_cost_tt,
                     tool_lines=tool_lines,
+                    prices=prices,
                 )
                 draft_id = session.id
                 enhancer_data = await self._enhancer_draft.initialize(
@@ -411,7 +433,18 @@ class SessionMiningService:
 
         async with transaction_scope(self._session):
             mining_session = await self._lock_open_session(session_id=session_id, user_id=user_id)
-            draft_quantities = await self._enhancer_draft.require_quantities(session_id)
+            draft_quantities = await self._enhancer_draft.load_quantities(session_id)
+            if draft_quantities is None:
+                legacy_enhancer_lines = (
+                    self._session_line_service.get_legacy_mining_enhancer_lines(
+                        mining_session.lines
+                    )
+                )
+                if mining_session.mining.enhancers_selected or legacy_enhancer_lines:
+                    raise UnprocessingError(
+                        "Restore the missing enhancer draft before continuing"
+                    )
+                draft_quantities = {}
             if enhancer_quantities is None:
                 enhancer_quantities = draft_quantities
             else:
@@ -493,6 +526,7 @@ class SessionMiningService:
                     kind=LotKind.MATERIAL,
                     session_line_id=line.id,
                     quantity=quantity,
+                    lot_type=LotType.MINING,
                     tt=None,
                     final_valuation=(line.item.economy.tt or Decimal(0)) * quantity
                     if line.item and line.item.economy else Decimal(0),
@@ -658,41 +692,24 @@ class SessionMiningService:
         ammo_multiplier = len(search_type.value) + int("O" in search_type.value)
         return Decimal(clic) * cls._finder_probe_cost(item) * ammo_multiplier
 
-    @classmethod
+    @staticmethod
     def _calculate_costs(
-        cls,
         *,
         finder_lots: list,
         amplifier_lots: list,
         probe_tt: Decimal,
         tool_lines: dict[UUID, Decimal],
+        prices: Mapping[UUID, LotValuation] | None = None,
     ) -> tuple[Decimal, Decimal]:
         """Price probe burn and the same finder and amplifier allocations persisted at creation."""
 
-        finder_item = finder_lots[0].origin.item
-        finder_decay = sum((tool_lines[lot.id] for lot in finder_lots), Decimal(0))
-        total_tt = probe_tt + finder_decay
-        total_ttc = probe_tt + cls._with_markup(finder_decay, finder_item)
-        for lot in amplifier_lots:
+        total_tt = total_ttc = probe_tt
+        for lot in [*finder_lots, *amplifier_lots]:
             decay = tool_lines[lot.id]
             total_tt += decay
-            total_ttc += cls._with_markup(decay, lot.origin.item)
+            price = prices.get(lot.id) if prices is not None else None
+            total_ttc += LotValuation.tool_decay_ttc(decay, lot.origin.item, price)
         return total_tt, total_ttc
-
-    @staticmethod
-    def _with_markup(value: Decimal, item: Item, *, stackable: bool = False) -> Decimal:
-        """Apply catalogue markup to limited tool decay or one stackable unit."""
-
-        if value == 0 or (not stackable and not is_limited_item(item)):
-            return value
-        economy = item.economy
-        if economy is None:
-            return value
-        if economy.avg_mu_percent is not None:
-            return value * economy.avg_mu_percent / Decimal(100)
-        if economy.avg_mu_plus is not None:
-            return value + economy.avg_mu_plus
-        return value
 
 
 def get_session_mining_service(session: AsyncSession) -> SessionMiningService:

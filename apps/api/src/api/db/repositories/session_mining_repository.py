@@ -99,12 +99,13 @@ class SessionMiningRepository:
     async def get_session_for_close(
         self, *, session_id: UUID, user_id: UUID
     ) -> Session | None:
-        """Lock the owned session and load lines, tool TT, catalogue roles and planned decay."""
+        """Lock the session and eagerly load mining metadata, lines, tools and decay."""
 
         statement = (
             select(Session)
             .join(SessionMining, SessionMining.session_id == Session.id)
             .options(
+                contains_eager(Session.mining),
                 selectinload(Session.lines)
                 .selectinload(SessionLine.lot)
                 .selectinload(Lot.origin)
@@ -144,6 +145,7 @@ class SessionMiningRepository:
         zone_id: UUID | None,
         search_type: SessionMiningSearchType,
         probe_cost_tt: Decimal,
+        enhancers_selected: bool,
     ) -> Session:
         """Persist session configuration and its calculated total probe TT cost."""
 
@@ -153,6 +155,7 @@ class SessionMiningRepository:
             session_zone_id=zone_id,
             search_type=search_type,
             probe_cost_tt=probe_cost_tt,
+            enhancers_selected=enhancers_selected,
         )
 
         self._session.add(mining_session)

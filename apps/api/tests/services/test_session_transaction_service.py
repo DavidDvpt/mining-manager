@@ -87,6 +87,7 @@ async def test_create_buy_stackable_calculates_tt_and_creates_material_lot(servi
         fee=Decimal("0.50"),
         ttc=Decimal("5.50"),
         type_detail=SessionTransactionTypeDetail.TT,
+        started_at=None, ended_at=None,
     )
     service._lot_service.create_transaction_lot.assert_awaited_once_with(
         user_id=user_id,
@@ -174,6 +175,7 @@ async def test_create_buy_unstackable_persists_one_lot(service):
         user_id=user_id, item_id=item_id, lot_id=None, quantity=1,
         tt=Decimal("12.345"), fee=None, ttc=Decimal(15),
         type_detail=SessionTransactionTypeDetail.AUCTION,
+        started_at=None, ended_at=None,
     )
     service._lot_service.create_transaction_lot.assert_awaited_once_with(
         user_id=user_id, session_line=line, kind=LotKind.TOOL, quantity=1,
@@ -241,6 +243,7 @@ async def test_create_sell_stackable_allocates_fifo_lots(service):
                 {"lot_id": second.id, "quantity": 3},
         ],
             tt=Decimal(12), fee=Decimal("0.54"), ttc=Decimal(13),
+        started_at=None, ended_at=None,
     )
 
 
@@ -310,6 +313,7 @@ async def test_create_sell_unstackable_reserves_lot(service):
         user_id=user_id,
         lines=[{"lot_id": lot_id, "quantity": 1}],
         tt=Decimal(2), fee=Decimal("0.54"), ttc=Decimal(3),
+        started_at=None, ended_at=None,
     )
 
 
@@ -570,3 +574,32 @@ async def test_get_running_transactions_exposes_reserved_lots(service):
     assert result[0].fee == Decimal("0.1")
     assert result[0].lots[0].lot_id == lot_id
     assert result[0].lots[0].quantity == 2
+
+async def test_create_sold_stackable_sale_settles_gain(service):
+    user_id, item_id, lot_id = uuid4(), uuid4(), uuid4()
+    lot = SimpleNamespace(id=lot_id)
+    line = SimpleNamespace(lot_id=lot_id, quantity=4)
+    created = transaction_session(SessionTransactionType.SELL, SessionTransactionStatus.RUNNING)
+    created.transaction.tt = Decimal(10)
+    created.transaction.ttc = Decimal(14)
+    created.transaction.fee = Decimal(1)
+    created.transaction.session = SimpleNamespace(lines=[line])
+    service._item_service.is_item_stackable.return_value = True
+    service._lot_service.get_fifo_lots.return_value = (None, [lot], 4)
+    service._lot_service.allocate_fifo_quantity.return_value = [(lot, 4)]
+    service._lot_service.get_lot_by_id.return_value = lot
+    service._repository.create_sell.return_value = (created, [line])
+    service._repository.get_transaction_by_id.return_value = created.transaction
+
+    result = await service.create_sell_stackable(
+        user_id=user_id, item_id=item_id, quantity=4, tt=Decimal(10),
+        ttc=Decimal(14), fee=Decimal(1), sold=True,
+    )
+
+    assert result is created
+    service._lot_service.settle_sale_lot.assert_awaited_once_with(
+        lot=lot, quantity=4, sold=True, gain=Decimal(3)
+    )
+    service._repository.patch_status.assert_awaited_once_with(
+        transaction=created.transaction, status=SessionTransactionStatus.SOLDED
+    )

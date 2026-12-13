@@ -23,12 +23,12 @@ class CreateStockRefinageRequest(RefinageRequest):
 
 
 class CreateMiningRefinageRequest(RefinageRequest):
-    """Require the mining session, its source line and a catalogue refiner."""
+    """Require the mining session, its source line and the selected refiner lot."""
 
     scope: Literal["mining"]
     mining_session_id: UUID
     source_line_id: UUID
-    refiner_item_id: UUID
+    refiner_lot_id: UUID
 
 
 type CreateRefinageRequest = CreateStockRefinageRequest | CreateMiningRefinageRequest

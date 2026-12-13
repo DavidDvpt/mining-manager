@@ -7,12 +7,14 @@ from uuid import UUID
 
 from sqlalchemy import String, and_, case, cast, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from api.db.models import (
     Economy,
     Lot,
     Session,
     SessionLine,
+    SessionLineDecay,
     SessionLineType,
     SessionMining,
     SessionRefinage,
@@ -138,45 +140,39 @@ class ValuationRepository:
                 .where(Lot.user_id == user_id)
             )
         ).mappings().all()
+        origin = aliased(SessionLine)
+        proportion = SessionLine.quantity / func.nullif(
+            func.sum(SessionLine.quantity).over(partition_by=SessionLine.session_id), 0
+        )
         consumed_rows = (
             await self._session.execute(
                 select(
                     SessionLine.lot_id,
                     SessionLine.session_id,
                     SessionLine.quantity,
-                    (
-                        SessionTransaction.tt
-                        * SessionLine.quantity
-                        / func.nullif(
-                            func.sum(SessionLine.quantity).over(
-                                partition_by=SessionLine.session_id
-                            ),
-                            0,
-                        )
+                    case(
+                        (SessionRefinage.session_id.is_not(None), Economy.tt * SessionLine.quantity),
+                        else_=SessionTransaction.tt * proportion,
                     ).label("tt"),
-                    (
-                        SessionTransaction.ttc
-                        * SessionLine.quantity
-                        / func.nullif(
-                            func.sum(SessionLine.quantity).over(
-                                partition_by=SessionLine.session_id
-                            ),
-                            0,
-                        )
-                    ).label("ttc"),
-                    SessionTransaction.fee,
+                    (SessionTransaction.ttc * proportion).label("ttc"),
+                    (SessionTransaction.fee * proportion).label("fee"),
                     SessionTransaction.type.label("transaction_type"),
                     SessionTransaction.status.label("transaction_status"),
                     SessionRefinage.session_id.label("refinage_session_id"),
                 )
                 .select_from(SessionLine)
                 .join(Session, Session.id == SessionLine.session_id)
+                .join(Lot, Lot.id == SessionLine.lot_id)
+                .outerjoin(origin, cast(origin.id, String) == Lot.origin_id)
+                .outerjoin(Economy, Economy.item_id == origin.item_id)
+                .outerjoin(SessionLineDecay, SessionLineDecay.session_line_id == SessionLine.id)
                 .outerjoin(SessionTransaction, SessionTransaction.session_id == Session.id)
                 .outerjoin(SessionRefinage, SessionRefinage.session_id == Session.id)
                 .where(
                     Session.user_id == user_id,
                     SessionLine.type == SessionLineType.CONSUMED,
                     SessionLine.lot_id.is_not(None),
+                    SessionLineDecay.session_line_id.is_(None),
                 )
             )
         ).mappings().all()
