@@ -89,6 +89,10 @@ async def prepare_rows(
                     raise ImportErrorDetail(f"type_detail doit valoir {choices}.") from None
                 if not stackable and row.tt is None:
                     raise ImportErrorDetail("tt est obligatoire pour un achat non empilable.")
+                if not stackable and row.quantity != 1:
+                    raise ImportErrorDetail(
+                        "Un achat non empilable doit porter sur une seule unité pour son lot_id."
+                    )
                 if stackable:
                     is_material = await item_service.is_item_material(item_id=row.item_id)
                     kind = LotKind.MATERIAL if is_material else LotKind.ENHANCER
@@ -126,6 +130,7 @@ async def import_row(
                 quantity=row.quantity,
                 kind=trade.kind,
                 type_detail=trade.type_detail,
+                lot_id=row.lot_id,
                 fee=row.fee,
                 ttc=row.ttc,
                 started_at=row.started_at,
@@ -139,6 +144,7 @@ async def import_row(
                 purchase_quantity=row.quantity,
                 kind=trade.kind,
                 type_detail=trade.type_detail,
+                lot_id=row.lot_id,
                 tt=row.tt,
                 fee=row.fee,
                 ttc=row.ttc,
@@ -226,7 +232,13 @@ def main() -> int:
     """Parse console arguments and return a nonzero exit code on import failure."""
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("side", choices=["buy", "sell"])
+    side_group = parser.add_mutually_exclusive_group(required=True)
+    side_group.add_argument(
+        "--buy", action="store_true", help="Importer les lignes BUY"
+    )
+    side_group.add_argument(
+        "--sell", action="store_true", help="Importer les lignes SELL"
+    )
     parser.add_argument("csv", type=Path)
     parser.add_argument("--delimiter", choices=[",", ";", "\t"], default=",")
     parser.add_argument("--decimal-separator", choices=[".", ","], default=".")
@@ -234,7 +246,8 @@ def main() -> int:
 
     try:
         validate_database_target()
-        rows = read_trade_rows(args.csv, args.side, args.delimiter, args.decimal_separator)
+        side = "buy" if args.buy else "sell"
+        rows = read_trade_rows(args.csv, side, args.delimiter, args.decimal_separator)
         asyncio.run(import_rows(rows))
     except ImportErrorDetail as exc:
         print(f"Import annulé : {exc}", file=sys.stderr)

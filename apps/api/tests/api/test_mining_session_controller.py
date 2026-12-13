@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
@@ -36,8 +36,8 @@ def test_close_mining_session_maps_payload_to_service(monkeypatch):
         return SimpleNamespace(
             id=session_id,
             user_id=user_id,
-            started_at=date(2026, 11, 1),
-            ended_at=date(2026, 11, 4),
+            started_at=datetime(2026, 11, 1, tzinfo=timezone.utc),
+            ended_at=datetime(2026, 11, 4, tzinfo=timezone.utc),
         )
 
     monkeypatch.setattr(
@@ -82,8 +82,8 @@ def test_close_mining_session_maps_payload_to_service(monkeypatch):
     assert response.json() == {
         "id": str(session_id),
         "userId": str(user_id),
-        "startedAt": "2026-11-01",
-        "endedAt": "2026-11-04",
+        "startedAt": "2026-11-01T00:00:00Z",
+        "endedAt": "2026-11-04T00:00:00Z",
     }
     assert calls == {
         "user_id": user_id,

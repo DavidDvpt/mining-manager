@@ -1,6 +1,6 @@
 """Schemas for session responses."""
 
-from datetime import date
+from datetime import datetime
 from uuid import UUID
 
 from .base import ApiResponseModel
@@ -11,5 +11,5 @@ class SessionResponse(ApiResponseModel):
 
     id: UUID
     user_id: UUID
-    started_at: date
-    ended_at: date | None
+    started_at: datetime
+    ended_at: datetime | None

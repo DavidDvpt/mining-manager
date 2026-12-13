@@ -342,6 +342,7 @@ class LotService:
         *,
         user_id: UUID,
         session_line: SessionLine,
+        lot_id: UUID | None = None,
         kind: LotKind,
         quantity: int,
         tt: Decimal | None,
@@ -356,6 +357,7 @@ class LotService:
         return await self._repository.create(
             user_id=user_id,
             session_line=session_line,
+            lot_id=lot_id,
             kind=kind.value,
             quantity=quantity,
             tt=tt if kind is LotKind.TOOL else None,

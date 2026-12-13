@@ -1,10 +1,10 @@
 """Mining, refining, transaction, or crafting session."""
 
-from datetime import date
+from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Date, ForeignKey, text
+from sqlalchemy import DateTime, ForeignKey, text
 from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,11 +31,11 @@ class Session(Base):
         ForeignKey("user.id", ondelete="CASCADE"),
         nullable=False,
     )
-    started_at: Mapped[date] = mapped_column(
-        Date, nullable=False, server_default=text("now()")
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
-    ended_at: Mapped[date | None] = mapped_column(
-        Date, nullable=True, server_default=None
+    ended_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, server_default=None
     )
     mining: Mapped["SessionMining | None"] = relationship(
         back_populates="session", uselist=False

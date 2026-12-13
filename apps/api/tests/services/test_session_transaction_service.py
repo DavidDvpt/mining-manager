@@ -95,6 +95,7 @@ async def test_create_buy_stackable_calculates_tt_and_creates_material_lot(servi
         kind=LotKind.MATERIAL,
         quantity=4,
         tt=Decimal("5.00"),
+        lot_id=None,
     )
 
 

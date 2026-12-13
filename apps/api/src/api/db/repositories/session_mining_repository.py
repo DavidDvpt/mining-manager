@@ -1,6 +1,6 @@
 """Persistence operations for mining sessions and their cost lines."""
 
-from datetime import date
+from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
@@ -131,9 +131,9 @@ class SessionMiningRepository:
         return await self._session.scalar(statement)
 
     async def close_session(self, *, session: Session) -> Session:
-        """Set the session end date after all closing invariants are met."""
+        """Set the session end timestamp after all closing invariants are met."""
 
-        session.ended_at = date.today()
+        session.ended_at = datetime.now(timezone.utc)
         await self._session.flush()
         return session
 

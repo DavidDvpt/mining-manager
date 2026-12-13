@@ -1,6 +1,6 @@
 """Business operations for named transaction sessions."""
 
-from datetime import date
+from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -52,10 +52,11 @@ class SessionTransactionService:
         fee: Decimal | None,
         ttc: Decimal,
         type_detail: SessionTransactionTypeDetail,
-        started_at: date | None = None,
-        ended_at: date | None = None,
+        started_at: datetime | None = None,
+        ended_at: datetime | None = None,
+        lot_id: UUID | None = None,
     ) -> Session:
-        """Create a stackable BUY and optional session dates, defaulting to today."""
+        """Create a stackable BUY with optional session timestamps."""
 
         if quantity < 1:
             raise UnprocessingError("Quantity must be at least 1")
@@ -85,6 +86,7 @@ class SessionTransactionService:
                 kind=LotKind(kind.upper()),
                 quantity=quantity,
                 tt=tt,
+                lot_id=lot_id,
             )
             return transaction_session
 
@@ -99,13 +101,16 @@ class SessionTransactionService:
         ttc: Decimal,
         type_detail: SessionTransactionTypeDetail,
         purchase_quantity: int = 1,
-        started_at: date | None = None,
-        ended_at: date | None = None,
+        started_at: datetime | None = None,
+        ended_at: datetime | None = None,
+        lot_id: UUID | None = None,
     ) -> Session:
-        """Create non-stackable BUY sessions with optional dates, defaulting to today."""
+        """Create non-stackable BUY sessions with optional timestamps."""
 
         if purchase_quantity < 1:
             raise UnprocessingError("Purchase quantity must be at least 1")
+        if lot_id is not None and purchase_quantity != 1:
+            raise UnprocessingError("One imported lot ID requires a purchase quantity of one")
 
         stackable = await self._item_service.is_item_stackable(item_id=item_id)
         if stackable is None:
@@ -132,6 +137,8 @@ class SessionTransactionService:
                 }
                 if tier is not None:
                     lot_kwargs["tier"] = tier
+                if lot_id is not None:
+                    lot_kwargs["lot_id"] = lot_id
                 await self._lot_service.create_transaction_lot(**lot_kwargs)
             if transaction_session is None:
                 raise RuntimeError("No unstackable purchase session was created")
@@ -146,11 +153,11 @@ class SessionTransactionService:
         tt: Decimal,
         ttc: Decimal,
         fee: Decimal | None = None,
-        started_at: date | None = None,
-        ended_at: date | None = None,
+        started_at: datetime | None = None,
+        ended_at: datetime | None = None,
         sold: bool = False,
     ) -> Session:
-        """Create a dated stackable SELL from active owned lots in FIFO order.
+        """Create a timestamped stackable SELL from active owned lots in FIFO order.
 
         The sale is accepted when active available lots have at least the
         requested quantity. One
@@ -204,14 +211,14 @@ class SessionTransactionService:
         tt: Decimal,
         ttc: Decimal,
         fee: Decimal | None = None,
-        started_at: date | None = None,
-        ended_at: date | None = None,
+        started_at: datetime | None = None,
+        ended_at: datetime | None = None,
     ) -> Session:
-        """Create a dated SELL for one owned active unstackable lot.
+        """Create a timestamped SELL for one owned active unstackable lot.
 
         The lot must represent exactly one item. The sale TT cannot exceed the
         catalogue TT value; limited tools also require a positive TT. Optional
-        session dates default to the database's current-date behavior.
+        session timestamps default to the database's current-time behavior.
         """
 
         async with transaction_scope(self._session):

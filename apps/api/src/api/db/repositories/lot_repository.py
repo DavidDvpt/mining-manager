@@ -52,6 +52,7 @@ class LotRepository:
         *,
         user_id: UUID,
         session_line: SessionLine,
+        lot_id: UUID | None = None,
         kind: str,
         quantity: int,
         tt: Decimal | None,
@@ -67,6 +68,7 @@ class LotRepository:
         """
 
         lot = Lot(
+            id=lot_id,
             user_id=user_id,
             type=lot_type,
             origin_id=session_line.id,

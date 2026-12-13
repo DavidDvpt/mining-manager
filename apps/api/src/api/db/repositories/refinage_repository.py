@@ -1,6 +1,6 @@
 """Persistence operations for refining sessions."""
 
-from datetime import date
+from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
@@ -32,7 +32,8 @@ class RefinageRepository:
     ) -> Session:
         """Record mining inputs and refiner decay without linking to mining stock."""
 
-        session = Session(user_id=user_id, started_at=date.today(), ended_at=date.today(), lines=[])
+        now = datetime.now(timezone.utc)
+        session = Session(user_id=user_id, started_at=now, ended_at=now, lines=[])
         session.refinage = SessionRefinage(refinage_recipe_id=recipe_id, clic=quantity)
         self._session.add(session)
         # The line validation trigger needs the refining specialization to exist.
@@ -64,7 +65,8 @@ class RefinageRepository:
     ) -> tuple[Session, SessionLine]:
         """Persist consumed input/refiner lines and the produced result line."""
 
-        session = Session(user_id=user_id, started_at=date.today(), ended_at=date.today())
+        now = datetime.now(timezone.utc)
+        session = Session(user_id=user_id, started_at=now, ended_at=now)
         session.refinage = SessionRefinage(
             refinage_recipe_id=recipe_id,
             clic=quantity,
