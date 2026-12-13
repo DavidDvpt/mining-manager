@@ -58,7 +58,7 @@ class RefinageService:
                 requirements[requirement.origin] = (
                     requirements.get(requirement.origin, 0) + requirement.quantity * quantity
                 )
-            result = await get_session_line_service(self._session).refine_mining_lines(
+            result, allocations = await get_session_line_service(self._session).refine_mining_lines(
                 session_id=mining_session_id, user_id=user_id, source_line_id=source_line_id,
                 origin_id=recipe.origin, requirements=requirements,
                 result_item=recipe.result_item, quantity=quantity,
@@ -66,7 +66,7 @@ class RefinageService:
             await lot_service.consume_tool_decay(user_id=user_id, lot_id=refiner_lot.id, decay=decay)
             await self._refinage.create_mining_session(
                 user_id=user_id, recipe_id=recipe.id, quantity=quantity,
-                requirements=requirements, refiner_lot_id=refiner_lot.id,
+                allocations=allocations, refiner_lot_id=refiner_lot.id,
                 decay=decay,
             )
             return result.session, result, decay

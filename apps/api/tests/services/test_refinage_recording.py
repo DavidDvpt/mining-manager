@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -22,7 +23,7 @@ async def test_mining_refinement_records_each_ingredient_and_refiner_decay():
         user_id=user_id,
         recipe_id=recipe_id,
         quantity=2,
-        requirements={ore_id: 6, catalyst_id: 2},
+        allocations=[(SimpleNamespace(id=ore_id), 6), (SimpleNamespace(id=catalyst_id), 2)],
         refiner_lot_id=refiner_lot_id,
         decay=Decimal('0.02'),
     )
@@ -30,8 +31,8 @@ async def test_mining_refinement_records_each_ingredient_and_refiner_decay():
     assert session.ended_at is not None
     assert session.refinage.refinage_recipe_id == recipe_id
     assert session.refinage.clic == 2
-    assert {(line.item_id, line.quantity) for line in session.lines} == {
-        (ore_id, 6), (catalyst_id, 2), (None, 1),
+    assert {(line.refinage.session_line_used_id, line.quantity) for line in session.lines if line.refinage} == {
+        (ore_id, 6), (catalyst_id, 2),
     }
     assert all(line.type == SessionLineType.CONSUMED for line in session.lines)
     assert [line.lot_id for line in session.lines] == [None, None, refiner_lot_id]

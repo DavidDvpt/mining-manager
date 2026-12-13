@@ -12,6 +12,7 @@ from api.db.models import (
     Session,
     SessionLine,
     SessionLineDecay,
+    SessionLineRefinage,
     SessionLineType,
     SessionRefinage,
 )
@@ -27,7 +28,7 @@ class RefinageRepository:
 
     async def create_mining_session(
         self, *, user_id: UUID, recipe_id: UUID, quantity: int,
-        requirements: dict[UUID, int], refiner_lot_id: UUID, decay: Decimal,
+        allocations: list[tuple[SessionLine, int]], refiner_lot_id: UUID, decay: Decimal,
     ) -> Session:
         """Record mining inputs and refiner decay without linking to mining stock."""
 
@@ -36,9 +37,10 @@ class RefinageRepository:
         self._session.add(session)
         # The line validation trigger needs the refining specialization to exist.
         await self._session.flush()
-        for item_id, used in requirements.items():
+        for source, used in allocations:
             session.lines.append(SessionLine(
-                type=SessionLineType.CONSUMED, item_id=item_id, quantity=used,
+                type=SessionLineType.CONSUMED, quantity=used,
+                refinage=SessionLineRefinage(session_line_used_id=source.id),
             ))
         session.lines.append(SessionLine(
             type=SessionLineType.CONSUMED,

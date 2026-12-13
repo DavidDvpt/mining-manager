@@ -537,7 +537,8 @@ async def test_mining_refinement_creates_closed_refinement_session(
 ):
     db = test_db_session
     user, mining, _, recipe, ore, catalyst, ingot, _, tool_lot = refinement
-    db.add(SessionLine(session=mining, item=catalyst, quantity=3, type=SessionLineType.PRODUCED))
+    catalyst_line = SessionLine(session=mining, item=catalyst, quantity=3, type=SessionLineType.PRODUCED)
+    db.add(catalyst_line)
     await db.flush()
     response = await refinement_client.post('refinage/refine', json={
         'scope': 'mining', 'mining_session_id': str(mining.id),
@@ -554,9 +555,8 @@ async def test_mining_refinement_creates_closed_refinement_session(
     assert details.clic == 1
     assert recipe.result == ingot.id
     lines = (await db.scalars(select(SessionLine).where(SessionLine.session_id == refining.id))).all()
-    assert {(line.item_id, line.quantity) for line in lines} == {
-        (ore.item_id, 3), (catalyst.id, 1), (None, 1),
-    }
+    assert sorted(line.quantity for line in lines) == [1, 1, 3]
+    assert all(line.item_id is None for line in lines)
     assert all(line.type == SessionLineType.CONSUMED for line in lines)
     assert {line.lot_id for line in lines} == {None, tool_lot.id}
     assert tool_lot.tool_lot.tt == Decimal("4.99")
@@ -564,9 +564,10 @@ async def test_mining_refinement_creates_closed_refinement_session(
         SessionLine.session_id == refining.id
     ))
     assert decay.decay_tt == Decimal('0.01')
-    assert await db.scalar(select(func.count()).select_from(SessionLineRefinage).join(
+    links = (await db.execute(select(SessionLineRefinage.session_line_used_id).join(
         SessionLine, SessionLineRefinage.session_line_id == SessionLine.id
-    ).where(SessionLine.session_id == refining.id)) == 0
+    ).where(SessionLine.session_id == refining.id))).scalars().all()
+    assert set(links) == {ore.id, catalyst_line.id}
     output = await db.get(SessionLine, UUID(response.json()['session_line_id']))
     assert output.session_id == mining.id
     assert output.item_id == ingot.id

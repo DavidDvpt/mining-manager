@@ -58,7 +58,7 @@ class SessionLineService:
         requirements: dict[UUID, int],
         result_item: Item,
         quantity: int,
-    ) -> SessionLine:
+    ) -> tuple[SessionLine, list[tuple[SessionLine, int]]]:
         """Allocate ingredients within the locked open session and replace their exact TT."""
 
         async with transaction_scope(self._repository.session):
@@ -105,11 +105,12 @@ class SessionLineService:
                 await self._repository.update_quantity(
                     line=line, quantity=(line.quantity or 0) - used
                 )
-            return await self._repository.create_produced_line(
+            result = await self._repository.create_produced_line(
                 session=mining_session,
                 item=result_item,
                 quantity=quantity,
             )
+            return result, allocations
 
     async def _get_open_produced_line(
         self,
