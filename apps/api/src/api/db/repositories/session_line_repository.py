@@ -59,6 +59,12 @@ class SessionLineRepository:
         await self._session.flush()
         return line
 
+    async def update_enhancer_quantity(self, *, line: SessionLine, quantity: int) -> None:
+        """Persist the quantity of a consumed enhancer line."""
+
+        line.quantity = quantity
+        await self._session.flush()
+
     async def create_mining_tool_lines(
         self, *, session: Session, tool_lines: dict[UUID, Decimal]
     ) -> None:

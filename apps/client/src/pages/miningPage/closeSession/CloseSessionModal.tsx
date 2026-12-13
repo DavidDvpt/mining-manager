@@ -31,7 +31,6 @@ export function CloseSessionModal({
   const mutation = usePatchApiV1MiningSessionIdClose();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const enhancers = [...session.finderEnhancers, ...session.excavatorEnhancers];
   /** Persist final values, keeping the modal open and displaying the error on failure. */
   async function submit(values: CloseSessionValues) {
     try {
@@ -42,7 +41,6 @@ export function CloseSessionModal({
             lineId,
             decay,
           })),
-          enhancers: values.enhancers,
           produced: Object.entries(values.produced).map(
             ([lineId, quantity]) => ({ lineId, quantity }),
           ),
@@ -60,12 +58,7 @@ export function CloseSessionModal({
   const missingLines = session.excavators.some(
     (lot) => !session.excavatorLineIds?.[lot.id],
   );
-  if (
-    lines.isPending ||
-    lines.isError ||
-    missingLines ||
-    session.enhancerRecoveryRequired
-  ) {
+  if (lines.isPending || lines.isError || missingLines) {
     return (
       <Modal
         open
@@ -79,10 +72,8 @@ export function CloseSessionModal({
           <p>{t('MINING.CLOSE_LOADING')}</p>
         ) : lines.isError ? (
           <p role="alert">{t('MINING.CLOSE_LOOT_ERROR')}</p>
-        ) : missingLines ? (
-          <p role="alert">{t('MINING.CLOSE_TOOLS_ERROR')}</p>
         ) : (
-          <p role="alert">{t('MINING.CLOSE_RECOVERY_REQUIRED')}</p>
+          <p role="alert">{t('MINING.CLOSE_TOOLS_ERROR')}</p>
         )}
       </Modal>
     );
@@ -104,9 +95,6 @@ export function CloseSessionModal({
             0,
           ]),
         ),
-        enhancers: Object.fromEntries(
-          enhancers.map((entry) => [entry.item.id, entry.quantity]),
-        ),
         produced: Object.fromEntries(
           lines.data.map((line) => [line.id, line.qty ?? 0]),
         ),
@@ -124,7 +112,7 @@ export function CloseSessionModal({
           {mutation.error.message === 'Tool decay exceeds the available TT'
             ? t('MINING.CLOSE_DECAY_EXCEEDS_TT')
             : mutation.error.message ===
-                'Insufficient enhancer quantity available'
+                'Insufficient reserved quantity'
               ? t('MINING.CLOSE_ENHANCER_INSUFFICIENT')
               : t('MINING.CLOSE_ERROR')}
         </p>

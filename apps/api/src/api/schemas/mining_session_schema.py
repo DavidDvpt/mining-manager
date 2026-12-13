@@ -1,7 +1,6 @@
 """Request and response schemas for mining session creation."""
 
 from decimal import Decimal
-from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -78,12 +77,6 @@ class CloseToolLineRequest(BaseModel):
     tt: Decimal | None = Field(default=None, ge=0)
 
 
-class RecoverMiningEnhancersRequest(BaseModel):
-    """Accept explicitly confirmed usage, keyed by selected enhancer item IDs."""
-
-    quantities: dict[UUID, Annotated[int, Field(ge=0)]] = Field(max_length=20)
-
-
 class CloseProducedLineRequest(BaseModel):
     """Validate the confirmed quantity of one produced line."""
 
@@ -92,13 +85,12 @@ class CloseProducedLineRequest(BaseModel):
 
 
 class CloseMiningSessionRequest(BaseModel):
-    """Validate final excavator and produced values and any optional usage confirmations."""
+    """Validate final excavator and produced values."""
 
     finders: list[CloseToolLineRequest] = Field(default_factory=list)
     excavators: list[CloseToolLineRequest] = Field(default_factory=list)
     amplifiers: list[CloseToolLineRequest] = Field(default_factory=list)
     produced: list[CloseProducedLineRequest] = Field(default_factory=list)
-    enhancers: dict[UUID, Annotated[int, Field(ge=0)]] | None = None
 
 
 class MiningEnhancerResponse(ApiResponseModel):
@@ -142,7 +134,6 @@ class CurrentMiningSessionResponse(SessionResponse):
     finder_amplifiers: list[UnstackableLotResponse]
     finder_enhancers: list[MiningEnhancerUsageResponse]
     excavator_enhancers: list[MiningEnhancerUsageResponse]
-    enhancer_recovery_required: bool
     cost: MiningSessionCostResponse
 
 

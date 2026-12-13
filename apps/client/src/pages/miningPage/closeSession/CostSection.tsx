@@ -3,7 +3,7 @@ import { Section } from '@/shared/components';
 import { CloseSessionRow } from './CloseSessionRow';
 import styles from './close-session.module.scss';
 
-/** Render editable excavator decay and enhancer usage within the costs section. */
+/** Render editable excavator decay and recorded enhancer usage within the costs section. */
 export function CostSection({
   session,
 }: {
@@ -31,17 +31,10 @@ export function CostSection({
           entries.length > 0 && (
             <div key={label} className={styles.group}>
               <h3>{label}</h3>
-              {entries.map(({ socket, item, stock }) => (
-                <CloseSessionRow
-                  key={item.id}
-                  name={`enhancers.${item.id}`}
-                  itemName={item.name}
-                  imageId={item.imgId}
-                  step={1}
-                  max={stock}
-                  prefix={<span>S{socket}</span>}
-                  detail={`Stock : ${stock}`}
-                />
+              {entries.map(({ socket, item, quantity }) => (
+                <p key={item.id}>
+                  S{socket} · {item.name} × {quantity}
+                </p>
               ))}
             </div>
           ),

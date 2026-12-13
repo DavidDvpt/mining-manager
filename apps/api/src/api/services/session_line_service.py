@@ -284,8 +284,9 @@ class SessionLineService:
         return get_lot_service(self._repository.session)
 
     @staticmethod
-    def get_legacy_mining_enhancer_lines(lines: list[SessionLine]) -> list[SessionLine]:
-        """Identify provisional lot-backed enhancer lines from sessions opened before Redis."""
+    def get_mining_enhancer_lines(lines: list[SessionLine]) -> list[SessionLine]:
+        """Identify the consumed lines that track selections and allocations."""
+
         return [
             line
             for line in lines
@@ -296,32 +297,92 @@ class SessionLineService:
             and line.lot.origin.item.enhancer is not None
         ]
 
-    async def finalize_mining_enhancers(
-        self,
-        *,
-        session: Session,
-        user_id: UUID,
-        lines: list[SessionLine],
-        quantities: dict[UUID, int],
+    @staticmethod
+    def get_mining_enhancer_quantities(lines: list[SessionLine]) -> dict[UUID, int]:
+        """Sum allocations by enhancer item, preserving selections with zero usage."""
+
+        quantities: dict[UUID, int] = {}
+        for line in lines:
+            item_id = line.lot.origin.item_id
+            quantities[item_id] = quantities.get(item_id, 0) + (line.quantity or 0)
+        return quantities
+
+    async def create_mining_enhancer_lines(
+        self, *, session: Session, user_id: UUID, item_ids: list[UUID],
     ) -> None:
-        """Persist and debit FIFO allocations for positive usage in the closing transaction."""
+        """Link each selected enhancer to its first available FIFO lot."""
 
-        for line in self.get_legacy_mining_enhancer_lines(lines):
-            await self._repository.delete_line(line=line)
-
-        lot_service = self._inventory()
-        for item_id, quantity in sorted(quantities.items()):
-            if quantity == 0:
-                continue
-            _, lots, stock = await lot_service.get_fifo_lots(user_id=user_id, item_id=item_id)
-            if quantity > stock:
+        inventory = self._inventory()
+        for item_id in sorted(item_ids):
+            _, lots, _ = await inventory.get_fifo_lots(user_id=user_id, item_id=item_id)
+            if not lots:
                 raise UnprocessingError("Insufficient enhancer quantity available")
-            allocations = await lot_service.allocate_fifo_quantity(lots=lots, quantity=quantity)
-            for lot, allocated in allocations:
+            await self._repository.create_consumed_enhancer_line(
+                session=session, lot=lots[0], quantity=0,
+            )
+
+    async def adjust_mining_enhancer(
+        self, *, session: Session, user_id: UUID, item_id: UUID, delta: int,
+    ) -> int:
+        """Reserve one unit FIFO or release the most recent FIFO allocation."""
+
+        if delta not in (-1, 1):
+            raise UnprocessingError("Invalid enhancer adjustment")
+        lines = [
+            line for line in self.get_mining_enhancer_lines(session.lines)
+            if line.lot.origin.item_id == item_id
+        ]
+        if not lines:
+            raise UnprocessingError("The enhancer is not equipped in this session")
+
+        used = sum(line.quantity or 0 for line in lines)
+        inventory = self._inventory()
+        if delta > 0:
+            _, lots, _ = await inventory.get_fifo_lots(user_id=user_id, item_id=item_id)
+            if not lots:
+                raise UnprocessingError("Invalid enhancer quantity")
+            lot = lots[0]
+            line = next((line for line in lines if line.lot_id == lot.id), None)
+            await inventory.adjust_consumption_reservation(lot=lot, delta=delta)
+            if line is None:
                 await self._repository.create_consumed_enhancer_line(
-                    session=session, lot=lot, quantity=allocated
+                    session=session, lot=lot, quantity=1,
                 )
-            await lot_service.consume_for_consumption(lots=allocations)
+            else:
+                await self._repository.update_enhancer_quantity(
+                    line=line, quantity=(line.quantity or 0) + 1,
+                )
+        else:
+            if used == 0:
+                raise UnprocessingError("Invalid enhancer quantity")
+            line = max(
+                (line for line in lines if line.quantity),
+                key=lambda line: (line.lot.created_at, line.lot_id),
+            )
+            lot = await inventory.get_lot_by_id(user_id=user_id, lot_id=line.lot_id)
+            await inventory.adjust_consumption_reservation(lot=lot, delta=delta)
+            await self._repository.update_enhancer_quantity(
+                line=line, quantity=(line.quantity or 0) - 1,
+            )
+        return used + delta
+
+    async def finalize_mining_enhancers(
+        self, *, user_id: UUID, lines: list[SessionLine],
+    ) -> None:
+        """Settle each lot's exact reservation and remove unused selections."""
+
+        inventory = self._inventory()
+        enhancer_lines = self.get_mining_enhancer_lines(lines)
+        fifo_lines = sorted(
+            enhancer_lines,
+            key=lambda line: (line.lot.origin.item_id, line.lot.created_at, line.lot_id),
+        )
+        for line in fifo_lines:
+            if line.quantity:
+                lot = await inventory.get_lot_by_id(user_id=user_id, lot_id=line.lot_id)
+                await inventory.settle_consumption_reservation(lot=lot, quantity=line.quantity)
+            else:
+                await self._repository.delete_line(line=line)
 
 
 def get_session_line_service(session: AsyncSession) -> SessionLineService:

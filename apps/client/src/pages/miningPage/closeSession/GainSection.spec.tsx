@@ -34,7 +34,6 @@ it('groups produced items by refinement and material type', () => {
       schema={closeSessionSchema}
       defaultValues={{
         decays: {},
-        enhancers: {},
         produced: { ore: 2, refined: 1, matter: 3 },
       }}
       onSubmit={() => undefined}

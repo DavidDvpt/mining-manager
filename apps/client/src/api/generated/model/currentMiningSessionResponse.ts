@@ -27,6 +27,5 @@ export interface CurrentMiningSessionResponse {
   finderAmplifiers: UnstackableLotResponse[];
   finderEnhancers: MiningEnhancerUsageResponse[];
   excavatorEnhancers: MiningEnhancerUsageResponse[];
-  enhancerRecoveryRequired: boolean;
   cost: MiningSessionCostResponse;
 }

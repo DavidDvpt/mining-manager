@@ -10,7 +10,8 @@ import pytest
 from api.core.exceptions import UnprocessingError
 from api.db.models import LotType, SessionLineType, SessionMiningSearchType, Tool
 from api.entities.lot_valuation import LotValuation
-from api.services.mining_enhancer_draft_service import MiningEnhancerUsage
+from api.services.mining_enhancer_service import MiningEnhancerUsage
+from api.services.session_line_service import SessionLineService
 from api.services.session_mining_service import SessionMiningService
 
 
@@ -179,13 +180,21 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
         )
         for tool, socket in [(Tool.FINDER, 1), (Tool.FINDER, 2), (Tool.EXCAVATOR, 1)]
     ]
-    draft = AsyncMock()
-    draft_usage = [
+    enhancer_service = AsyncMock()
+    enhancer_usage = [
         MiningEnhancerUsage(item=enhancers[0], stock=9, used=5),
         MiningEnhancerUsage(item=enhancers[1], stock=4, used=0),
         MiningEnhancerUsage(item=enhancers[2], stock=3, used=1),
     ]
-    draft.read.return_value = draft_usage
+    enhancer_service.describe.return_value = enhancer_usage
+    for entry in enhancer_usage:
+        lot = SimpleNamespace(
+            id=uuid4(), tool_lot=None,
+            origin=SimpleNamespace(item=entry.item, item_id=entry.item.id),
+        )
+        lines.append(SimpleNamespace(
+            type=SessionLineType.CONSUMED, lot=lot, lot_id=lot.id, quantity=entry.used,
+        ))
     repository = AsyncMock()
     repository.get_open_session.return_value = SimpleNamespace(
         id=uuid4(),
@@ -202,8 +211,8 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
                 finder.id: LotValuation(Decimal(320), Decimal(372)),
                 second_finder.id: LotValuation(Decimal(100), Decimal(150)),
             }),
-            estimate_stackable_usage_ttc=AsyncMock(side_effect=[Decimal("3.70"), Decimal("0.80")]),
-        ), AsyncMock(), MagicMock(), MagicMock(), MagicMock(), draft,
+        ), SessionLineService(MagicMock(), MagicMock(), MagicMock()),
+        MagicMock(), MagicMock(), MagicMock(), enhancer_service,
     )
 
     current = await service.get_open_session(user_id=uuid4())
@@ -215,11 +224,10 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
     assert current.finder_amplifiers == [amplifier]
     assert current.excavators == [excavator]
     assert current.excavator_line_ids == {excavator.id: lines[3].id}
-    assert current.finder_enhancers == draft_usage[:2]
-    assert current.excavator_enhancers == draft_usage[2:]
-    assert not current.enhancer_recovery_required
+    assert current.finder_enhancers == enhancer_usage[:2]
+    assert current.excavator_enhancers == enhancer_usage[2:]
     assert current.total_tt == Decimal(31)
-    assert current.total_ttc == Decimal("35.1375")
+    assert current.total_ttc == Decimal("33.6375")
 
 
 def test_multiple_amplifier_models_are_rejected():
@@ -298,10 +306,10 @@ async def test_close_consumes_each_finders_allocated_share_once():
     repository = AsyncMock()
     repository.get_session_for_close.return_value = SimpleNamespace(lines=lines, ended_at=None)
     lots = AsyncMock()
-    draft = AsyncMock()
-    draft.require_quantities.return_value = {}
+    enhancer_service = AsyncMock()
     service = SessionMiningService(
-        session, repository, lots, AsyncMock(), AsyncMock(), AsyncMock(), AsyncMock(), draft,
+        session, repository, lots, AsyncMock(), AsyncMock(), AsyncMock(), AsyncMock(),
+        enhancer_service,
     )
     await service.close(
         user_id=uuid4(),
@@ -339,10 +347,10 @@ async def test_close_creates_mining_lots_for_positive_produced_lines():
     repository = AsyncMock()
     repository.get_session_for_close.return_value = SimpleNamespace(lines=produced, ended_at=None)
     lots = AsyncMock()
-    draft = AsyncMock()
-    draft.load_quantities.return_value = {}
+    enhancer_service = AsyncMock()
     service = SessionMiningService(
-        session, repository, lots, AsyncMock(), AsyncMock(), AsyncMock(), AsyncMock(), draft,
+        session, repository, lots, AsyncMock(), AsyncMock(), AsyncMock(), AsyncMock(),
+        enhancer_service,
     )
 
     await service.close(
@@ -354,7 +362,9 @@ async def test_close_creates_mining_lots_for_positive_produced_lines():
     assert {call.kwargs['session_line_id'] for call in lots.create_lot.await_args_list} == {
         produced[0].id, produced[1].id,
     }
-    assert all(call.kwargs['lot_type'] == LotType.MINING for call in lots.create_lot.await_args_list)
+    assert all(
+        call.kwargs['lot_type'] == LotType.MINING for call in lots.create_lot.await_args_list
+    )
 
 
 @pytest.mark.parametrize(
@@ -387,15 +397,16 @@ async def test_creation_uses_highest_excavator_tier_for_the_shared_enhancer_list
     repository.get_open_session.return_value = None
     repository.create.return_value = SimpleNamespace(id=uuid4())
     line_service = AsyncMock()
-    draft = AsyncMock()
-    draft.initialize.return_value = []
+    enhancer_service = AsyncMock()
+    enhancer_service.validate_selection.return_value = []
     finder_service = AsyncMock()
     finder_service.get_owned_lot.side_effect = [first, second]
     excavator_service = AsyncMock()
     excavator_service.get_owned_lot.side_effect = excavators
     service = SessionMiningService(
-        session, repository, SimpleNamespace(get_purchase_valuations=AsyncMock(return_value={})), line_service,
-        finder_service, excavator_service, AsyncMock(), draft,
+        session, repository, SimpleNamespace(get_purchase_valuations=AsyncMock(return_value={})),
+        line_service,
+        finder_service, excavator_service, AsyncMock(), enhancer_service,
     )
     finder_enhancer, excavator_enhancer = uuid4(), uuid4()
     await service.create(
@@ -406,8 +417,9 @@ async def test_creation_uses_highest_excavator_tier_for_the_shared_enhancer_list
     )
 
     assert repository.create.await_args.kwargs["probe_cost_tt"] == Decimal("0.5")
-    assert draft.initialize.await_args.kwargs["tiers"] == {Tool.FINDER: 2, Tool.EXCAVATOR: 4}
-    assert draft.initialize.await_args.kwargs["selections"] == {
+    selection = enhancer_service.validate_selection.await_args.kwargs
+    assert selection["tiers"] == {Tool.FINDER: 2, Tool.EXCAVATOR: 4}
+    assert selection["selections"] == {
         Tool.FINDER: {"s2": finder_enhancer},
         Tool.EXCAVATOR: {"s4": excavator_enhancer},
     }

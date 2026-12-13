@@ -2,8 +2,6 @@ from uuid import uuid4
 
 from sqlalchemy import select
 
-from api.cache.mining_enhancer_draft_repository import MiningEnhancerDraftRepository
-from api.core.config import get_settings
 from api.db.models import (
     Item,
     Lot,
@@ -39,8 +37,6 @@ async def test_bdd_closing_mining_session_creates_produced_lot(test_db_session):
     test_db_session.add_all([user, item, mining_session, produced_line])
     await test_db_session.flush()
 
-    draft = MiningEnhancerDraftRepository(get_settings().redis_url)
-    await draft.save(mining_session.id, {})
     closed_session = await get_session_mining_service(test_db_session).close(
         user_id=user.id,
         session_id=mining_session.id,

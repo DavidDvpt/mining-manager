@@ -31,7 +31,6 @@ from .mining_session_schema import (
     MiningEnhancerResponse,
     MiningEnhancerUsageResponse,
     MiningSessionCostResponse,
-    RecoverMiningEnhancersRequest,
 )
 from .planet_schema import CreateZoneRequest, PlanetResponse, ZoneResponse
 from .refinage_recipe_schema import RefinageRecipeResponse
@@ -105,7 +104,6 @@ __all__ = [
     "MiningEnhancerUsageResponse",
     "MiningSessionCostResponse",
     "PlanetResponse",
-    "RecoverMiningEnhancersRequest",
     "RefinageRecipeResponse",
     "RefinerResponse",
     "RunningTransactionLotResponse",

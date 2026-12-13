@@ -72,7 +72,6 @@ import type {
   PostApiV1Signup201,
   ProfileResponse,
   ProfileUpdateRequest,
-  RecoverMiningEnhancersRequest,
   RefinageRecipeResponse,
   RefinerResponse,
   RunningTransactionResponse,
@@ -3323,76 +3322,6 @@ export const usePostApiV1MiningSessionIdEnhancersItemIdConsume = <TError = Error
         TContext
       > => {
       return useMutation(getPostApiV1MiningSessionIdEnhancersItemIdConsumeMutationOptions(options));
-    }
-
-/**
- * Restore an owned open session's missing draft from confirmed usage values.
- * @summary Recover Mining Enhancers
- */
-export const putApiV1MiningSessionIdEnhancersRecover = (
-    sessionId: string,
-    recoverMiningEnhancersRequest: BodyType<RecoverMiningEnhancersRequest>,
- options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
-) => {
-
-
-      return customInstance<void>(
-      {url: `/api/v1/mining/${sessionId}/enhancers/recover`, method: 'PUT',
-      headers: {'Content-Type': 'application/json', },
-      data: recoverMiningEnhancersRequest, signal
-    },
-      options);
-    }
-
-
-
-
-export const getPutApiV1MiningSessionIdEnhancersRecoverMutationKey = () => ['putApiV1MiningSessionIdEnhancersRecover'] as const;
-
-export const getPutApiV1MiningSessionIdEnhancersRecoverMutationOptions = <TError = ErrorType<HTTPValidationError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1MiningSessionIdEnhancersRecover>>, TError,PutApiV1MiningSessionIdEnhancersRecoverMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof putApiV1MiningSessionIdEnhancersRecover>>, TError,PutApiV1MiningSessionIdEnhancersRecoverMutationVariables, TContext> => {
-
-const mutationKey = getPutApiV1MiningSessionIdEnhancersRecoverMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putApiV1MiningSessionIdEnhancersRecover>>, PutApiV1MiningSessionIdEnhancersRecoverMutationVariables> = (props) => {
-          const {sessionId,data} = props ?? {};
-
-          return  putApiV1MiningSessionIdEnhancersRecover(sessionId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PutApiV1MiningSessionIdEnhancersRecoverMutationResult = NonNullable<Awaited<ReturnType<typeof putApiV1MiningSessionIdEnhancersRecover>>>
-    export type PutApiV1MiningSessionIdEnhancersRecoverMutationBody = BodyType<RecoverMiningEnhancersRequest>
-    export type PutApiV1MiningSessionIdEnhancersRecoverMutationError = ErrorType<HTTPValidationError>
-    export type PutApiV1MiningSessionIdEnhancersRecoverMutationVariables = {sessionId: string;data: BodyType<RecoverMiningEnhancersRequest>}
-
-    /**
- * @summary Recover Mining Enhancers
- */
-export const usePutApiV1MiningSessionIdEnhancersRecover = <TError = ErrorType<HTTPValidationError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1MiningSessionIdEnhancersRecover>>, TError,PutApiV1MiningSessionIdEnhancersRecoverMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof putApiV1MiningSessionIdEnhancersRecover>>,
-        TError,
-        PutApiV1MiningSessionIdEnhancersRecoverMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPutApiV1MiningSessionIdEnhancersRecoverMutationOptions(options));
     }
 
 /**

@@ -4,7 +4,6 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from redis.asyncio import Redis
 from sqlalchemy import select
 
 from api.api.deps import get_current_user
@@ -36,6 +35,7 @@ from api.db.models import (
 )
 from api.main import app
 from api.services.session_line_service import get_session_line_service
+from api.services.session_transaction_service import get_session_transaction_service
 
 
 async def _mining_context(test_db_session):
@@ -59,11 +59,11 @@ async def _mining_context(test_db_session):
     return user, item, mining_session
 
 
-async def test_bdd_mining_defers_inventory_changes_until_close(
+async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
     test_db_session,
     monkeypatch,
 ):
-    """Plan tool lines and aggregate enhancer counters, then settle stock and FIFO lines."""
+    """Persist enhancer selections, reserve by FIFO, and debit the exact lots at close."""
 
     user = User(pseudo=f"bdd-enhancers-{uuid4().hex[:10]}", password_hash="hash")
     stock_session = Session(user=user, ended_at=date.today())
@@ -171,7 +171,7 @@ async def test_bdd_mining_defers_inventory_changes_until_close(
                 SessionLine.lot_id.in_(enhancer_lot_ids),
             )
         )
-        assert persisted.all() == []
+        assert dict(persisted.all()) == {enhancer_lot_ids[0]: 0, enhancer_lot_ids[2]: 0}
         assert [entry["id"] for entry in created.json()["finderAmplifiers"]] == [
             str(lot_id) for lot_id in tool_ids[3:5]
         ]
@@ -195,51 +195,36 @@ async def test_bdd_mining_defers_inventory_changes_until_close(
         assert [lot.tool_lot.tt for lot in lots[:len(tool_tts)]] == tool_tts
         assert [lot.qty for lot in lots[len(tool_tts):]] == [1, 1, 1]
 
-        # New stock is visible even though usage only lives in Redis.
+        reserved = await test_db_session.execute(
+            select(Lot.id, Lot.reserved).where(Lot.id.in_(enhancer_lot_ids))
+        )
+        assert dict(reserved.all()) == dict(zip(enhancer_lot_ids, [1, 1, 0], strict=True))
+        transaction_service = get_session_transaction_service(test_db_session)
+        with pytest.raises(
+            UnprocessingError, match="Insufficient active quantity available to sell",
+        ):
+            await transaction_service.create_sell_stackable(
+                user_id=user_id, item_id=finder_enhancer_id, quantity=1,
+                tt=Decimal("0.5"), ttc=Decimal("0.5"),
+            )
+
+        decrement = await client.post(consume_url, json={"quantity": -1})
+        assert decrement.status_code == 201, decrement.text
+        assert decrement.json()["quantity"] == 1
+        assert await test_db_session.scalar(
+            select(Lot.reserved).where(Lot.id == enhancer_lot_ids[1])
+        ) == 0
+        increment = await client.post(consume_url, json={"quantity": 1})
+        assert increment.status_code == 201, increment.text
+
         lots[len(tool_tts) + 1].qty = 2
         await test_db_session.flush()
-        current_url = f"{prefix}/mining/current"
-        current = await client.get(current_url)
-        assert current.status_code == 200, current.text
-        assert not current.json()["enhancerRecoveryRequired"]
-        assert current.json()["finderEnhancers"][0]["stock"] == 3
-
-        # Removing the key simulates a Redis restart with in-memory drafts.
-        async with Redis.from_url(get_settings().redis_url) as redis:
-            key = f"mining:session:{session_id}:enhancers"
-            assert await redis.ttl(key) == -1
-            assert await redis.delete(key) == 1
-
-        lost = await client.get(current_url)
-        assert lost.json()["enhancerRecoveryRequired"]
-        assert lost.json()["finderEnhancers"] == []
-
-        # A pre-Redis open session can still offer its recorded quantities for confirmation.
-        test_db_session.add(
-            SessionLine(
-                session_id=session_id, type=SessionLineType.CONSUMED,
-                lot_id=enhancer_lot_ids[1], quantity=1,
-            )
-        )
-        await test_db_session.flush()
         test_db_session.expunge_all()
-        legacy = await client.get(current_url)
-        assert legacy.json()["enhancerRecoveryRequired"]
-        assert legacy.json()["finderEnhancers"][0]["quantity"] == 1
-        close_url = f"{prefix}/mining/{session_id}/close"
-        assert (await client.patch(close_url, json={})).status_code == 409
-
-        recover_url = f"{prefix}/mining/{session_id}/enhancers/recover"
-        assert (await client.put(
-            recover_url, json={"quantities": {str(finder_enhancer_id): 4}}
-        )).status_code == 409
-        draft = {"quantities": {str(finder_enhancer_id): 2, str(excavator_enhancer_id): 0}}
-        restored = await client.put(recover_url, json=draft)
-        assert restored.status_code == 204, restored.text
-        assert (await client.put(recover_url, json=draft)).status_code == 409
-        current = await client.get(current_url)
+        current = await client.get(f"{prefix}/mining/current")
         assert current.status_code == 200, current.text
-        assert not current.json()["enhancerRecoveryRequired"]
+        assert current.json()["finderEnhancers"][0]["stock"] == 3
+        assert current.json()["finderEnhancers"][0]["quantity"] == 2
+
         excavator_line_id = current.json()["excavatorLineIds"][str(tool_ids[2])]
         close_url = f"{prefix}/mining/{session_id}/close"
         rejected = await client.patch(
@@ -250,6 +235,10 @@ async def test_bdd_mining_defers_inventory_changes_until_close(
             select(Lot.qty).where(Lot.id.in_(enhancer_lot_ids))
         )
         assert sorted(enhancer_stock.all()) == [1, 1, 2]
+        reserved = await test_db_session.execute(
+            select(Lot.id, Lot.reserved).where(Lot.id.in_(enhancer_lot_ids))
+        )
+        assert dict(reserved.all()) == dict(zip(enhancer_lot_ids, [1, 1, 0], strict=True))
         await test_db_session.commit()
         closed = await client.patch(
             close_url, json={"excavators": [{"lineId": excavator_line_id, "decay": "2"}]},
@@ -275,8 +264,11 @@ async def test_bdd_mining_defers_inventory_changes_until_close(
             enhancer_lot_ids[0]: (1, 0),
             enhancer_lot_ids[1]: (1, 1),
         }
-        async with Redis.from_url(get_settings().redis_url) as redis:
-            assert await redis.get(key) is None
+        reserved = await test_db_session.scalars(
+            select(Lot.reserved).where(Lot.id.in_(enhancer_lot_ids))
+        )
+        assert reserved.all() == [0, 0, 0]
+        assert (await client.post(consume_url, json={"quantity": 1})).status_code == 409
 
     data = current.json()
     assert [

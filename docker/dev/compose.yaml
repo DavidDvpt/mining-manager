@@ -26,20 +26,6 @@ services:
       timeout: 3s
       retries: 10
 
-  redis:
-    image: redis:7-alpine
-    container_name: mining-manager-redis-dev
-    restart: unless-stopped
-    ports:
-      - '127.0.0.1:${REDIS_PORT:-6340}:6379'
-    volumes:
-      - redis-dev-data:/data
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   n8n:
     image: n8nio/n8n:latest
     container_name: mining-manager-n8n-dev
@@ -76,15 +62,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     env_file:
       - .env
     environment:
       APP_ENV: development
       DEBUG: 'true'
       PORT: '8040'
-      REDIS_URL: redis://redis:6379/0
       DATABASE_URL: postgresql+asyncpg://mining_manager:mining_manager@postgres:5432/mining_manager
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       API_V1_PREFIX: ${API_V1_PREFIX:-/api/v1}
@@ -116,5 +99,4 @@ services:
 volumes:
   pg-dev-data:
   n8n-dev-data:
-  redis-dev-data:
   client-node-modules:

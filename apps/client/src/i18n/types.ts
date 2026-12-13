@@ -219,9 +219,6 @@ export type TranslationSchema = {
     ENHANCER_STOCK: string;
     ENHANCER_DECREMENT: string;
     ENHANCER_INCREMENT: string;
-    ENHANCER_RECOVERY_NOTICE: string;
-    ENHANCER_RECOVERY_QUANTITY: string;
-    ENHANCER_RECOVERY_CONFIRM: string;
     ENHANCER_SAVE_ERROR: string;
     NO_ENHANCER: string;
     NO_ENHANCERS: string;
@@ -234,7 +231,6 @@ export type TranslationSchema = {
     CLOSE_ERROR: string;
     CLOSE_LOOT_ERROR: string;
     CLOSE_TOOLS_ERROR: string;
-    CLOSE_RECOVERY_REQUIRED: string;
     CLOSE_DECAY_EXCEEDS_TT: string;
     CLOSE_ENHANCER_INSUFFICIENT: string;
     SESSIONS_LIST: string;

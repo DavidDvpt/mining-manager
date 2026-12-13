@@ -31,10 +31,10 @@ from .finder_amplifier_service import (
 )
 from .finder_service import FinderService, get_finder_service
 from .lot_service import LotService, get_lot_service
-from .mining_enhancer_draft_service import (
-    MiningEnhancerDraftService,
+from .mining_enhancer_service import (
+    MiningEnhancerService,
     MiningEnhancerUsage,
-    get_mining_enhancer_draft_service,
+    get_mining_enhancer_service,
 )
 from .session_line_service import SessionLineService, get_session_line_service
 
@@ -65,7 +65,6 @@ class CurrentMiningSession:
     finder_amplifiers: list[Lot]
     finder_enhancers: list[MiningEnhancerUsage]
     excavator_enhancers: list[MiningEnhancerUsage]
-    enhancer_recovery_required: bool
     total_tt: Decimal
     total_ttc: Decimal
 
@@ -82,7 +81,7 @@ class SessionMiningService:
         finder_service: FinderService,
         excavator_service: ExcavatorService,
         finder_amplifier_service: FinderAmplifierService,
-        enhancer_draft: MiningEnhancerDraftService,
+        enhancer_service: MiningEnhancerService,
     ) -> None:
         """Bind mining persistence and domain services for owned equipment and session lines."""
 
@@ -93,7 +92,7 @@ class SessionMiningService:
         self._finder_service = finder_service
         self._excavator_service = excavator_service
         self._finder_amplifier_service = finder_amplifier_service
-        self._enhancer_draft = enhancer_draft
+        self._enhancer_service = enhancer_service
 
     async def get_open_session(self, *, user_id: UUID) -> CurrentMiningSession | None:
         """Load open equipment, excavator line IDs, enhancer usage and costs for the owner."""
@@ -139,35 +138,23 @@ class SessionMiningService:
         if finders:
             finder_tier = min(lot.tool_lot.tier or 0 for lot in finders)
 
-        draft = await self._enhancer_draft.read(session_id=session.id, user_id=user_id)
-        usage = draft
-        enhancer_recovery_required = False
-        if draft is None:
-            previous_quantities: dict[UUID, int] = {}
-            for line in self._session_line_service.get_legacy_mining_enhancer_lines(session.lines):
-                item_id = line.lot.origin.item.id
-                previous_quantities[item_id] = (
-                    previous_quantities.get(item_id, 0) + (line.quantity or 0)
-                )
-            enhancer_recovery_required = (
-                session.mining.enhancers_selected or bool(previous_quantities)
-            )
-            usage = await self._enhancer_draft.describe(
-                user_id=user_id, quantities=previous_quantities
-            ) if previous_quantities else []
+        enhancer_lines = self._session_line_service.get_mining_enhancer_lines(session.lines)
+        quantities = self._session_line_service.get_mining_enhancer_quantities(enhancer_lines)
+        usage = await self._enhancer_service.describe(user_id=user_id, quantities=quantities)
+
+        for line in enhancer_lines:
+            item = line.lot.origin.item
+            if line.quantity and item.economy is not None and item.economy.tt is not None:
+                tt = line.quantity * item.economy.tt
+                price = prices.get(line.lot_id)
+                total_tt += tt
+                total_ttc += price.consumption_ttc(tt) if price is not None else tt
 
         enhancers: dict[Tool, list[MiningEnhancerUsage]] = {
             Tool.FINDER: [], Tool.EXCAVATOR: []
         }
         for entry in usage:
-            item, quantity = entry.item, entry.used
-            enhancers[item.enhancer.tool].append(entry)
-            if quantity and item.economy is not None and item.economy.tt is not None:
-                unit_tt = item.economy.tt
-                total_tt += quantity * unit_tt
-                total_ttc += await self._lot_service.estimate_stackable_usage_ttc(
-                    user_id=user_id, item_id=item.id, quantity=quantity, unit_tt=unit_tt,
-                )
+            enhancers[entry.item.enhancer.tool].append(entry)
 
         return CurrentMiningSession(
             session=session,
@@ -177,7 +164,6 @@ class SessionMiningService:
             finder_amplifiers=amplifiers,
             finder_enhancers=enhancers[Tool.FINDER],
             excavator_enhancers=enhancers[Tool.EXCAVATOR],
-            enhancer_recovery_required=enhancer_recovery_required,
             total_tt=total_tt,
             total_ttc=total_ttc,
             clics=clics,
@@ -278,7 +264,7 @@ class SessionMiningService:
 
         Plan finder decay starting with the lowest TT and estimate ammo and other tool costs.
         Finder sockets use the lowest selected tier; shared excavator sockets
-        use the highest. Excavator decay and enhancer use are confirmed at closing.
+        use the highest. Enhancer quantities start at zero.
         """
 
         if clic < 1:
@@ -290,85 +276,81 @@ class SessionMiningService:
             raise UnprocessingError("An equipment lot cannot be selected twice")
         multiplier = Decimal(len(search_type.value))
 
-        draft_id = None
-        try:
-            async with transaction_scope(self._session):
-                await self._repository.lock_user(user_id=user_id)
-                if await self._repository.get_open_session(user_id=user_id) is not None:
-                    raise UnprocessingError("A mining session is already open")
-                if zone_id is not None and await self._repository.get_zone(
-                    zone_id=zone_id, user_id=user_id
-                ) is None:
-                    raise AppError(404, "Session zone not found")
+        async with transaction_scope(self._session):
+            await self._repository.lock_user(user_id=user_id)
+            if await self._repository.get_open_session(user_id=user_id) is not None:
+                raise UnprocessingError("A mining session is already open")
+            if zone_id is not None and await self._repository.get_zone(
+                zone_id=zone_id, user_id=user_id
+            ) is None:
+                raise AppError(404, "Session zone not found")
 
-                finder_lots = [
-                    await self._required_tool(user_id=user_id, lot_id=lot_id, role="finder")
-                    for lot_id in finders
-                ]
-                self._validate_identical_finders(finder_lots)
-                self._validate_limited_tool_capacity(
-                    finder_lots, role="finder", clic=clic, multiplier=multiplier
-                )
+            finder_lots = [
+                await self._required_tool(user_id=user_id, lot_id=lot_id, role="finder")
+                for lot_id in finders
+            ]
+            self._validate_identical_finders(finder_lots)
+            self._validate_limited_tool_capacity(
+                finder_lots, role="finder", clic=clic, multiplier=multiplier
+            )
 
-                excavator_lots = [
-                    await self._required_tool(
-                        user_id=user_id, lot_id=lot_id, role="excavator"
-                    )
-                    for lot_id in excavators
-                ]
-                amplifier_lots = [
-                    await self._required_tool(
-                        user_id=user_id, lot_id=lot_id, role="finder amplifier"
-                    )
-                    for lot_id in finder_amplifiers
-                ]
-                tool_lines = self._build_tool_lines(
-                    finder_lots=finder_lots, excavator_lots=excavator_lots,
-                    amplifier_lots=amplifier_lots, clic=clic, multiplier=multiplier,
+            excavator_lots = [
+                await self._required_tool(
+                    user_id=user_id, lot_id=lot_id, role="excavator"
                 )
-                probe_cost_tt = self._session_probe_cost(
-                    finder_lots[0].origin.item, clic, search_type
+                for lot_id in excavators
+            ]
+            amplifier_lots = [
+                await self._required_tool(
+                    user_id=user_id, lot_id=lot_id, role="finder amplifier"
                 )
-                session = await self._repository.create(
-                    user_id=user_id, clic=clic, zone_id=zone_id,
-                    search_type=search_type,
-                    probe_cost_tt=probe_cost_tt,
-                    enhancers_selected=bool(finder_enhancers or excavator_enhancers),
-                )
-                await self._session_line_service.create_mining_tool_lines(
-                    session=session, tool_lines=tool_lines
-                )
-                amplifier_lots = [lot for lot in amplifier_lots if lot.id in tool_lines]
-                prices = await self._lot_service.get_purchase_valuations(
-                    user_id=user_id, lot_ids=tool_lines.keys()
-                )
-                total_tt, total_ttc = self._calculate_costs(
-                    finder_lots=finder_lots,
-                    amplifier_lots=amplifier_lots,
-                    probe_tt=probe_cost_tt,
-                    tool_lines=tool_lines,
-                    prices=prices,
-                )
-                draft_id = session.id
-                enhancer_data = await self._enhancer_draft.initialize(
-                    session_id=session.id,
-                    user_id=user_id,
-                    tiers=self._enhancer_tiers(finder_lots, excavator_lots),
-                    selections={Tool.FINDER: finder_enhancers, Tool.EXCAVATOR: excavator_enhancers},
-                )
-                return MiningSessionCreation(
-                    session=session,
-                    finders=finder_lots,
-                    excavators=excavator_lots,
-                    finder_amplifiers=amplifier_lots,
-                    enhancers=enhancer_data,
-                    total_tt=total_tt,
-                    total_ttc=total_ttc,
-                )
-        except Exception:
-            if draft_id is not None:
-                await self._enhancer_draft.discard(draft_id)
-            raise
+                for lot_id in finder_amplifiers
+            ]
+            tool_lines = self._build_tool_lines(
+                finder_lots=finder_lots, excavator_lots=excavator_lots,
+                amplifier_lots=amplifier_lots, clic=clic, multiplier=multiplier,
+            )
+            probe_cost_tt = self._session_probe_cost(
+                finder_lots[0].origin.item, clic, search_type
+            )
+            session = await self._repository.create(
+                user_id=user_id, clic=clic, zone_id=zone_id,
+                search_type=search_type,
+                probe_cost_tt=probe_cost_tt,
+            )
+            await self._session_line_service.create_mining_tool_lines(
+                session=session, tool_lines=tool_lines
+            )
+            amplifier_lots = [lot for lot in amplifier_lots if lot.id in tool_lines]
+            prices = await self._lot_service.get_purchase_valuations(
+                user_id=user_id, lot_ids=tool_lines.keys()
+            )
+            total_tt, total_ttc = self._calculate_costs(
+                finder_lots=finder_lots,
+                amplifier_lots=amplifier_lots,
+                probe_tt=probe_cost_tt,
+                tool_lines=tool_lines,
+                prices=prices,
+            )
+            enhancer_data = await self._enhancer_service.validate_selection(
+                user_id=user_id,
+                tiers=self._enhancer_tiers(finder_lots, excavator_lots),
+                selections={Tool.FINDER: finder_enhancers, Tool.EXCAVATOR: excavator_enhancers},
+            )
+            await self._session_line_service.create_mining_enhancer_lines(
+                session=session,
+                user_id=user_id,
+                item_ids=[entry.item.id for entry in enhancer_data],
+            )
+            return MiningSessionCreation(
+                session=session,
+                finders=finder_lots,
+                excavators=excavator_lots,
+                finder_amplifiers=amplifier_lots,
+                enhancers=enhancer_data,
+                total_tt=total_tt,
+                total_ttc=total_ttc,
+            )
 
     @staticmethod
     def _enhancer_tiers(finders: list[Lot], excavators: list[Lot]) -> dict[Tool, int]:
@@ -392,32 +374,16 @@ class SessionMiningService:
     async def increment_enhancer(
         self, *, session_id: UUID, user_id: UUID, item_id: UUID, delta: int = 1
     ) -> MiningEnhancerUsage:
-        """Serialize a single-unit adjustment against recovery and session closure."""
-        async with transaction_scope(self._session):
-            await self._lock_open_session(session_id=session_id, user_id=user_id)
-            return await self._enhancer_draft.increment(
-                session_id=session_id, user_id=user_id, item_id=item_id, delta=delta
-            )
-
-    async def recover_enhancers(
-        self, *, session_id: UUID, user_id: UUID, quantities: dict[UUID, int]
-    ) -> None:
-        """Restore a missing draft using the owned open session's eligible tool sockets."""
+        """Adjust the selected enhancer in the same transaction as its inventory reservation."""
         async with transaction_scope(self._session):
             session = await self._lock_open_session(session_id=session_id, user_id=user_id)
-            finders, excavators = [], []
-            for line in session.lines:
-                item = self._line_item(line)
-                if line.type is not SessionLineType.CONSUMED or item is None:
-                    continue
-                if item.finder is not None:
-                    finders.append(line.lot)
-                elif item.excavator is not None:
-                    excavators.append(line.lot)
-            await self._enhancer_draft.recover(
-                session_id=session_id, user_id=user_id,
-                tiers=self._enhancer_tiers(finders, excavators), quantities=quantities,
+            used = await self._session_line_service.adjust_mining_enhancer(
+                session=session, user_id=user_id, item_id=item_id, delta=delta,
             )
+            [entry] = await self._enhancer_service.describe(
+                user_id=user_id, quantities={item_id: used}
+            )
+            return entry
 
     async def close(
         self,
@@ -427,33 +393,11 @@ class SessionMiningService:
         tool_decays: dict[UUID, Decimal],
         amplifier_tts: dict[UUID, Decimal],
         produced_quantities: dict[UUID, int],
-        enhancer_quantities: dict[UUID, int] | None = None,
     ) -> Session:
         """Settle mining results and create inventory lots only for positive quantities."""
 
         async with transaction_scope(self._session):
             mining_session = await self._lock_open_session(session_id=session_id, user_id=user_id)
-            draft_quantities = await self._enhancer_draft.load_quantities(session_id)
-            if draft_quantities is None:
-                legacy_enhancer_lines = (
-                    self._session_line_service.get_legacy_mining_enhancer_lines(
-                        mining_session.lines
-                    )
-                )
-                if mining_session.mining.enhancers_selected or legacy_enhancer_lines:
-                    raise UnprocessingError(
-                        "Restore the missing enhancer draft before continuing"
-                    )
-                draft_quantities = {}
-            if enhancer_quantities is None:
-                enhancer_quantities = draft_quantities
-            else:
-                self._require_exact_keys(
-                    enhancer_quantities,
-                    set(draft_quantities),
-                    "enhancer quantities",
-                )
-
             lines = list(mining_session.lines)
             tools = {}
             for line in lines:
@@ -490,8 +434,7 @@ class SessionMiningService:
                 planned_decays[line.id] = decay
 
             await self._session_line_service.finalize_mining_enhancers(
-                session=mining_session, user_id=user_id, lines=lines,
-                quantities=enhancer_quantities,
+                user_id=user_id, lines=lines,
             )
 
             for line, _ in sorted(tools.values(), key=lambda entry: entry[0].lot_id):
@@ -534,7 +477,6 @@ class SessionMiningService:
 
             closed = await self._repository.close_session(session=mining_session)
 
-        await self._enhancer_draft.discard(session_id)
         return closed
 
     @staticmethod
@@ -724,5 +666,5 @@ def get_session_mining_service(session: AsyncSession) -> SessionMiningService:
         get_finder_service(session, lot_service),
         get_excavator_service(session, lot_service),
         get_finder_amplifier_service(session, lot_service),
-        get_mining_enhancer_draft_service(session, lot_service),
+        get_mining_enhancer_service(session, lot_service),
     )

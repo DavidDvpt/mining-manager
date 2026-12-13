@@ -263,11 +263,6 @@ export const fr_FR: TranslationSchema = {
     ENHANCER_STOCK: 'Stock {stock}',
     ENHANCER_DECREMENT: 'Retirer un enhancer utilisé pour {item}',
     ENHANCER_INCREMENT: 'Enregistrer un enhancer utilisé pour {item}',
-    ENHANCER_RECOVERY_NOTICE:
-      'Les compteurs de cette session ont été perdus. Resélectionne les enhancers équipés et saisis le stock dans l’application moins le reste en jeu.',
-    ENHANCER_RECOVERY_QUANTITY:
-      'Sélectionne un enhancer et saisis une quantité comprise dans le stock disponible.',
-    ENHANCER_RECOVERY_CONFIRM: 'Confirmer les quantités utilisées',
     ENHANCER_SAVE_ERROR:
       'Impossible d’enregistrer ou de charger les enhancers.',
     NO_ENHANCER: 'Aucun enhancer',
@@ -281,8 +276,6 @@ export const fr_FR: TranslationSchema = {
     CLOSE_ERROR: 'La clôture de la session a échoué.',
     CLOSE_LOOT_ERROR: 'Impossible de charger les gains.',
     CLOSE_TOOLS_ERROR: 'Impossible de charger les outils de la session.',
-    CLOSE_RECOVERY_REQUIRED:
-      'Restaurez les enhancers dans le cockpit avant de clôturer.',
     CLOSE_DECAY_EXCEEDS_TT:
       'Le decay dépasse le TT disponible pour un outil limited.',
     CLOSE_ENHANCER_INSUFFICIENT:

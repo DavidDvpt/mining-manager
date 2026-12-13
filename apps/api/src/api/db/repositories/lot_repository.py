@@ -107,6 +107,7 @@ class LotRepository:
             )
             .where(Lot.id == lot_id, Lot.user_id == user_id)
             .with_for_update(of=Lot)
+            .execution_options(populate_existing=True)
         )
         return await self._session.scalar(statement)
 

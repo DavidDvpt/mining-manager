@@ -253,11 +253,6 @@ export const en_EN: TranslationSchema = {
     ENHANCER_STOCK: 'Stock {stock}',
     ENHANCER_DECREMENT: 'Remove one used enhancer for {item}',
     ENHANCER_INCREMENT: 'Record one used enhancer for {item}',
-    ENHANCER_RECOVERY_NOTICE:
-      'This session’s counters were lost. Select the equipped enhancers again and enter the app stock minus the quantity remaining in game.',
-    ENHANCER_RECOVERY_QUANTITY:
-      'Select an enhancer and enter a quantity within the available stock.',
-    ENHANCER_RECOVERY_CONFIRM: 'Confirm quantities used',
     ENHANCER_SAVE_ERROR: 'Unable to load or save enhancers.',
     NO_ENHANCER: 'No enhancer',
     NO_ENHANCERS: 'No enhancer available for this finder.',
@@ -270,8 +265,6 @@ export const en_EN: TranslationSchema = {
     CLOSE_ERROR: 'The session could not be closed.',
     CLOSE_LOOT_ERROR: 'Unable to load the gains.',
     CLOSE_TOOLS_ERROR: 'Unable to load the session tools.',
-    CLOSE_RECOVERY_REQUIRED:
-      'Restore the enhancers in the cockpit before closing.',
     CLOSE_DECAY_EXCEEDS_TT:
       'The decay exceeds the available TT for a limited tool.',
     CLOSE_ENHANCER_INSUFFICIENT: 'Not enough enhancers are available.',

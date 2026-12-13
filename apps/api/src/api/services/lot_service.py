@@ -454,6 +454,27 @@ class LotService:
             is_active=lot.is_active,
         )
 
+    async def adjust_consumption_reservation(self, *, lot: Lot, delta: int) -> None:
+        """Change the reservation on a locked lot without consuming inventory."""
+
+        reserved = lot.reserved + delta
+        if not lot.is_active or not 0 <= reserved <= lot.qty:
+            raise UnprocessingError("Invalid lot reservation quantity")
+        await self._repository.update_quantities(
+            lot=lot, quantity=lot.qty, reserved=reserved, is_active=lot.is_active,
+        )
+
+    async def settle_consumption_reservation(self, *, lot: Lot, quantity: int) -> None:
+        """Debit an existing consumption reservation on a locked lot."""
+
+        if not 0 < quantity <= lot.reserved:
+            raise UnprocessingError("Insufficient reserved quantity")
+        remaining_quantity = lot.qty - quantity
+        await self._repository.update_quantities(
+            lot=lot, quantity=remaining_quantity, reserved=lot.reserved - quantity,
+            is_active=remaining_quantity > 0,
+        )
+
     async def consume_for_consumption(
         self, *, lots: list[tuple[Lot, int]]
     ) -> None:

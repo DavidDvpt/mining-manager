@@ -20,13 +20,12 @@ from api.schemas import (
     MiningEnhancerResponse,
     MiningEnhancerUsageResponse,
     MiningSessionCostResponse,
-    RecoverMiningEnhancersRequest,
     SessionResponse,
     UnstackableLotResponse,
 )
 from api.schemas.mining_session_schema import MiningSessionListResponse
 from api.services import MiningSessionCreation, get_session_mining_service
-from api.services.mining_enhancer_draft_service import MiningEnhancerUsage
+from api.services.mining_enhancer_service import MiningEnhancerUsage
 
 router = APIRouter(tags=["mining sessions"])
 
@@ -120,7 +119,6 @@ async def get_current_mining_session(
         excavator_enhancers=[
             _serialize_enhancer_usage(entry) for entry in current.excavator_enhancers
         ],
-        enhancer_recovery_required=current.enhancer_recovery_required,
         cost=MiningSessionCostResponse(tt=current.total_tt, ttc=current.total_ttc),
     )
 
@@ -186,7 +184,6 @@ async def close_mining_session(
             for line in payload.amplifiers
             if line.tt is not None
         },
-        **({"enhancer_quantities": payload.enhancers} if payload.enhancers is not None else {}),
         produced_quantities={
             line.line_id: line.quantity for line in payload.produced
         },
@@ -212,16 +209,3 @@ async def consume_enhancer(
         session_id=session_id, user_id=current_user["id"], item_id=item_id, delta=payload.quantity
     )
     return _serialize_enhancer_usage(entry)
-
-
-@router.put("/{session_id}/enhancers/recover", status_code=204)
-async def recover_mining_enhancers(
-    session_id: UUID,
-    payload: RecoverMiningEnhancersRequest,
-    current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> None:
-    """Restore an owned open session's missing draft from confirmed usage values."""
-    await get_session_mining_service(session).recover_enhancers(
-        session_id=session_id, user_id=current_user["id"], quantities=payload.quantities
-    )

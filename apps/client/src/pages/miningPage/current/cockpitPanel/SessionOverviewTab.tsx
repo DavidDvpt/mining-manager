@@ -1,10 +1,12 @@
-import { CurrentMiningSessionResponse } from "@/api/generated/model";
-import { MiningEnhancerRecovery } from "../MiningEnhancerRecovery";
-import { useTranslations } from "@/i18n/useTranslations";
-import { useQueryClient } from "@tanstack/react-query";
-import { getGetApiV1MiningCurrentQueryKey,usePostApiV1MiningSessionIdEnhancersItemIdConsume } from "@/api/generated/miningManagerAPI";
-import { EquipmentRow } from "./EquipementRow";
-import { SocketGroup } from "./SocketGroup";
+import { CurrentMiningSessionResponse } from '@/api/generated/model';
+import { useTranslations } from '@/i18n/useTranslations';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  getGetApiV1MiningCurrentQueryKey,
+  usePostApiV1MiningSessionIdEnhancersItemIdConsume,
+} from '@/api/generated/miningManagerAPI';
+import { EquipmentRow } from './EquipementRow';
+import { SocketGroup } from './SocketGroup';
 
 import styles from './mining-session-cockpit.module.scss';
 
@@ -35,10 +37,6 @@ export function SessionOverview({
   const finder = session.finder[0];
   const amplifier = session.finderAmplifiers[0];
   const finderTier = session.finderTier ?? 0;
-  const excavatorTier = Math.max(
-    0,
-    ...session.excavators.map(({ tier }) => tier ?? 0),
-  );
 
   return (
     <div className={styles.sessionDetails}>
@@ -53,7 +51,7 @@ export function SessionOverview({
         label={t('MINING.FINDER')}
         enhancers={session.finderEnhancers}
         onAdjust={adjust}
-        disabled={increment.isPending || session.enhancerRecoveryRequired}
+        disabled={increment.isPending}
       />
       {(session.excavators.length > 0 ||
         session.excavatorEnhancers.length > 0) && (
@@ -67,21 +65,12 @@ export function SessionOverview({
             label={t('MINING.SETUP.EXCAVATORS')}
             enhancers={session.excavatorEnhancers}
             onAdjust={adjust}
-            disabled={increment.isPending || session.enhancerRecoveryRequired}
+            disabled={increment.isPending}
           />
         </div>
       )}
-      {increment.isError && !session.enhancerRecoveryRequired && (
+      {increment.isError && (
         <p role="alert">{t('MINING.ENHANCER_SAVE_ERROR')}</p>
-      )}
-      {session.enhancerRecoveryRequired && (
-        <MiningEnhancerRecovery
-          sessionId={session.id}
-          finderTier={finderTier}
-          excavatorTier={excavatorTier}
-          finderEnhancers={session.finderEnhancers}
-          excavatorEnhancers={session.excavatorEnhancers}
-        />
       )}
     </div>
   );

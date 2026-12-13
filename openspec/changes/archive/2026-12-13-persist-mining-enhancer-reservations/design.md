@@ -58,9 +58,11 @@ Alternative considérée : lire Redis au démarrage et migrer ses brouillons. Ce
 
 ## Migration Plan
 
-1. Ajouter le flux persistant et ses validations sans supprimer Redis tant que le déploiement n’est pas prêt à basculer.
-2. Clôturer les sessions de minage ouvertes avant le déploiement de la version qui retire Redis.
-3. Déployer la version qui lit et écrit les lignes de session et les réservations SQL, puis supprimer le dépôt Redis et les branches de récupération.
-4. Vérifier la disponibilité des enhancers, l’incrémentation au-delà d’un lot, la protection contre la vente, et le règlement de clôture.
+1. Clôturer les sessions de minage encore ouvertes avec l’ancienne version pour régler leurs brouillons Redis. Suspendre les nouvelles ouvertures pendant la bascule.
+2. La révision 023 est retirée. Si une base est déjà à cette révision, revenir à `022_disable_session_immutability` avec l’ancienne version du code, qui contient encore le downgrade de 023, avant de déployer le nouveau code. Cette opération retire uniquement le marqueur devenu inutile.
+3. Déployer l’API et le client ensemble. La clôture règle les quantités persistées par lot. Les corrections de quantité se font dans la session avant d’ouvrir le formulaire de clôture.
+4. Vérifier la disponibilité des enhancers, l’incrémentation et le décrément ordonnés par FIFO, la protection contre la vente et le règlement de clôture.
 
-Rollback : ne pas revenir à une version qui utilise seulement Redis une fois que des sessions ont commencé à réserver les lots via PostgreSQL. Pour un rollback applicatif, fermer les sessions ouvertes sous la version actuelle avant de revenir à l’ancienne version.
+La contrainte d’insertion de la révision 015 accepte déjà une ligne `CONSUMED` munie d’un `lot_id`, y compris quand la session est déjà ouverte. La révision 022 désactive déjà le trigger d’immutabilité des mises à jour de ligne. L’API vérifie que la session appartient à l’utilisateur et qu’elle est encore ouverte avant toute allocation ou modification.
+
+Rollback applicatif : fermer les sessions ouvertes avec le nouveau code pour régler leurs réservations avant de revenir à l’ancien code.

@@ -16,7 +16,6 @@ trap cleanup EXIT
 
 # Keep every command in this process pointed at the test database. In
 # particular, do not allow Alembic to fall back to apps/api/alembic.ini.
-export REDIS_URL="redis://127.0.0.1:${REDIS_TEST_PORT:-6540}/0"
 export APP_ENV=test
 export DEBUG=false
 export DATABASE_URL="${test_database_url}"
@@ -32,8 +31,8 @@ case "${DATABASE_URL}" in
     ;;
 esac
 
-echo "Starting ephemeral PostgreSQL and Redis..."
-"${compose[@]}" up --detach --wait postgres redis
+echo "Starting ephemeral PostgreSQL..."
+"${compose[@]}" up --detach --wait postgres
 
 echo "Applying Alembic migrations to the empty test database..."
 (cd apps/api && uv run alembic upgrade head)
