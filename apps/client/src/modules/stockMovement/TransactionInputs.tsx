@@ -3,7 +3,7 @@ import { useFormContext } from 'react-hook-form';
 import { InputRHF } from '@em-app/form-rhf';
 import { parseInputValue } from '@/shared/utils';
 import { useTranslations } from '@/i18n/useTranslations';
-import type { TransactionFormValues } from '@/shared/types/modal';
+import type { TransactionFormValues } from './types';
 import {
   TransactionPricing,
   type TransactionPricingField,
@@ -29,6 +29,7 @@ export function TransactionInputs({
 }: TransactionInputsProps): JSX.Element {
   const { setValue } = useFormContext<TransactionFormValues>();
   const { t } = useTranslations();
+
   const setValueOptions = useMemo((): {
     shouldDirty: boolean;
     shouldValidate: boolean;

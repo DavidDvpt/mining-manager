@@ -1,11 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { ModalForm } from '@em-app/form-rhf';
-import type {
-  TransactionFormValues,
-  TransactionModalProps,
-} from '@/shared/types/modal';
+import type { TransactionFormValues, TransactionModalProps } from './types';
 import { useTranslations } from '@/i18n/useTranslations';
-import { TransactionModalInfo } from './TransactionModalInfo';
+import { TransactionModalInfo } from '@/shared/components/modal/transactionModal/TransactionModalInfo';
 import { TransactionSummary } from './TransactionSummary';
 import { TransactionForm } from './TransactionForm';
 import { transactionFormSchema } from './transactionFormSchema';
@@ -22,13 +19,18 @@ export function TransactionModal({
 }: TransactionModalProps): import('react').JSX.Element {
   const { t } = useTranslations();
   const [error, setError] = useState<string | null>(null);
+
   const [pending, setPending] = useState(false);
+
   const submitting = useRef(false);
+
   const isStackable = Boolean(item.details.isStackable);
+
   const pricingItem = useMemo(
     () => (lot ? { ...item, ttRemaining: lot.tt } : item),
     [item, lot],
   );
+
   const schema = useMemo(
     () =>
       transactionFormSchema.superRefine((values, context): void => {
@@ -87,7 +89,6 @@ export function TransactionModal({
         if (!nextOpen) close();
       }}
       title={t(action === 'buy' ? 'ITEM_STORE.BUY' : 'ITEM_STORE.SELL')}
-      description={item.name}
       schema={schema}
       defaultValues={{
         quantity: 1,
@@ -107,11 +108,7 @@ export function TransactionModal({
       submitLabel={t('TRANSACTION_MODAL.CONFIRM')}
       align="right"
     >
-      <TransactionModalInfo
-        item={pricingItem}
-        tier={lot?.tier}
-        stock={stock}
-      />
+      <TransactionModalInfo item={pricingItem} tier={lot?.tier} stock={stock} />
       {error ? (
         <p className={styles.validationError} role="alert">
           {error}
@@ -119,18 +116,13 @@ export function TransactionModal({
       ) : null}
       <fieldset disabled={pending} className={styles.formFields}>
         <TransactionForm
+          key={`${action}:${lot?.id ?? item.id}`}
           action={action}
           isStackable={isStackable}
           item={pricingItem}
         />
       </fieldset>
-      <TransactionSummary
-        stackable={isStackable}
-        action={action}
-        itemName={
-          lot?.tier != null ? `${item.name} · T${lot.tier}` : item.name
-        }
-      />
+      <TransactionSummary stackable={isStackable} action={action} />
     </ModalForm>
   );
 }

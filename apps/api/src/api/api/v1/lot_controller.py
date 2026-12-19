@@ -12,6 +12,7 @@ from api.core.exceptions import AppError
 from api.db import get_session
 from api.entities.lot_valuation import LotValuation
 from api.schemas import (
+    ItemStockResponse,
     ItemSummaryResponse,
     LotCollectionResponse,
     LotResponse,
@@ -170,6 +171,20 @@ async def update_unstackable_lot(
         updated_at=lot.updated_at,
         is_active=lot.is_active,
     )
+
+
+@router.get("/item/{item_id}/stock", response_model=ItemStockResponse)
+async def get_item_stock(
+    item_id: UUID,
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> ItemStockResponse:
+    """Return total and reserved stock for the authenticated owner."""
+
+    total, reserved = await get_lot_service(session).get_stock_quantities(
+        user_id=current_user["id"], item_id=item_id
+    )
+    return ItemStockResponse(total_quantity=total, reserved_quantity=reserved)
 
 
 @router.get("", response_model=LotCollectionResponse, include_in_schema=False)

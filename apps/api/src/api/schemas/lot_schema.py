@@ -26,6 +26,13 @@ class LotResponse(ApiResponseModel):
     is_active: bool
 
 
+class ItemStockResponse(ApiResponseModel):
+    """Total owned and reserved active quantities for one item."""
+
+    total_quantity: int
+    reserved_quantity: int
+
+
 class LotCollectionResponse(ApiResponseModel):
     """Serialized item inventory with FIFO lots and aggregate quantity."""
 

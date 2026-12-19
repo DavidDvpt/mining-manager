@@ -6,6 +6,7 @@ import {
   getGetApiV1FinderAmplifiersStockQueryKey,
   getGetApiV1FindersStockQueryKey,
   getGetApiV1LotsItemIdQueryKey,
+  getGetApiV1LotsItemItemIdStockQueryKey,
   getGetApiV1LotsUnstackableItemItemIdQueryKey,
   getGetApiV1RefinersStockQueryKey,
   getGetApiV1StorageMaterialMaterialIdStockQueryKey,
@@ -58,6 +59,7 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
           [
             getGetApiV1TransactionRunningQueryKey(),
             getGetApiV1LotsItemIdQueryKey(row.item.id),
+            getGetApiV1LotsItemItemIdStockQueryKey(row.item.id),
             getGetApiV1LotsUnstackableItemItemIdQueryKey(row.item.id),
             getGetApiV1StorageMaterialStockQueryKey(),
             getGetApiV1StorageMaterialMaterialIdStockQueryKey(row.item.id),

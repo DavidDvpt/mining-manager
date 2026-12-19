@@ -5,7 +5,7 @@ import { getItemImageUrl } from '@/config/images';
 import { formatDecimalValue } from '@/shared/utils';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { ChoiceValues, ItemChoiceModalProps } from '@/shared/types/modal';
-import { isAvailableTransactionLot } from '../transactionModal/transactionModal.utils';
+import { isAvailableInstanceLot } from '@/shared/utils/isAvailableInstanceLot';
 import { ChoiceButtons } from './ChoiceButtons';
 import styles from './item-choice-modal.module.scss';
 
@@ -18,7 +18,7 @@ export function ItemChoiceModal({
 }: ItemChoiceModalProps): import('react').JSX.Element {
   const { t } = useTranslations();
   const availableLots = lots.filter((lot): boolean =>
-    isAvailableTransactionLot(lot, item.id),
+    isAvailableInstanceLot(lot, item.id),
   );
   const schema = z.object({
     lotId: z

@@ -141,7 +141,12 @@ export class TransactionPricing {
         : { ...this.values, [field]: value };
 
     return field === 'ttc'
-      ? { ...nextValues, fee: autoCompute ? this.feeFromMarkup(nextValues.ttc - nextValues.tt) : nextValues.fee }
+      ? {
+          ...nextValues,
+          fee: autoCompute
+            ? this.feeFromMarkup(nextValues.ttc - nextValues.tt)
+            : nextValues.fee,
+        }
       : this.ensureTtcCoversAmount(nextValues, autoCompute);
   }
 

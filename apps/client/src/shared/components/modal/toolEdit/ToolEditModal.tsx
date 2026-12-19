@@ -19,7 +19,7 @@ import {
 } from './toolEdit.utils';
 import ToolEditFieldLabel from './ToolEditFieldLabel';
 import { TransactionModalInfo } from '../transactionModal/TransactionModalInfo';
-import { isAvailableTransactionLot } from '../transactionModal/transactionModal.utils';
+import { isAvailableInstanceLot } from '@/shared/utils/isAvailableInstanceLot';
 
 type ToolEditModalProps = {
   item: ItemRow | null;
@@ -51,7 +51,7 @@ export function ToolEditModal({
     lotsQuery.data?.find(
       (candidate): boolean =>
         candidate.id === lotId &&
-        isAvailableTransactionLot(candidate, item?.id ?? ''),
+        isAvailableInstanceLot(candidate, item?.id ?? ''),
     ) ?? null;
   const canEditTier = shouldShowTier(item);
   const canEditTt = shouldShowTt(item);
@@ -111,7 +111,7 @@ export function ToolEditModal({
         !freshLots.data?.some(
           (candidate) =>
             candidate.id === lotId &&
-            isAvailableTransactionLot(candidate, item.id),
+            isAvailableInstanceLot(candidate, item.id),
         )
       ) {
         throw new Error(t('TRANSACTION_MODAL.UNAVAILABLE'));

@@ -61,6 +61,7 @@ import type {
   GetHealth200,
   HTTPValidationError,
   ItemLotsValuationResponse,
+  ItemStockResponse,
   ItemValuationResponse,
   LotCollectionResponse,
   MaterialResponse,
@@ -2480,6 +2481,76 @@ export const usePutApiV1LotsUnstackableLotIdDefault = <TError = ErrorType<HTTPVa
       > => {
       return useMutation(getPutApiV1LotsUnstackableLotIdDefaultMutationOptions(options));
     }
+
+/**
+ * Return total and reserved stock for the authenticated owner.
+ * @summary Get Item Stock
+ */
+export const getApiV1LotsItemItemIdStock = (
+    itemId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ItemStockResponse>(
+      {url: `/api/v1/lots/item/${itemId}/stock`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetApiV1LotsItemItemIdStockQueryKey = (itemId: string,) => {
+    return [
+    `/api/v1/lots/item/${itemId}/stock`
+    ] as const;
+    }
+
+
+export const getGetApiV1LotsItemItemIdStockQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1LotsItemItemIdStock>>, TError = ErrorType<HTTPValidationError>>(itemId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1LotsItemItemIdStock>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiV1LotsItemItemIdStockQueryKey(itemId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1LotsItemItemIdStock>>> = ({ signal }) => getApiV1LotsItemItemIdStock(itemId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: itemId !== null && itemId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1LotsItemItemIdStock>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApiV1LotsItemItemIdStockQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1LotsItemItemIdStock>>>
+export type GetApiV1LotsItemItemIdStockQueryError = ErrorType<HTTPValidationError>
+
+
+/**
+ * @summary Get Item Stock
+ */
+
+export function useGetApiV1LotsItemItemIdStock<TData = Awaited<ReturnType<typeof getApiV1LotsItemItemIdStock>>, TError = ErrorType<HTTPValidationError>>(
+ itemId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1LotsItemItemIdStock>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApiV1LotsItemItemIdStockQueryOptions(itemId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 /**
  * Return the connected user's active FIFO lots for a stackable item.

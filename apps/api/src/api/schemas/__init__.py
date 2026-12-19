@@ -14,6 +14,7 @@ from .finder_amplifier_schema import FinderAmplifierResponse
 from .finder_schema import FinderResponse
 from .item_schema import ItemSummaryResponse
 from .lot_schema import (
+    ItemStockResponse,
     LotCollectionResponse,
     LotResponse,
     UnstackableLotResponse,
@@ -94,6 +95,7 @@ __all__ = [
     "ItemLotsValuationResponse",
     "ItemSummaryResponse",
     "ItemValuationResponse",
+    "ItemStockResponse",
     "LotCollectionResponse",
     "LotResponse",
     "LotValuationResponse",

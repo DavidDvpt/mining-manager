@@ -1,11 +1,8 @@
 import { JSX, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { CheckboxRHF } from '@em-app/form-rhf';
-import type {
-  TransactionAction,
-  TransactionFormValues,
-  TransactionItem,
-} from '@/shared/types/modal';
+import type { TransactionAction, TransactionItem } from '@/shared/types/modal';
+import type { TransactionFormValues } from './types';
 import {
   TransactionPricing,
   type TransactionPricingValues,
@@ -30,9 +27,11 @@ export function TransactionForm({
   const pricingRef = useRef<TransactionPricing | null>(null);
   const { setValue, getValues } = useFormContext<TransactionFormValues>();
   const { t } = useTranslations();
+
   const autoCompute = useWatch<TransactionFormValues, 'autoCompute'>({
     name: 'autoCompute',
   });
+
   const setValueOptions = useMemo(
     (): { shouldDirty: boolean; shouldValidate: boolean } => ({
       shouldDirty: true,
@@ -42,6 +41,7 @@ export function TransactionForm({
   );
 
   /** Apply recalculated transaction values to React Hook Form. */
+
   const setCalculatedValues = useCallback(
     (values: TransactionPricingValues): void => {
       setValue('quantity', values.quantity, {
@@ -56,6 +56,7 @@ export function TransactionForm({
   );
 
   useEffect((): void => {
+    if (pricingRef.current) return;
     const pricing = new TransactionPricing(action, item);
     pricingRef.current = pricing;
     setCalculatedValues(pricing.getValues());
@@ -78,9 +79,6 @@ export function TransactionForm({
         action={action}
         isStackable={isStackable}
       />
-      {action === 'sell' ? (
-        <p>{t('TRANSACTION_MODAL.SELL_DETAILS_NOTICE')}</p>
-      ) : null}
       <TransactionInputs
         isStackable={isStackable}
         feeReadOnly={action === 'sell' && autoCompute}

@@ -96,7 +96,7 @@ describe('TransactionModal', () => {
     );
   });
 
-  it('keeps identical purchase count separate from per-instance pricing and shows totals', async () => {
+  it('keeps identical purchase count separate from per-instance pricing and shows only percentages', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
       <TransactionModal
@@ -109,7 +109,9 @@ describe('TransactionModal', () => {
     fireEvent.change(screen.getByLabelText('Purchase quantity'), {
       target: { value: '3' },
     });
-    await waitFor(() => expect(screen.getAllByText('30 PED')).toHaveLength(2));
+    expect(screen.getByText('Gross:')).toBeTruthy();
+    expect(screen.getByText('Net:')).toBeTruthy();
+    expect(screen.queryByText('30 PED')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
@@ -196,13 +198,64 @@ describe('TransactionModal', () => {
 
   it('updates the automatic sale fee when TTC changes', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    render(<TransactionModal item={item} action="sell" onClose={vi.fn()} onSubmit={onSubmit} />);
-    expect((screen.getByLabelText('Fee') as HTMLInputElement).value).toBe('0.5');
-    fireEvent.change(screen.getByLabelText('TTC'), { target: { value: '110' } });
-    await waitFor(() => expect((screen.getByLabelText('Fee') as HTMLInputElement).value).toBe('5.23'));
+    render(
+      <TransactionModal
+        item={item}
+        action="sell"
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect((screen.getByLabelText('Fee') as HTMLInputElement).value).toBe(
+      '0.5',
+    );
+    fireEvent.change(screen.getByLabelText('TTC'), {
+      target: { value: '110' },
+    });
+    await waitFor(() =>
+      expect((screen.getByLabelText('Fee') as HTMLInputElement).value).toBe(
+        '5.23',
+      ),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ fee: 5.23, ttc: 110 })));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ fee: 5.23, ttc: 110 }),
+      ),
+    );
   });
+
+  it.each(['buy', 'sell'] as const)(
+    'shows stock and only live percentages for %s',
+    async (action) => {
+      render(
+        <TransactionModal
+          item={tool}
+          stock={7}
+          action={action}
+          onClose={vi.fn()}
+          onSubmit={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Stock : 7')).toBeTruthy();
+      expect(screen.getAllByText('Finder')).toHaveLength(1);
+      expect(
+        screen.queryByText('Sale mode and fees are indicative.'),
+      ).toBeNull();
+      const options = screen.getAllByRole('option');
+      expect(
+        options.filter((option) => option.textContent?.match(/Given|Gift/)),
+      ).toHaveLength(1);
+      fireEvent.change(screen.getByLabelText('TTC'), {
+        target: { value: '20' },
+      });
+      await waitFor(() =>
+        expect(screen.getAllByText('200.00%').length).toBeGreaterThan(0),
+      );
+      const summary = screen.getByText('Gross:').parentElement?.parentElement;
+      expect(summary?.children).toHaveLength(2);
+    },
+  );
 
   it('prevents duplicate submission while pending and displays a failure for retry', async () => {
     let rejectSubmission: (error: Error) => void = (): void => undefined;
@@ -230,6 +283,9 @@ describe('TransactionModal', () => {
     rejectSubmission(new Error('Sale failed'));
     await screen.findByRole('alert');
     expect(screen.getByText('Sale failed')).toBeTruthy();
+    expect((screen.getByLabelText('Quantity') as HTMLInputElement).value).toBe(
+      '1',
+    );
     await waitFor(() =>
       expect((button as HTMLButtonElement).disabled).toBe(false),
     );

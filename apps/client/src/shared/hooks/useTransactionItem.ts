@@ -18,13 +18,17 @@ import type { ItemKind, ItemRow } from '@/shared/types/listItem';
 import { toRow } from '@/shared/hooks';
 
 /** Resolve the URL item from its domain query; shared query keys reuse cached data on refresh/navigation. */
-export function useTransactionItem(): {
+export function useTransactionItem(itemId?: string, itemKind?: ItemKind): {
   item: ItemRow | null;
   isLoading: boolean;
   isError: boolean;
 } {
-  const { id = '' } = useParams();
-  const { kind } = useOutletContext<{ kind: ItemKind }>();
+  const params = useParams();
+
+  const context = useOutletContext<{ kind: ItemKind }>();
+
+  const id = itemId ?? params.id ?? '';
+  const kind = itemKind ?? context.kind;
   const materials = useGetApiV1MaterialsItemId(id, {
     query: {
       queryKey: getGetApiV1MaterialsItemIdQueryKey(id),

@@ -129,6 +129,8 @@ async def create_sell_stackable(
         tt=payload.tt,
         fee=payload.fee,
         ttc=payload.ttc,
+        **({"type_detail": SessionTransactionTypeDetail(payload.type_detail)}
+           if payload.type_detail is not None else {}),
         **({"sold": True} if payload.status == "SOLDED" else {}),
     )
     transaction = transaction_session.transaction
@@ -155,6 +157,8 @@ async def create_sell_unstackable(
         tt=payload.tt,
         fee=payload.fee,
         ttc=payload.ttc,
+        **({"type_detail": SessionTransactionTypeDetail(payload.type_detail)}
+           if payload.type_detail is not None else {}),
     )
     transaction = transaction_session.transaction
     if transaction is None:

@@ -21,7 +21,16 @@ import type {
   UnstackableLotResponse,
 } from '@/api/generated/model';
 import itemModalRoutes from '@/router/ItemModalRoutes';
-import { getGetApiV1EnhancersStockQueryKey } from '@/api/generated/miningManagerAPI';
+import {
+  getGetApiV1EnhancersStockQueryKey,
+  getGetApiV1FindersStockQueryKey,
+  getGetApiV1LotsItemItemIdStockQueryKey,
+  getGetApiV1LotsItemIdQueryKey,
+  getGetApiV1LotsUnstackableItemItemIdQueryKey,
+  getGetApiV1StorageMaterialStockQueryKey,
+  getGetApiV1StorageMaterialMaterialIdStockQueryKey,
+  getGetApiV1TransactionRunningQueryKey,
+} from '@/api/generated/miningManagerAPI';
 
 /** Supply the browser resize API required by the shared Radix checkbox in jsdom. */
 class TestResizeObserver {
@@ -164,6 +173,8 @@ beforeEach(() => {
       if (url === '/api/v1/enhancers/item-1')
         return { ...material, name: 'Enhancer' };
       if (url === '/api/v1/lots/unstackable/item/item-1') return lots;
+      if (url === '/api/v1/lots/item/item-1/stock')
+        return { totalQuantity: stock + 3, reservedQuantity: 3 };
       if (url === '/api/v1/lots/item-1')
         return { item: summary, lots: [], totalQuantity: stock };
       throw new Error(`Unexpected request: ${url}`);
@@ -278,9 +289,10 @@ describe('transaction routes', () => {
     expect(screen.getByTestId('url').textContent).toBe('/items/finders');
   });
 
-  it('loads a stackable buy from the item ID on direct navigation without stock', async () => {
+  it('loads a stackable buy from the item ID on direct navigation with aggregated stock', async () => {
     renderWorkflow('/items/materials/ore/item-1/buy', true);
     await screen.findByLabelText('Quantity');
+    expect(screen.getByText('Stock : 4')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Quantity'), {
       target: { value: '2' },
     });
@@ -305,8 +317,10 @@ describe('transaction routes', () => {
       ),
     );
     expect(
-      request.mock.calls.some(([config]) => config.url.includes('/lots/')),
-    ).toBe(false);
+      request.mock.calls.some(
+        ([config]) => config.url === '/api/v1/lots/item/item-1/stock',
+      ),
+    ).toBe(true);
   });
 
   it('loads stackable stock, submits the existing sale payload, and closes to the filtered catalogue', async () => {
@@ -317,7 +331,14 @@ describe('transaction routes', () => {
       expect(request).toHaveBeenCalledWith(
         expect.objectContaining({
           url: '/api/v1/transaction/sell/stackable',
-          data: { item_id: 'item-1', quantity: 1, tt: 10, fee: 0.5, ttc: 10 },
+          data: {
+            item_id: 'item-1',
+            quantity: 1,
+            tt: 10,
+            fee: 0.5,
+            ttc: 10,
+            type_detail: 'AUCTION',
+          },
         }),
         undefined,
       ),
@@ -397,7 +418,14 @@ describe('transaction routes', () => {
       expect(request).toHaveBeenCalledWith(
         expect.objectContaining({
           url: '/api/v1/transaction/sell/unstackable',
-          data: { quantity: 1, lot_id: 'lot-2', tt: 8.5, fee: 0.52, ttc: 9 },
+          data: {
+            quantity: 1,
+            lot_id: 'lot-2',
+            tt: 8.5,
+            fee: 0.52,
+            ttc: 9,
+            type_detail: 'AUCTION',
+          },
         }),
         undefined,
       ),
@@ -484,6 +512,80 @@ describe('transaction routes', () => {
     expect(
       request.mock.calls.some(([config]) => config.method === 'POST'),
     ).toBe(false);
+  });
+
+  it('rejects a contradictory stackable sale URL', async () => {
+    renderWorkflow('/items/materials/ore/item-1/sell?lotId=lot-1', true);
+    await screen.findByRole('alert');
+    expect(screen.queryByLabelText('TTC')).toBeNull();
+  });
+
+  it.each(['buy', 'sell'])(
+    'invalidates relevant inventory and transactions after tool %s',
+    async (action) => {
+      const client = renderWorkflow(
+        `/items/finders/item-1/${action}?lotId=lot-1`,
+      );
+      const keys = [
+        getGetApiV1FindersStockQueryKey(),
+        getGetApiV1LotsItemIdQueryKey('item-1'),
+        getGetApiV1LotsUnstackableItemItemIdQueryKey('item-1'),
+        getGetApiV1LotsItemItemIdStockQueryKey('item-1'),
+        getGetApiV1TransactionRunningQueryKey(),
+      ];
+      const invalidate = vi.spyOn(client, 'invalidateQueries');
+      await screen.findByLabelText('TTC');
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      await waitFor(() => {
+        for (const queryKey of keys)
+          expect(invalidate).toHaveBeenCalledWith({ queryKey });
+      });
+    },
+  );
+
+  it.each(['buy', 'sell'])(
+    'invalidates relevant inventory and transactions after material %s',
+    async (action) => {
+      const client = renderWorkflow(
+        `/items/materials/ore/item-1/${action}`,
+        true,
+      );
+      const keys = [
+        getGetApiV1StorageMaterialStockQueryKey(),
+        getGetApiV1StorageMaterialMaterialIdStockQueryKey('item-1'),
+        getGetApiV1LotsItemIdQueryKey('item-1'),
+        getGetApiV1LotsItemItemIdStockQueryKey('item-1'),
+        getGetApiV1TransactionRunningQueryKey(),
+      ];
+      const invalidate = vi.spyOn(client, 'invalidateQueries');
+      await screen.findByLabelText('TTC');
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      await waitFor(() => {
+        for (const queryKey of keys)
+          expect(invalidate).toHaveBeenCalledWith({ queryKey });
+      });
+    },
+  );
+
+  it('preserves sale inputs and does not invalidate queries when the server rejects a sale', async () => {
+    const original = request.getMockImplementation()!;
+    request.mockImplementation((config: AxiosRequestConfig) => {
+      if (config.method === 'POST')
+        return Promise.reject(new Error('Stock changed'));
+      return original(config);
+    });
+    const client = renderWorkflow('/items/materials/ore/item-1/sell', true);
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    await screen.findByLabelText('TTC');
+    fireEvent.change(screen.getByLabelText('Quantity'), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await screen.findByText('Stock changed');
+    expect((screen.getByLabelText('Quantity') as HTMLInputElement).value).toBe(
+      '2',
+    );
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
   it('shows loading and recoverable API errors instead of an empty workflow', async () => {

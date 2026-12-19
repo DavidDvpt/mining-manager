@@ -152,6 +152,7 @@ class SessionTransactionService:
         quantity: int,
         tt: Decimal,
         ttc: Decimal,
+        type_detail: SessionTransactionTypeDetail | None = None,
         fee: Decimal | None = None,
         started_at: datetime | None = None,
         ended_at: datetime | None = None,
@@ -164,6 +165,9 @@ class SessionTransactionService:
         consumed session line is persisted per source lot so every lot used by
         the sale remains identifiable.
         """
+
+        if type_detail is SessionTransactionTypeDetail.EXISTING_STOCK:
+            raise UnprocessingError("Existing stock cannot be used for a sale")
 
         if quantity < 1:
             raise UnprocessingError("Quantity must be at least 1")
@@ -210,6 +214,7 @@ class SessionTransactionService:
         lot_id: UUID,
         tt: Decimal,
         ttc: Decimal,
+        type_detail: SessionTransactionTypeDetail | None = None,
         fee: Decimal | None = None,
         started_at: datetime | None = None,
         ended_at: datetime | None = None,
@@ -220,6 +225,9 @@ class SessionTransactionService:
         catalogue TT value; limited tools also require a positive TT. Optional
         session timestamps default to the database's current-time behavior.
         """
+
+        if type_detail is SessionTransactionTypeDetail.EXISTING_STOCK:
+            raise UnprocessingError("Existing stock cannot be used for a sale")
 
         async with transaction_scope(self._session):
             lot = await self._lot_service.get_unstackable_lot(

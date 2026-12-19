@@ -19,7 +19,10 @@ export function TransactionTypeAndQuantityFields({
     AUCTION: t('TRANSACTION_MODAL.TYPE_DETAIL_AUCTION'),
     HAND_TO_HAND: t('TRANSACTION_MODAL.TYPE_DETAIL_HAND_TO_HAND'),
     FOUND: t('TRANSACTION_MODAL.TYPE_DETAIL_FOUND'),
-    GIFT: t('TRANSACTION_MODAL.TYPE_DETAIL_GIFT'),
+    GIFT:
+      t('TRANSACTION_MODAL.TYPE_DETAIL_GIVEN') +
+      ' / ' +
+      t('TRANSACTION_MODAL.TYPE_DETAIL_GIFT'),
     EXISTING_STOCK: t('TRANSACTION_MODAL.TYPE_DETAIL_EXISTING_STOCK'),
     GIVEN: t('TRANSACTION_MODAL.TYPE_DETAIL_GIVEN'),
   };
@@ -30,12 +33,12 @@ export function TransactionTypeAndQuantityFields({
         name="type_detail"
         label={t('TRANSACTION_MODAL.TYPE_DETAIL')}
         className={styles.typeDetailSelect}
-        options={Object.values(CreateStackableBuyRequestTypeDetail).map(
-          (value): { value: string; label: string } => ({
+        options={Object.values(CreateStackableBuyRequestTypeDetail)
+          .filter((value) => value !== 'GIVEN')
+          .map((value): { value: string; label: string } => ({
             value,
             label: labels[value],
-          }),
-        )}
+          }))}
       />
       {action === 'buy' && !isStackable ? (
         <InputRHF

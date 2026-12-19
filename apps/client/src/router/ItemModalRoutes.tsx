@@ -1,5 +1,5 @@
 import BuyTransactionRoute from '@/pages/itemPage/BuyTransactionRoute';
-import SellTransactionRoute from '@/pages/itemPage/SellTransactionRoute';
+import { SellStockMovement } from '@/modules/stockMovement/SellStockMovement';
 import ToolEditRoute from '@/pages/itemPage/ToolEditRoute';
 import { RefinageRoute } from '@/modules/refinage';
 import { Route } from 'react-router-dom';
@@ -14,10 +14,10 @@ function itemModalRoutes(): JSX.Element {
       <Route path=":id">
         <Route path="buy" element={<BuyTransactionRoute />} />
         <Route path="sell">
-          <Route index element={<SellTransactionRoute />} />
+          <Route index element={<SellStockMovement />} />
           <Route
             path="item-choice"
-            element={<SellTransactionRoute isChoosing />}
+            element={<SellStockMovement isChoosing />}
           />
         </Route>
         <Route path="edit">

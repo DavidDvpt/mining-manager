@@ -42,6 +42,9 @@ class CreateUnstackableBuyRequest(BaseModel):
 class CreateStackableSellRequest(BaseModel):
     """Payload for a stackable SELL transaction session."""
 
+    type_detail: Literal[
+        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN"
+    ] | None = None
     quantity: int = Field(ge=1)
     item_id: UUID
     tt: Decimal = Field(ge=0)
@@ -60,6 +63,9 @@ class CreateConsumedMaterialRequest(BaseModel):
 class CreateUnstackableSellRequest(BaseModel):
     """Payload for a non-stackable SELL transaction session."""
 
+    type_detail: Literal[
+        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN"
+    ] | None = None
     quantity: Literal[1] = 1
     lot_id: UUID
     tt: Decimal = Field(ge=0)

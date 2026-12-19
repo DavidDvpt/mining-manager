@@ -340,6 +340,24 @@ class LotRepository:
             )
         )
 
+    async def get_stock_quantities(
+        self, *, user_id: UUID, item_id: UUID
+    ) -> tuple[int, int]:
+        """Aggregate all active owned lots, including fully reserved ones."""
+
+        statement = (
+            select(func.coalesce(func.sum(Lot.qty), 0), func.coalesce(func.sum(Lot.reserved), 0))
+            .select_from(Lot)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
+            .where(
+                Lot.user_id == user_id,
+                SessionLine.item_id == item_id,
+                Lot.is_active.is_(True),
+            )
+        )
+        total, reserved = (await self._session.execute(statement)).one()
+        return int(total), int(reserved)
+
     async def get_available_quantity_for_item(
         self, *, user_id: UUID, item_id: UUID
     ) -> int:

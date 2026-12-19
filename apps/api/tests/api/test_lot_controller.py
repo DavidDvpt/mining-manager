@@ -233,3 +233,80 @@ def test_get_unstackable_lot_returns_item_and_tool_attributes(client, monkeypatc
     assert response.json()["tier"] == 7
     assert response.json()["tt"] == "12.34500"
     assert calls == {"user_id": user_id, "lot_id": lot_id}
+
+
+@pytest.mark.parametrize("quantities", [(0, 0), (10, 3), (2, 2)])
+def test_get_item_stock(client, monkeypatch, quantities):
+    test_client, user_id = client
+    item_id = uuid4()
+
+    async def get_stock_quantities(**kwargs):
+        assert kwargs == {"user_id": user_id, "item_id": item_id}
+        return quantities
+
+    monkeypatch.setattr(
+        lot_controller, "get_lot_service",
+        lambda _: SimpleNamespace(get_stock_quantities=get_stock_quantities),
+    )
+    response = test_client.get(endpoint(f"/lots/item/{item_id}/stock"))
+    assert response.status_code == 200
+    assert response.json() == {
+        "totalQuantity": quantities[0], "reservedQuantity": quantities[1]
+    }
+
+
+@pytest.mark.parametrize("stackable", [True, False])
+def test_sale_rejects_existing_stock_before_mutation(client, monkeypatch, stackable):
+    from api.api.v1 import transaction_controller
+    from api.services.session_transaction_service import SessionTransactionService
+
+    test_client, _ = client
+    # The real service must reject before touching any persistence or domain dependency.
+    service = SessionTransactionService(None, None, None, None)
+    monkeypatch.setattr(
+        transaction_controller, "get_session_transaction_service", lambda _: service,
+    )
+    payload = {
+        "quantity": 1, "tt": 1, "ttc": 1, "type_detail": "EXISTING_STOCK",
+        ("item_id" if stackable else "lot_id"): str(uuid4()),
+    }
+    kind = "stackable" if stackable else "unstackable"
+    response = test_client.post(endpoint(f"/transaction/sell/{kind}"), json=payload)
+    assert response.status_code == 409
+    assert response.json()["message"] == "Existing stock cannot be used for a sale"
+
+
+@pytest.mark.parametrize("kind", ["stackable", "unstackable"])
+@pytest.mark.parametrize("mode", [None, "GIFT", "GIVEN", "AUCTION"])
+def test_sale_accepts_legacy_and_historical_modes(client, monkeypatch, kind, mode):
+    from api.api.v1 import transaction_controller
+    from api.db.models import SessionTransactionStatus, SessionTransactionType
+
+    test_client, user_id = client
+    calls = {}
+    session_id = uuid4()
+
+    async def create_sale(**kwargs):
+        calls.update(kwargs)
+        return SimpleNamespace(
+            id=session_id,
+            transaction=SimpleNamespace(
+                type=SessionTransactionType.SELL,
+                status=SessionTransactionStatus.RUNNING,
+            ),
+        )
+
+    monkeypatch.setattr(
+        transaction_controller, "get_session_transaction_service",
+        lambda _: SimpleNamespace(**{f"create_sell_{kind}": create_sale}),
+    )
+    payload = {
+        "quantity": 1, "tt": 1, "ttc": 1,
+        ("item_id" if kind == "stackable" else "lot_id"): str(uuid4()),
+    }
+    if mode is not None:
+        payload["type_detail"] = mode
+    response = test_client.post(endpoint(f"/transaction/sell/{kind}"), json=payload)
+    assert response.status_code == 201
+    assert calls["user_id"] == user_id
+    assert calls.get("type_detail") == mode

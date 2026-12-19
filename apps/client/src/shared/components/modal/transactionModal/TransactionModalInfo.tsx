@@ -29,7 +29,7 @@ export function TransactionModalInfo({
           {tier !== undefined && tier !== null ? ` · T${tier}` : ''}
         </strong>
         <span>TT : {formatDecimalValue(tt)}</span>
-        {item.details.isStackable ? (
+        {stock !== undefined || item.details.isStackable ? (
           <span>Stock : {stock ?? item.stock ?? '—'}</span>
         ) : null}
       </div>

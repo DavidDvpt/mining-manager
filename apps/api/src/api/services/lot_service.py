@@ -129,6 +129,17 @@ class LotService:
             total += price.consumption_ttc(tt) if price is not None else tt
         return total
 
+    async def get_stock_quantities(
+        self, *, user_id: UUID, item_id: UUID
+    ) -> tuple[int, int]:
+        """Return total and reserved inventory for any catalogue item."""
+
+        if await self._item_service.is_item_stackable(item_id=item_id) is None:
+            raise AppError(404, "Item not found")
+        return await self._repository.get_stock_quantities(
+            user_id=user_id, item_id=item_id
+        )
+
     async def get_available_quantity(self, *, user_id: UUID, item_id: UUID) -> int:
         """Return one stackable item's active, unreserved stock quantity."""
 

@@ -1,7 +1,12 @@
+import asyncio
 from decimal import Decimal
 from uuid import uuid4
 
-from sqlalchemy import select
+import pytest
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+from api.core.exceptions import UnprocessingError
 
 from api.db.models import (
     Economy,
@@ -9,6 +14,7 @@ from api.db.models import (
     Lot,
     Material,
     MaterialType,
+    Session,
     SessionLine,
     SessionTransaction,
     SessionTransactionStatus,
@@ -17,6 +23,7 @@ from api.db.models import (
     ToolLot,
     User,
 )
+from api.services.lot_service import get_lot_service
 from api.services.session_transaction_service import get_session_transaction_service
 
 
@@ -195,6 +202,7 @@ async def test_bdd_unstackable_tool_buy_sell_and_cancel_restores_lot(test_db_ses
     )
     await test_db_session.refresh(lot)
     assert lot.reserved == 1
+    assert await get_lot_service(test_db_session).get_stock_quantities(user_id=user.id, item_id=item.id) == (1, 1)
 
     await service.patch_status(
         user_id=user.id,
@@ -247,3 +255,88 @@ async def test_bdd_consumed_material_consumes_stock_and_records_zero_fee(
     assert lot is not None
     assert lot.qty == 1
     assert lot.reserved == 0
+
+
+async def test_stock_quantities_include_all_active_reservations(test_db_session):
+    user, item = await given_user_and_stackable_item(test_db_session)
+    transactions = get_session_transaction_service(test_db_session)
+    lots = get_lot_service(test_db_session)
+    other_user = User(pseudo=f"other-{uuid4().hex[:12]}", password_hash="hash")
+    test_db_session.add(other_user)
+    await test_db_session.commit()
+    assert await lots.get_stock_quantities(user_id=user.id, item_id=item.id) == (0, 0)
+
+    for owner, quantity in [(user, 3), (user, 7), (other_user, 20)]:
+        await transactions.create_buy_stackable(
+            user_id=owner.id, item_id=item.id, quantity=quantity, kind="material",
+            fee=None, ttc=Decimal(30), type_detail=SessionTransactionTypeDetail.GIVEN,
+        )
+    for quantity, reserved in [(4, 4), (6, 10)]:
+        await transactions.create_sell_stackable(
+            user_id=user.id, item_id=item.id, quantity=quantity,
+            tt=Decimal(quantity), ttc=Decimal(quantity),
+        )
+        assert await lots.get_stock_quantities(user_id=user.id, item_id=item.id) == (10, reserved)
+        assert await lots.get_stock_quantities(user_id=other_user.id, item_id=item.id) == (20, 0)
+
+
+@pytest.mark.parametrize("stackable", [True, False])
+async def test_concurrent_sales_cannot_reserve_the_same_stock(test_engine, stackable):
+    factory = async_sessionmaker(test_engine, expire_on_commit=False)
+    async with factory() as setup:
+        if stackable:
+            user, item = await given_user_and_stackable_item(setup)
+        else:
+            user, item = await given_user_and_unstackable_item(setup)
+        service = get_session_transaction_service(setup)
+        common = dict(
+            user_id=user.id, item_id=item.id, fee=None, ttc=Decimal(20),
+            type_detail=SessionTransactionTypeDetail.GIVEN,
+        )
+        if stackable:
+            await service.create_buy_stackable(**common, kind="material", quantity=3)
+        else:
+            await service.create_buy_unstackable(**common, kind="tool", tt=Decimal(10))
+        await setup.commit()
+        lot = await setup.scalar(select(Lot).where(Lot.user_id == user.id))
+        lot_id = lot.id
+        material_type_id = await setup.scalar(select(Material.type).where(Material.item_id == item.id))
+
+    async def sell():
+        async with factory() as session:
+            service = get_session_transaction_service(session)
+            try:
+                if stackable:
+                    await service.create_sell_stackable(
+                        user_id=user.id, item_id=item.id, quantity=2,
+                        tt=Decimal(2), ttc=Decimal(3),
+                    )
+                else:
+                    await service.create_sell_unstackable(
+                        user_id=user.id, lot_id=lot_id, tt=Decimal(10), ttc=Decimal(12),
+                    )
+                await session.commit()
+                return True
+            except UnprocessingError:
+                await session.rollback()
+                return False
+
+    try:
+        results = await asyncio.wait_for(asyncio.gather(sell(), sell()), timeout=10)
+        assert sorted(results) == [False, True]
+        async with factory() as session:
+            quantities = await get_lot_service(session).get_stock_quantities(
+                user_id=user.id, item_id=item.id,
+            )
+            assert quantities == ((3, 2) if stackable else (1, 1))
+    finally:
+        async with factory.begin() as session:
+            await session.execute(delete(SessionLine).where(SessionLine.lot_id == lot_id))
+            await session.execute(delete(Lot).where(Lot.id == lot_id))
+            await session.execute(delete(Session).where(Session.user_id == user.id))
+            await session.execute(delete(User).where(User.id == user.id))
+            await session.execute(delete(Material).where(Material.item_id == item.id))
+            await session.execute(delete(Economy).where(Economy.item_id == item.id))
+            await session.execute(delete(Item).where(Item.id == item.id))
+            if material_type_id is not None:
+                await session.execute(delete(MaterialType).where(MaterialType.id == material_type_id))

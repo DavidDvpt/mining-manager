@@ -3,11 +3,13 @@
  * Do not edit manually.
  */
 import type { CreateStackableSellRequestStatus } from './createStackableSellRequestStatus.js';
+import type { CreateStackableSellRequestTypeDetail } from './createStackableSellRequestTypeDetail.js';
 
 /**
  * Payload for a stackable SELL transaction session.
  */
 export interface CreateStackableSellRequest {
+  type_detail?: CreateStackableSellRequestTypeDetail;
   /** @minimum 1 */
   quantity: number;
   item_id: string;
