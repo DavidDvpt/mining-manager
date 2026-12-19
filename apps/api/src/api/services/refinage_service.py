@@ -67,7 +67,7 @@ class RefinageService:
             await self._refinage.create_mining_session(
                 user_id=user_id, recipe_id=recipe.id, quantity=quantity,
                 allocations=allocations, refiner_lot_id=refiner_lot.id,
-                decay=decay,
+                decay=decay, result_line=result,
             )
             return result.session, result, decay
 

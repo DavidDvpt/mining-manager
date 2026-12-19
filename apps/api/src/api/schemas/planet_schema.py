@@ -23,7 +23,7 @@ class ZoneResponse(ApiResponseModel):
 
     id: UUID
     name: str
-    planet_id: UUID = Field(validation_alias="planete_id", serialization_alias="planetId")
+    planet_id: UUID = Field(serialization_alias="planetId")
     user_id: UUID = Field(serialization_alias="userId")
     created_at: date
     updated_at: date | None

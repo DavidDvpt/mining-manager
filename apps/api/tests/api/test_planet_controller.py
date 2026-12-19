@@ -34,7 +34,7 @@ def _zone(zone_id, planet_id, user_id):
     return SimpleNamespace(
         id=zone_id,
         name="Nea's Place",
-        planete_id=planet_id,
+        planet_id=planet_id,
         user_id=user_id,
         created_at=date(2026, 1, 1),
         updated_at=None,

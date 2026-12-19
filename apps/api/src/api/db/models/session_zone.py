@@ -26,7 +26,7 @@ class SessionZone(Base):
         server_default="gen_random_uuid()",
     )
     name: Mapped[str] = mapped_column(String(), nullable=False)
-    planete_id: Mapped[UUID] = mapped_column(
+    planet_id: Mapped[UUID] = mapped_column(
         PostgresUUID(as_uuid=True),
         ForeignKey("planet.id", ondelete="CASCADE"),
         nullable=False,

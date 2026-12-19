@@ -21,6 +21,16 @@ python /app/local-trade-import/import_trades.py --sell /app/local-trade-import/t
 
 Il faut obligatoirement choisir `--buy` ou `--sell` pour chaque exécution. Le script vérifie que la base cible est bien le PostgreSQL Docker de développement.
 
+Pour `--sell`, les lignes qui partagent le même `transaction_id` sont dédupliquées
+en une seule vente. Pour un article empilable, la quantité est calculée avec le
+TT de la transaction divisé par le TT unitaire catalogue (`item.economy.tt`) ;
+la quantité répétée dans le CSV est ignorée. TT, frais et TTC sont conservés une
+seule fois. Le propriétaire, l’article, les dates, les montants et le statut
+doivent être identiques sur toutes les lignes de la transaction ; sinon
+l’import complet est annulé avant toute écriture. Ce regroupement ne rend pas
+une seconde exécution idempotente : relancer la commande réimporte les
+transactions.
+
 ## Importer les sessions de minage
 
 Les lots utilisés par les consommations doivent exister dans la base. Pour l’export

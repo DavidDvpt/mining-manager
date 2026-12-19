@@ -26,17 +26,20 @@ async def test_mining_refinement_records_each_ingredient_and_refiner_decay():
         allocations=[(SimpleNamespace(id=ore_id), 6), (SimpleNamespace(id=catalyst_id), 2)],
         refiner_lot_id=refiner_lot_id,
         decay=Decimal('0.02'),
+        result_line=SimpleNamespace(id=uuid4(), item_id=uuid4()),
     )
 
     assert session.ended_at is not None
     assert session.refinage.refinage_recipe_id == recipe_id
     assert session.refinage.clic == 2
-    assert {(line.refinage.session_line_used_id, line.quantity) for line in session.lines if line.refinage} == {
+    assert {(line.refinage.session_line_used_id, line.quantity) for line in session.lines if line.refinage and line.type == SessionLineType.CONSUMED} == {
         (ore_id, 6), (catalyst_id, 2),
     }
-    assert all(line.type == SessionLineType.CONSUMED for line in session.lines)
-    assert [line.lot_id for line in session.lines] == [None, None, refiner_lot_id]
-    assert session.lines[-1].decay.decay_tt == Decimal('0.02')
+    assert [line.type for line in session.lines] == [SessionLineType.CONSUMED] * 3 + [SessionLineType.PRODUCED]
+    assert [line.lot_id for line in session.lines] == [None, None, refiner_lot_id, None]
+    assert session.lines[-1].quantity == 2
+    assert session.lines[-1].refinage.session_line_used_id is not None
+    assert session.lines[-2].decay.decay_tt == Decimal('0.02')
     assert db.flush.await_count == 2
 
 

@@ -29,6 +29,7 @@ class RefinageRepository:
     async def create_mining_session(
         self, *, user_id: UUID, recipe_id: UUID, quantity: int,
         allocations: list[tuple[SessionLine, int]], refiner_lot_id: UUID, decay: Decimal,
+        result_line: SessionLine,
     ) -> Session:
         """Record mining inputs and refiner decay without linking to mining stock."""
 
@@ -49,6 +50,12 @@ class RefinageRepository:
             quantity=1,
             decay=SessionLineDecay(decay_tt=decay),
         ))
+        produced = SessionLine(
+            item_id=result_line.item_id,
+            type=SessionLineType.PRODUCED, quantity=quantity,
+            refinage=SessionLineRefinage(session_line_used_id=result_line.id),
+        )
+        session.lines.append(produced)
         await self._session.flush()
         return session
 

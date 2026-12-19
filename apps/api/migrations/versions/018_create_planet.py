@@ -71,7 +71,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("name", sa.String(), nullable=False),
-        sa.Column("planete_id", sa.Uuid(), nullable=False),
+        sa.Column("planet_id", sa.Uuid(), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column(
             "created_at",
@@ -81,7 +81,7 @@ def upgrade() -> None:
         ),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(
-            ["planete_id"], ["planet.id"], ondelete="CASCADE"
+            ["planet_id"], ["planet.id"], ondelete="CASCADE"
         ),
         sa.ForeignKeyConstraint(
             ["user_id"], ["user.id"], ondelete="CASCADE"

@@ -35,7 +35,7 @@ class PlanetRepository:
         return await self._session.scalar(
             select(SessionZone).where(
                 SessionZone.id == zone_id,
-                SessionZone.planete_id == planet_id,
+                SessionZone.planet_id == planet_id,
                 SessionZone.user_id == user_id,
             )
         )
@@ -48,7 +48,7 @@ class PlanetRepository:
         result = await self._session.scalars(
             select(SessionZone)
             .where(
-                SessionZone.planete_id == planet_id,
+                SessionZone.planet_id == planet_id,
                 SessionZone.user_id == user_id,
             )
             .order_by(SessionZone.name)
@@ -60,7 +60,7 @@ class PlanetRepository:
     ) -> SessionZone:
         """Persist a user's zone and flush its generated identifier."""
 
-        zone = SessionZone(name=name, planete_id=planet_id, user_id=user_id)
+        zone = SessionZone(name=name, planet_id=planet_id, user_id=user_id)
         self._session.add(zone)
         await self._session.flush()
         return zone

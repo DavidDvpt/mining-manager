@@ -51,6 +51,7 @@ BUY_COLUMN_MAPPING = {
 }
 
 SELL_COLUMN_MAPPING = {
+    "transaction_id": "transaction_id",
     "user_id": "user_id",
     "item_id": "item_id",
     "quantity": "quantity",
@@ -103,8 +104,83 @@ class BuyRow(TradeRow):
 class SellRow(TradeRow):
     """A sale with explicit totals and the source transaction status."""
 
+    transaction_id: UUID
     tt: Money
     status: Literal["RUNNING", "SOLDED", "RETURNED", "CANCELLED"]
+
+
+def aggregate_sell_rows(
+    rows: list[tuple[int, BuyRow | SellRow]],
+) -> list[tuple[int, BuyRow | SellRow]]:
+    """Keep one validated CSV row for each source sale transaction."""
+
+    transaction_fields = (
+        "user_id",
+        "item_id",
+        "started_at",
+        "ended_at",
+        "tt",
+        "fee",
+        "ttc",
+        "status",
+    )
+    grouped_rows: dict[UUID, tuple[int, SellRow, list[int]]] = {}
+
+    for line, row in rows:
+        if not isinstance(row, SellRow):
+            raise RuntimeError("L’agrégation des ventes a reçu une ligne d’achat.")
+
+        group = grouped_rows.get(row.transaction_id)
+        if group is None:
+            grouped_rows[row.transaction_id] = (line, row, [line])
+            continue
+
+        first_line, first_row, source_lines = group
+        conflicting_fields = [
+            field
+            for field in transaction_fields
+            if getattr(row, field) != getattr(first_row, field)
+        ]
+        if conflicting_fields:
+            lines = ", ".join(str(source_line) for source_line in [*source_lines, line])
+            fields = ", ".join(conflicting_fields)
+            raise ImportErrorDetail(
+                f"Lignes {lines} : transaction_id {row.transaction_id} "
+                f"incohérent pour {fields}."
+            )
+
+        grouped_rows[row.transaction_id] = (
+            first_line,
+            first_row,
+            [*source_lines, line],
+        )
+
+    return [(line, row) for line, row, _source_lines in grouped_rows.values()]
+
+
+def calculate_sell_quantity(row: SellRow, unit_tt: Decimal) -> SellRow:
+    """Derive a stackable sale quantity from transaction TT and catalogue unit TT."""
+
+    if not unit_tt.is_finite() or unit_tt <= 0:
+        raise ImportErrorDetail(
+            f"Valeur TT unitaire catalogue invalide pour l’article {row.item_id}."
+        )
+
+    quantity, remainder = divmod(row.tt, unit_tt)
+    if remainder != 0 or quantity < 1:
+        raise ImportErrorDetail(
+            f"Le TT {row.tt} ne permet pas de calculer une quantité entière pour "
+            f"l’article {row.item_id} (TT unitaire : {unit_tt})."
+        )
+
+    try:
+        return SellRow.model_validate(
+            {**row.model_dump(), "quantity": int(quantity)}
+        )
+    except ValidationError:
+        raise ImportErrorDetail(
+            f"Quantité calculée invalide pour l’article {row.item_id}."
+        ) from None
 
 
 def read_trade_rows(
@@ -227,9 +303,19 @@ async def prepare_rows(
                 else:
                     kind = LotKind.TOOL
                 prepared.append(PreparedTrade(line, row, stackable, kind.value, type_detail))
-            elif not stackable and row.quantity != 1:
-                raise ImportErrorDetail("Une vente non empilable doit porter sur une seule unité.")
             else:
+                if stackable:
+                    item = await item_service.get_item_with_economy(item_id=row.item_id)
+                    if item is None or item.economy is None or item.economy.tt is None:
+                        raise ImportErrorDetail(
+                            f"Valeur TT unitaire catalogue absente pour l’article {row.item_id}."
+                        )
+                    row = calculate_sell_quantity(row, item.economy.tt)
+                elif row.quantity != 1:
+                    raise ImportErrorDetail(
+                        "Une vente non empilable doit porter sur une seule unité."
+                    )
+
                 prepared.append(PreparedTrade(line, row, stackable))
         except ImportErrorDetail as exc:
             errors.append(f"Ligne {line} : {exc}")
@@ -376,6 +462,8 @@ def main() -> int:
         validate_database_target()
         side = "buy" if args.buy else "sell"
         rows = read_trade_rows(args.csv, side, args.delimiter, args.decimal_separator)
+        if side == "sell":
+            rows = aggregate_sell_rows(rows)
         asyncio.run(import_rows(rows))
     except ImportErrorDetail as exc:
         print(f"Import annulé : {exc}", file=sys.stderr)
@@ -392,7 +480,7 @@ def main() -> int:
         print(f"Import annulé : erreur PostgreSQL ({code}).", file=sys.stderr)
         return 1
 
-    print(f"{len(rows)} ligne(s) CSV importée(s).")
+    print(f"{len(rows)} transaction(s) CSV importée(s).")
     return 0
 
 

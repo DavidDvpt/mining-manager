@@ -555,9 +555,11 @@ async def test_mining_refinement_creates_closed_refinement_session(
     assert details.clic == 1
     assert recipe.result == ingot.id
     lines = (await db.scalars(select(SessionLine).where(SessionLine.session_id == refining.id))).all()
-    assert sorted(line.quantity for line in lines) == [1, 1, 3]
-    assert all(line.item_id is None for line in lines)
-    assert all(line.type == SessionLineType.CONSUMED for line in lines)
+    assert sorted(line.quantity for line in lines) == [1, 1, 1, 3]
+    produced = [line for line in lines if line.type == SessionLineType.PRODUCED]
+    assert len(produced) == 1
+    assert produced[0].item_id == ingot.id
+    assert all(line.item_id is None for line in lines if line.type == SessionLineType.CONSUMED)
     assert {line.lot_id for line in lines} == {None, tool_lot.id}
     assert tool_lot.tool_lot.tt == Decimal("4.99")
     decay = await db.scalar(select(SessionLineDecay).join(SessionLine).where(
@@ -567,8 +569,8 @@ async def test_mining_refinement_creates_closed_refinement_session(
     links = (await db.execute(select(SessionLineRefinage.session_line_used_id).join(
         SessionLine, SessionLineRefinage.session_line_id == SessionLine.id
     ).where(SessionLine.session_id == refining.id))).scalars().all()
-    assert set(links) == {ore.id, catalyst_line.id}
     output = await db.get(SessionLine, UUID(response.json()['session_line_id']))
+    assert set(links) == {ore.id, catalyst_line.id, output.id}
     assert output.session_id == mining.id
     assert output.item_id == ingot.id
 
