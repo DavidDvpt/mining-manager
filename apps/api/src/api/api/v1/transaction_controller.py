@@ -19,9 +19,36 @@ from api.schemas import (
     SessionTransactionResponse,
     UpdateTransactionStatusRequest,
 )
-from api.services import get_session_transaction_service
+from api.schemas.session_transaction_schema import AdjustStackableStockRequest, OwnedStackableResponse
+from api.services import get_lot_service, get_session_transaction_service
 
 router = APIRouter(tags=["transactions"])
+
+
+@router.get("/adjustment/items", response_model=list[OwnedStackableResponse])
+async def get_adjustment_items(
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> list[OwnedStackableResponse]:
+    """List owned stackable items, including fully reserved stock."""
+    items = await get_lot_service(session).get_owned_stackables(user_id=current_user["id"])
+    return [
+        OwnedStackableResponse(id=item_id, name=name, img_id=img_id)
+        for item_id, name, img_id in items
+    ]
+
+
+@router.post("/adjustment", status_code=204)
+async def adjust_stackable_stock(
+    payload: AdjustStackableStockRequest,
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> None:
+    """Adjust an owned stackable stock total and record the difference."""
+    await get_session_transaction_service(session).adjust_stackable_stock(
+        user_id=current_user["id"], item_id=payload.item_id,
+        quantity=payload.quantity, expected_quantity=payload.expected_quantity,
+    )
 
 
 @router.get("/running", response_model=list[RunningTransactionResponse])

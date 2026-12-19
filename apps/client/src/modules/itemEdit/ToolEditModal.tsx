@@ -9,24 +9,13 @@ import { InputRHF, ModalForm } from '@em-app/form-rhf';
 import { Modal } from '@em-app/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from '@/i18n/useTranslations';
-import type { ItemRow } from '@/shared/types/listItem';
+import { shouldShowTier, shouldShowTt } from '@/shared/utils';
 import styles from './tool-edit-modal.module.scss';
-import {
-  createToolEditSchema,
-  shouldShowTier,
-  shouldShowTt,
-  type ToolEditValues,
-} from './toolEdit.utils';
+import { createToolEditSchema } from './toolEditFormSchema';
+import type { ToolEditModalProps, ToolEditValues } from './types';
 import ToolEditFieldLabel from './ToolEditFieldLabel';
-import { TransactionModalInfo } from '../transactionModal/TransactionModalInfo';
+import { TransactionModalInfo } from '@/shared/components/modal/transactionModal/TransactionModalInfo';
 import { isAvailableInstanceLot } from '@/shared/utils/isAvailableInstanceLot';
-
-type ToolEditModalProps = {
-  item: ItemRow | null;
-  lotId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-};
 
 /** Show current TT and tier, enable supported edits, validate input, and persist the owned tool lot. */
 export function ToolEditModal({

@@ -31,3 +31,13 @@
   font-size: 0.8125rem;
   font-weight: 400;
 }
+
+.itemOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mutedLabel {
+  color: var(--text-muted);
+}

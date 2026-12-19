@@ -37,14 +37,15 @@ class SessionTransactionTypeDetail(str, Enum):
     GIFT = "GIFT"
     EXISTING_STOCK = "EXISTING_STOCK"
     GIVEN = "GIVEN"
+    ADJUSTMENT = "ADJUSTMENT"
 
 
 class SessionTransaction(Base):
     __tablename__ = "session_transaction"
     __table_args__ = (
         CheckConstraint(
-            "type = 'BUY' OR type_detail IS NULL",
-            name="ck_session_transaction_type_detail_buy_only",
+            "type <> 'CONSUMED' OR type_detail IS NULL",
+            name="ck_session_transaction_type_detail_transaction_only",
         ),
         CheckConstraint(
             "(type = 'BUY' AND status IS NULL) "

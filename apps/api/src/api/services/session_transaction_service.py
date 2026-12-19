@@ -42,6 +42,42 @@ class SessionTransactionService:
         self._lot_service = lot_service
         self._material_service = material_service
 
+    async def adjust_stackable_stock(
+        self, *, user_id: UUID, item_id: UUID, quantity: int, expected_quantity: int
+    ) -> Session | None:
+        """Correct an owned stock total using a zero-gain transaction."""
+        if quantity < 0:
+            raise UnprocessingError("Quantity cannot be negative")
+        async with transaction_scope(self._session):
+            total, reserved = await self._lot_service.lock_stock_quantities(
+                user_id=user_id, item_id=item_id
+            )
+            if total != expected_quantity:
+                raise UnprocessingError("Stock has changed; refresh and try again")
+            if total <= 0:
+                raise UnprocessingError("Item has no owned stock")
+            if quantity < reserved:
+                raise UnprocessingError("Quantity cannot be below reserved stock")
+            delta = quantity - total
+            if delta == 0:
+                return None
+            item = await self._item_service.get_item_with_economy(item_id=item_id)
+            if item is None or item.economy is None or item.economy.tt is None:
+                raise UnprocessingError("Item has no TT value")
+            tt = item.economy.tt * abs(delta)
+            if delta > 0:
+                material = await self._item_service.is_item_material(item_id=item_id)
+                return await self.create_buy_stackable(
+                    user_id=user_id, item_id=item_id, quantity=delta,
+                    kind="material" if material else "enhancer", fee=Decimal(0),
+                    ttc=tt, type_detail=SessionTransactionTypeDetail.ADJUSTMENT,
+                )
+            return await self.create_sell_stackable(
+                user_id=user_id, item_id=item_id, quantity=-delta, tt=tt,
+                ttc=tt, fee=Decimal(0), type_detail=SessionTransactionTypeDetail.ADJUSTMENT,
+                sold=True,
+            )
+
     async def create_buy_stackable(
         self,
         *,
@@ -198,6 +234,7 @@ class SessionTransactionService:
             await self._lot_service.reserve_for_sale(lots=allocations)
             transaction_session, _lines = await self._repository.create_sell(
                 user_id=user_id, lines=lines, tt=tt, fee=fee, ttc=ttc,
+                type_detail=type_detail or SessionTransactionTypeDetail.AUCTION,
                 started_at=started_at, ended_at=ended_at,
             )
             if sold:
@@ -252,6 +289,7 @@ class SessionTransactionService:
             transaction_session, _lines = await self._repository.create_sell(
                 user_id=user_id,
                 lines=[{"lot_id": lot_id, "quantity": 1}],
+                type_detail=type_detail or SessionTransactionTypeDetail.AUCTION,
                 tt=tt,
                 fee=fee,
                 ttc=ttc,

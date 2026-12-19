@@ -35,7 +35,18 @@ export const fr_FR: TranslationSchema = {
     FRENCH_FLAG: 'Drapeau français',
     ENGLISH_FLAG: 'Drapeau anglais',
     PROFILE: 'Profil',
+    ADJUST_STOCK: 'Modifier le stock',
     LOGOUT: 'Se déconnecter',
+  },
+  STOCK_ADJUSTMENT: {
+    ITEM: 'Objet',
+    PLACEHOLDER: 'Rechercher un objet',
+    TOTAL: 'Stock actuel',
+    RESERVED: 'Réservé',
+    NEW_QUANTITY: 'Nouveau stock',
+    ERROR:
+      'Impossible de modifier le stock. Vérifiez la quantité et réessayez.',
+    EMPTY: 'Aucun objet empilable en stock.',
   },
   TRACKER: {
     MENU_TITLE: 'Chat tracker',
@@ -209,7 +220,8 @@ export const fr_FR: TranslationSchema = {
     REFINAGE_QUANTITY: 'Quantité produite',
     REFINAGE_ERROR: 'Le raffinage a échoué.',
     LOOT_REFINE_UNAVAILABLE: 'Raffinage indisponible',
-    REFINAGE_ESTIMATED_DECAY: 'L’usure du raffineur est estimée à partir du catalogue.',
+    REFINAGE_ESTIMATED_DECAY:
+      'L’usure du raffineur est estimée à partir du catalogue.',
     LOOT_DELETE: 'Supprimer',
     LOOT_DELETE_CONFIRM: 'Supprimer {item} de cette session ?',
     LOOT_CANCEL: 'Annuler',

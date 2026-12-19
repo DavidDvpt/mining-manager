@@ -238,6 +238,7 @@ async def test_create_sell_stackable_allocates_fifo_lots(service):
         lots=[(first, 3), (second, 3)]
     )
     service._repository.create_sell.assert_awaited_once_with(
+        type_detail=SessionTransactionTypeDetail.AUCTION,
         user_id=user_id,
         lines=[
                 {"lot_id": first.id, "quantity": 3},
@@ -311,6 +312,7 @@ async def test_create_sell_unstackable_reserves_lot(service):
     assert result is expected
     service._lot_service.reserve_unstackable_for_sale.assert_awaited_once_with(lot=lot)
     service._repository.create_sell.assert_awaited_once_with(
+        type_detail=SessionTransactionTypeDetail.AUCTION,
         user_id=user_id,
         lines=[{"lot_id": lot_id, "quantity": 1}],
         tt=Decimal(2), fee=Decimal("0.54"), ttc=Decimal(3),
@@ -604,3 +606,40 @@ async def test_create_sold_stackable_sale_settles_gain(service):
     service._repository.patch_status.assert_awaited_once_with(
         transaction=created.transaction, status=SessionTransactionStatus.SOLDED
     )
+
+
+@pytest.mark.parametrize("target, expected_delta", [(15, 5), (6, -4)])
+async def test_adjust_stock_records_zero_gain_transaction(service, target, expected_delta):
+    user_id, item_id = uuid4(), uuid4()
+    service._lot_service.lock_stock_quantities.return_value = (10, 3)
+    service._item_service.get_item_with_economy.return_value = SimpleNamespace(
+        economy=SimpleNamespace(tt=Decimal("1.25"))
+    )
+    service._item_service.is_item_material.return_value = True
+    service.create_buy_stackable = AsyncMock()
+    service.create_sell_stackable = AsyncMock()
+
+    await service.adjust_stackable_stock(
+        user_id=user_id, item_id=item_id, quantity=target, expected_quantity=10
+    )
+
+    transaction = service.create_buy_stackable if expected_delta > 0 else service.create_sell_stackable
+    kwargs = transaction.await_args.kwargs
+    assert kwargs["quantity"] == abs(expected_delta)
+    assert kwargs["type_detail"] == SessionTransactionTypeDetail.ADJUSTMENT
+    assert kwargs["fee"] == 0
+    assert kwargs["ttc"] == Decimal("1.25") * abs(expected_delta)
+    if expected_delta < 0:
+        assert kwargs["sold"] is True
+        assert kwargs["tt"] == kwargs["ttc"]
+
+
+@pytest.mark.parametrize("target, expected", [(2, 10), (6, 9)])
+async def test_adjust_stock_rejects_reserved_or_changed_stock(service, target, expected):
+    service._lot_service.lock_stock_quantities.return_value = (10, 3)
+    with pytest.raises(UnprocessingError):
+        await service.adjust_stackable_stock(
+            user_id=uuid4(), item_id=uuid4(), quantity=target, expected_quantity=expected
+        )
+    service._repository.create_buy.assert_not_awaited()
+    service._repository.create_sell.assert_not_awaited()

@@ -75,6 +75,7 @@ class SessionTransactionRepository:
         tt: Decimal,
         fee: Decimal | None,
         ttc: Decimal,
+        type_detail: SessionTransactionTypeDetail = SessionTransactionTypeDetail.AUCTION,
         started_at: datetime | None = None,
         ended_at: datetime | None = None,
     ) -> tuple[Session, list[SessionLine]]:
@@ -91,6 +92,7 @@ class SessionTransactionRepository:
             fee=fee,
             ttc=ttc,
             transaction_type=SessionTransactionType.SELL,
+            type_detail=type_detail,
             status=SessionTransactionStatus.RUNNING,
             started_at=started_at,
             ended_at=ended_at,
@@ -131,6 +133,7 @@ class SessionTransactionRepository:
         ttc: Decimal,
         transaction_type: SessionTransactionType,
         status: SessionTransactionStatus,
+        type_detail: SessionTransactionTypeDetail | None = None,
         started_at: datetime | None = None,
         ended_at: datetime | None = None,
     ) -> tuple[Session, list[SessionLine]]:
@@ -145,6 +148,7 @@ class SessionTransactionRepository:
         transaction_session.transaction = SessionTransaction(
             type=transaction_type,
             status=status,
+            type_detail=type_detail,
             tt=tt,
             fee=fee,
             ttc=ttc,

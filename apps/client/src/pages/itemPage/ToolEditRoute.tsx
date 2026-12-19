@@ -3,7 +3,7 @@ import {
   getGetApiV1LotsUnstackableItemItemIdQueryKey,
   useGetApiV1LotsUnstackableItemItemId,
 } from '@/api/generated/miningManagerAPI';
-import { ToolEditModal } from '@/shared/components/modal/toolEdit';
+import { ToolEditModal } from '@/modules/itemEdit';
 import { ItemChoiceModal } from '@/shared/components/modal/itemChoiceModal/ItemChoiceModal';
 import { isAvailableInstanceLot } from '@/shared/utils/isAvailableInstanceLot';
 import { TransactionRouteStatus } from '@/shared/components/modal/TransactionRouteStatus';

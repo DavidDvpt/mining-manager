@@ -17,7 +17,7 @@ class CreateStackableBuyRequest(BaseModel):
     quantity: int = Field(ge=1)
     kind: Literal["tool", "enhancer", "material"]
     type_detail: Literal[
-        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN"
+        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN", "ADJUSTMENT"
     ]
     item_id: UUID
     fee: Decimal | None = None
@@ -32,7 +32,7 @@ class CreateUnstackableBuyRequest(BaseModel):
     tt: Decimal
     kind: Literal["tool", "enhancer", "material"]
     type_detail: Literal[
-        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN"
+        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN", "ADJUSTMENT"
     ]
     item_id: UUID
     fee: Decimal | None = None
@@ -43,7 +43,7 @@ class CreateStackableSellRequest(BaseModel):
     """Payload for a stackable SELL transaction session."""
 
     type_detail: Literal[
-        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN"
+        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN", "ADJUSTMENT"
     ] | None = None
     quantity: int = Field(ge=1)
     item_id: UUID
@@ -64,7 +64,7 @@ class CreateUnstackableSellRequest(BaseModel):
     """Payload for a non-stackable SELL transaction session."""
 
     type_detail: Literal[
-        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN"
+        "TT", "AUCTION", "HAND_TO_HAND", "FOUND", "GIFT", "EXISTING_STOCK", "GIVEN", "ADJUSTMENT"
     ] | None = None
     quantity: Literal[1] = 1
     lot_id: UUID
@@ -108,3 +108,19 @@ class SessionTransactionResponse(ApiResponseModel):
     session_id: UUID
     type: str
     status: str | None
+
+
+class AdjustStackableStockRequest(BaseModel):
+    """Desired and observed stock totals for a correction."""
+
+    item_id: UUID
+    quantity: int = Field(ge=0)
+    expected_quantity: int = Field(ge=1)
+
+
+class OwnedStackableResponse(ApiResponseModel):
+    """An owned stackable item available for adjustment."""
+
+    id: UUID
+    name: str
+    img_id: int | None

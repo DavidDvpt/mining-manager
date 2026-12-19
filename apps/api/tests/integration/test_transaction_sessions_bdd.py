@@ -340,3 +340,43 @@ async def test_concurrent_sales_cannot_reserve_the_same_stock(test_engine, stack
             await session.execute(delete(Item).where(Item.id == item.id))
             if material_type_id is not None:
                 await session.execute(delete(MaterialType).where(MaterialType.id == material_type_id))
+
+
+async def test_bdd_stock_adjustment_consumes_fifo_without_gain(test_db_session):
+    """Record both adjustment directions and preserve source lot valuations."""
+    user, item = await given_user_and_stackable_item(test_db_session)
+    service = get_session_transaction_service(test_db_session)
+    first = await service.create_buy_stackable(
+        user_id=user.id, item_id=item.id, quantity=3, kind="material",
+        fee=Decimal(0), ttc=Decimal("3.75"), type_detail=SessionTransactionTypeDetail.TT,
+    )
+    second = await service.create_buy_stackable(
+        user_id=user.id, item_id=item.id, quantity=5, kind="material",
+        fee=Decimal(0), ttc=Decimal("6.25"), type_detail=SessionTransactionTypeDetail.TT,
+    )
+    first_line = await test_db_session.scalar(select(SessionLine).where(SessionLine.session_id == first.id))
+    second_line = await test_db_session.scalar(select(SessionLine).where(SessionLine.session_id == second.id))
+    first_lot = await test_db_session.scalar(select(Lot).where(Lot.origin_id == first_line.id))
+    second_lot = await test_db_session.scalar(select(Lot).where(Lot.origin_id == second_line.id))
+    valuations = (first_lot.final_valuation, second_lot.final_valuation)
+
+    sale = await service.adjust_stackable_stock(
+        user_id=user.id, item_id=item.id, quantity=4, expected_quantity=8
+    )
+    await test_db_session.refresh(first_lot)
+    await test_db_session.refresh(second_lot)
+    assert (first_lot.qty, second_lot.qty) == (0, 4)
+    assert (first_lot.final_valuation, second_lot.final_valuation) == valuations
+    assert sale.transaction.type_detail is SessionTransactionTypeDetail.ADJUSTMENT
+    assert sale.transaction.status is SessionTransactionStatus.SOLDED
+    assert sale.transaction.tt == sale.transaction.ttc == Decimal("5")
+    assert sale.transaction.fee == 0
+
+    purchase = await service.adjust_stackable_stock(
+        user_id=user.id, item_id=item.id, quantity=6, expected_quantity=4
+    )
+    assert purchase.transaction.type_detail is SessionTransactionTypeDetail.ADJUSTMENT
+    assert purchase.transaction.tt == purchase.transaction.ttc == Decimal("2.5")
+    assert await get_lot_service(test_db_session).get_stock_quantities(
+        user_id=user.id, item_id=item.id
+    ) == (6, 0)

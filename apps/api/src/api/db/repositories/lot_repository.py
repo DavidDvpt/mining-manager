@@ -14,6 +14,8 @@ from api.db.models import (
     Lot,
     LotType,
     MaterialLot,
+    Material,
+    Enhancer,
     Session,
     SessionLine,
     SessionLineType,
@@ -339,6 +341,35 @@ class LotRepository:
                 Lot.qty - Lot.reserved > 0,
             )
         )
+
+    async def get_owned_stackables(self, *, user_id: UUID) -> list[tuple[UUID, str, int | None]]:
+        """List catalogue stackables with a positive owned stock, including reservations."""
+        statement = (
+            select(Item.id, Item.name, Item.img_id)
+            .join(SessionLine, SessionLine.item_id == Item.id)
+            .join(Lot, Lot.origin_id == SessionLine.id)
+            .outerjoin(Material, Material.item_id == Item.id)
+            .outerjoin(Enhancer, Enhancer.item_id == Item.id)
+            .where(
+                Lot.user_id == user_id, Lot.is_active.is_(True), Lot.qty > 0,
+                (Material.item_id.is_not(None) | Enhancer.item_id.is_not(None)),
+            )
+            .distinct()
+            .order_by(Item.name)
+        )
+        return list((await self._session.execute(statement)).tuples().all())
+
+    async def lock_stock_lots(self, *, user_id: UUID, item_id: UUID) -> list[Lot]:
+        """Lock all active lots, including fully reserved lots."""
+        statement = (
+            select(Lot)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
+            .where(Lot.user_id == user_id, SessionLine.item_id == item_id, Lot.is_active.is_(True))
+            .order_by(Lot.created_at, Lot.id)
+            .with_for_update(of=Lot)
+            .execution_options(populate_existing=True)
+        )
+        return list((await self._session.scalars(statement)).all())
 
     async def get_stock_quantities(
         self, *, user_id: UUID, item_id: UUID

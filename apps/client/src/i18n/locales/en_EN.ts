@@ -32,7 +32,17 @@ export const en_EN: TranslationSchema = {
     FRENCH_FLAG: 'French flag',
     ENGLISH_FLAG: 'English flag',
     PROFILE: 'Profile',
+    ADJUST_STOCK: 'Adjust stock',
     LOGOUT: 'Log out',
+  },
+  STOCK_ADJUSTMENT: {
+    ITEM: 'Item',
+    PLACEHOLDER: 'Search for an item',
+    TOTAL: 'Current stock',
+    RESERVED: 'Reserved',
+    NEW_QUANTITY: 'New stock',
+    ERROR: 'Unable to update stock. Check the quantity and try again.',
+    EMPTY: 'No stackable items in stock.',
   },
   TRACKER: {
     MENU_TITLE: 'Chat tracker',
@@ -201,7 +211,8 @@ export const en_EN: TranslationSchema = {
     REFINAGE_QUANTITY: 'Produced quantity',
     REFINAGE_ERROR: 'Refinement failed.',
     LOOT_REFINE_UNAVAILABLE: 'Refining unavailable',
-    REFINAGE_ESTIMATED_DECAY: 'Refiner decay is estimated from catalogue values.',
+    REFINAGE_ESTIMATED_DECAY:
+      'Refiner decay is estimated from catalogue values.',
     LOOT_DELETE: 'Delete',
     LOOT_DELETE_CONFIRM: 'Delete {item} from this session?',
     LOOT_CANCEL: 'Cancel',

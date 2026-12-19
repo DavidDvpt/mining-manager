@@ -129,6 +129,16 @@ class LotService:
             total += price.consumption_ttc(tt) if price is not None else tt
         return total
 
+    async def get_owned_stackables(self, *, user_id: UUID) -> list[tuple[UUID, str, int | None]]:
+        """Return owned stackable items with positive stock."""
+        return await self._repository.get_owned_stackables(user_id=user_id)
+
+    async def lock_stock_quantities(self, *, user_id: UUID, item_id: UUID) -> tuple[int, int]:
+        """Lock current lots and return their total and reserved quantities."""
+        await self._validate_stackable_item(item_id=item_id)
+        lots = await self._repository.lock_stock_lots(user_id=user_id, item_id=item_id)
+        return sum(lot.qty for lot in lots), sum(lot.reserved for lot in lots)
+
     async def get_stock_quantities(
         self, *, user_id: UUID, item_id: UUID
     ) -> tuple[int, int]:

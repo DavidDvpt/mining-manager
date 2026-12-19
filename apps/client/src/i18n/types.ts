@@ -31,6 +31,16 @@ export type TranslationSchema = {
     ENGLISH_FLAG: string;
     PROFILE: string;
     LOGOUT: string;
+    ADJUST_STOCK: string;
+  };
+  STOCK_ADJUSTMENT: {
+    ITEM: string;
+    PLACEHOLDER: string;
+    TOTAL: string;
+    RESERVED: string;
+    NEW_QUANTITY: string;
+    ERROR: string;
+    EMPTY: string;
   };
   TRACKER: {
     MENU_TITLE: string;
