@@ -17,6 +17,7 @@
 - [x] 2.8 Afficher l’image et le nom des empilables dans l’autocomplétion et vérifier la sélection et les données API.
 - [x] 2.9 Utiliser la section générique d’actions alignées à droite et vérifier la modal.
 - [x] 2.10 Employer les composants de formulaire partagés et des libellés muted dans la modal de stock ; vérifier la saisie.
+- [x] 2.11 Placer le menu profil au-dessus des en-têtes de table et vérifier les styles.
 
 ## 3. Intégration
 

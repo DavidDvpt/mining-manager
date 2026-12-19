@@ -1,4 +1,6 @@
 .topBar {
+  position: relative;
+  z-index: 10;
   display: flex;
   min-height: 4rem;
   align-items: center;
