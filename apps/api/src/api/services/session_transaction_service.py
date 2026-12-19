@@ -392,7 +392,11 @@ class SessionTransactionService:
                         for line in lines
                         if line.lot_id is not None
                     ],
-                    created_at=transaction.session.started_at,
+                    created_at=(
+                        transaction.session.started_at.date()
+                        if transaction.session.started_at is not None
+                        else None
+                    ),
                     tt=transaction.tt,
                     fee=transaction.fee,
                     ttc=transaction.ttc,

@@ -21,6 +21,7 @@ import { useTranslations } from '@/i18n/useTranslations';
 import { DataList } from '@em-app/ui';
 import type { DataListColumn } from '@em-app/ui';
 import { Panel, Section } from '@/shared/components';
+import { addDecimal, formatDecimalValue } from '@/shared/utils';
 import {
   createRunningTransactionColumns,
   toRunningTransactionRow,
@@ -39,6 +40,14 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
   const rows = useMemo(
     () => (transactions.data ?? []).map(toRunningTransactionRow),
     [transactions.data],
+  );
+
+  const totals = rows.reduce(
+    (sum, row) => ({
+      tt: addDecimal(sum.tt, String(row.tt)),
+      ttc: addDecimal(sum.ttc, String(row.ttc)),
+    }),
+    { tt: '0', ttc: '0' },
   );
 
   /** Persist a new status, then refresh the running list and all affected inventory caches. */
@@ -87,12 +96,18 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
         (row, status) => {
           void handleStatusChange(row, status);
         },
-      ).map((column) =>
-        column.key === 'status'
+      ).map((column) => {
+        if (column.key === 'tt') {
+          return { ...column, footer: formatDecimalValue(totals.tt) };
+        }
+        if (column.key === 'ttc') {
+          return { ...column, footer: <strong>{formatDecimalValue(totals.ttc)}</strong> };
+        }
+        return column.key === 'status'
           ? { ...column, selectDisabled: () => pendingId !== null }
-          : column,
-      ),
-    [t, locale, handleStatusChange, pendingId],
+          : column;
+      }),
+    [t, locale, handleStatusChange, pendingId, totals.tt, totals.ttc],
   );
 
   return (
@@ -105,6 +120,8 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
         <div className={styles.list}>
           <DataList
             columns={columns}
+            showFooter={!transactions.isLoading && !transactions.isError}
+            footerRowClassName={styles.footerRow}
             rows={rows}
             getRowKey={(row): string => row.id}
             isLoading={transactions.isLoading}
@@ -114,6 +131,7 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
             emptyMessage={t('RUNNING_TRANSACTIONS_MODAL.EMPTY')}
             rowClassName={() => styles.row}
           />
+
         </div>
       </Section>
     </Panel>

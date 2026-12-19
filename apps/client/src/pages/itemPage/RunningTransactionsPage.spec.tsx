@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
@@ -49,6 +49,31 @@ describe('RunningTransactionsPage', () => {
     for (const queryKey of [getGetApiV1TransactionRunningQueryKey(), getGetApiV1LotsItemIdQueryKey('oil'), getGetApiV1StorageMaterialStockQueryKey(), getGetApiV1EnhancersStockQueryKey()]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey });
     }
+  });
+
+  it('sums running sales exactly and displays the TTC total in bold', async () => {
+    request.mockResolvedValue([
+      { ...transaction, tt: '0.1', ttc: '0.2' },
+      { ...transaction, sessionId: 'sale-2', tt: '0.2', ttc: '0.1' },
+    ]);
+    renderPage();
+    await screen.findAllByText('Oil');
+    const footer = screen.getAllByRole('rowgroup').at(-1)!;
+    const cells = within(footer).getAllByRole('cell');
+    expect(cells[4].getAttribute('data-align')).toBe('right');
+    expect(cells[6].getAttribute('data-align')).toBe('right');
+    expect(cells[4].textContent).toBe('0,30');
+    expect(cells[6].textContent).toBe('0,30');
+    expect(cells[6].querySelector('strong')).toBeTruthy();
+  });
+
+  it('shows zero totals when no sales are running', async () => {
+    request.mockResolvedValue([]);
+    renderPage();
+    await screen.findByText('No running transactions.');
+    const cells = within(screen.getAllByRole('rowgroup').at(-1)!).getAllByRole('cell');
+    expect(cells[4].textContent).toBe('0,00');
+    expect(cells[6].textContent).toBe('0,00');
   });
 
   it('keeps the transaction and reports a failed status update', async () => {
