@@ -10,7 +10,7 @@ import { JSX, useMemo, useState } from 'react';
 import { ItemKind, ItemSubKind } from '@/router/constants';
 
 import { ItemRow, TransactionAction } from '@/shared';
-import { toSlug } from '@em-app/ui';
+import { toSlug } from '@em-app/utils';
 
 interface ItemListLayoutProps {
   kind: ItemKind;

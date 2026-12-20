@@ -8,8 +8,8 @@ import { getItemImageUrl } from '@/config/images';
 import type { TranslationKey } from '@/i18n/types';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { formatDecimalValue } from '@/shared/utils';
+import { formatDate } from '@em-app/utils';
 import styles from './running-transactions-modal.module.scss';
-import { formatTransactionDate } from './runningTransactionsModal.utils';
 
 export type RunningTransactionRow = RunningTransactionResponse & { id: string };
 type Translate = (key: TranslationKey) => string;
@@ -76,7 +76,7 @@ export function createRunningTransactionColumns(
       key: 'createdAt',
       label: t('RUNNING_TRANSACTIONS_MODAL.CREATED_AT'),
       flex: '0 1 8rem',
-      render: (row): string => formatTransactionDate(row.createdAt, locale),
+      render: (row): string => formatDate(row.createdAt, locale),
     },
     {
       key: 'tt',

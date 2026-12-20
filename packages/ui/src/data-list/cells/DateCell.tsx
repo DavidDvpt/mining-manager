@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { valueOrDash } from '../../utils/string';
+import { formatDate, valueOrDash } from '@em-app/utils';
 
 type DateCellProps = {
   value: unknown;
@@ -16,7 +16,7 @@ export function DateCell({ value, locale, format }: DateCellProps): ReactNode {
 
   return Number.isNaN(date.getTime())
     ? valueOrDash(value)
-    : date.toLocaleDateString(locale);
+    : formatDate(date, locale);
 }
 
 export default DateCell;

@@ -11,7 +11,7 @@ import { GuestOnly } from '@/router/guards/GuestOnly';
 import { RequireAuth } from '@/router/guards/RequireAuth';
 import itemRoutes from '@/router/itemRoutes';
 import { useGetApiV1MaterialTypes } from '@/api/generated/miningManagerAPI';
-import { toSlug } from '@em-app/ui';
+import { toSlug } from '@em-app/utils';
 import { RefinageRoute } from '@/modules/refinage';
 
 /** Render the public and authenticated business routes. */

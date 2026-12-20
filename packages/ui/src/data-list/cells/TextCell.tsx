@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { valueOrDash } from '../../utils/string';
+import { valueOrDash } from '@em-app/utils';
 
 type TextCellProps = {
   value: unknown;

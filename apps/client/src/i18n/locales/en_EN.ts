@@ -147,7 +147,6 @@ export const en_EN: TranslationSchema = {
     TITLE: 'Transactions',
     SIDEBAR_LABEL: 'Transaction filters',
     MATERIALS: 'Materials',
-    RUNNING_TRANSACTIONS: 'Running transactions',
     ACTIVE_VIEW: 'Active view: {view}',
     DESCRIPTION:
       'Select a category on the left to display purchases, sales, and owned items in the same view.',
@@ -348,8 +347,6 @@ export const en_EN: TranslationSchema = {
   },
   RUNNING_TRANSACTIONS_MODAL: {
     TITLE: 'Running transactions',
-    TOOLS: 'Tools',
-    RESOURCES: 'Resources',
     NAME: 'Name',
     QUANTITY: 'Quantity',
     CREATED_AT: 'Created at',
@@ -360,6 +357,7 @@ export const en_EN: TranslationSchema = {
     STATUS_CANCELLED: 'Cancelled',
     LOADING: 'Loading…',
     ERROR: 'Unable to load running transactions.',
+    UPDATE_ERROR: 'Unable to update the transaction status.',
     EMPTY: 'No running transactions.',
   },
   ITEM_STORE: {

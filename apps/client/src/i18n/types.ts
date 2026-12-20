@@ -120,7 +120,6 @@ export type TranslationSchema = {
     TITLE: string;
     SIDEBAR_LABEL: string;
     MATERIALS: string;
-    RUNNING_TRANSACTIONS: string;
     ACTIVE_VIEW: string;
     DESCRIPTION: string;
     OWNED_ONLY: string;
@@ -312,8 +311,6 @@ export type TranslationSchema = {
   };
   RUNNING_TRANSACTIONS_MODAL: {
     TITLE: string;
-    TOOLS: string;
-    RESOURCES: string;
     NAME: string;
     QUANTITY: string;
     CREATED_AT: string;
@@ -324,6 +321,7 @@ export type TranslationSchema = {
     STATUS_CANCELLED: string;
     LOADING: string;
     ERROR: string;
+    UPDATE_ERROR: string;
     EMPTY: string;
   };
   ITEM_STORE: {

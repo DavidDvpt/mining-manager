@@ -1,14 +1,14 @@
-# Spec Delta
+# running-sales-totals Specification
 
 ## Purpose
 
 Permettre de consulter les montants cumulés des ventes actuellement en cours.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Totaux des ventes en cours
 
-La page des transactions en cours SHALL afficher en pied de liste la somme des montants TT et la somme des montants TTC des ventes en cours. Les montants SHALL être alignés sous leurs colonnes respectives sans libellé. Le total TTC SHALL être affiché en gras.
+La modale des transactions en cours SHALL afficher en pied de liste la somme des montants TT et la somme des montants TTC des ventes en cours. Les montants SHALL être alignés sous leurs colonnes respectives sans libellé. Le total TTC SHALL être affiché en gras.
 
 #### Scenario: Plusieurs ventes en cours
 

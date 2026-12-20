@@ -1,11 +1,7 @@
 @use '../../styles/mixin';
 
-.page {
-  min-height: 100%;
-}
-
-.content {
-  margin: 0;
+.modal {
+  width: min(1100px, calc(100vw - 2rem));
 }
 
 .list {
@@ -39,4 +35,12 @@
 
 .dataList :where([data-row-type='body']) {
   border-top: 0;
+}
+
+.statusCell {
+  padding-right: 1rem;
+}
+
+.statusCell :global(select) {
+  width: 100%;
 }

@@ -131,7 +131,6 @@ export type {
   SwitchProps,
   SwitchThumbBaseProps,
 } from './switch';
-export { toSlug, valueOrDash } from './utils/string';
 export { Tab, TabContent, TabList, Tabs } from './tabs';
 export type {
   TabContentProps,

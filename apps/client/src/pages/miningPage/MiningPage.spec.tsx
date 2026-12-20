@@ -4,6 +4,10 @@ import { expect, it, vi } from 'vitest';
 import { MiningPage } from './MiningPage';
 import type { MiningOutletContext } from '@/shared/types/mining';
 
+vi.mock('@/modules/runningTransactions', () => ({
+  useRunningTransactions: () => ({ openRunningTransactions: vi.fn() }),
+}));
+
 const query = vi.hoisted(() => ({ refetch: vi.fn(), isError: false, data: { id: 'old' } as { id: string } | undefined }));
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('sonner', () => ({ toast: { error: toastError } }));

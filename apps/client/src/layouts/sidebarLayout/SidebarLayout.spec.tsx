@@ -1,8 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { SidebarLayout } from './SidebarLayout';
 import styles from './sidebar-layout.module.scss';
+
+vi.mock('@/modules/runningTransactions', () => ({
+  useRunningTransactions: () => ({ openRunningTransactions: vi.fn() }),
+}));
 
 it('selects only the enabled entry matching the current route', () => {
   render(<MemoryRouter initialEntries={['/mining/list']}><SidebarLayout buttons={[

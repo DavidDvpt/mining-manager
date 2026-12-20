@@ -152,7 +152,6 @@ export const fr_FR: TranslationSchema = {
     TITLE: 'Transactions',
     SIDEBAR_LABEL: 'Filtres des transactions',
     MATERIALS: 'Matériaux',
-    RUNNING_TRANSACTIONS: 'Transactions en cours',
     ACTIVE_VIEW: 'Vue active : {view}',
     DESCRIPTION:
       'Sélectionnez une catégorie à gauche pour afficher les achats, ventes et éléments possédés dans cette même vue.',
@@ -363,8 +362,6 @@ export const fr_FR: TranslationSchema = {
   },
   RUNNING_TRANSACTIONS_MODAL: {
     TITLE: 'Transactions en cours',
-    TOOLS: 'Outils',
-    RESOURCES: 'Ressources',
     NAME: 'Nom',
     QUANTITY: 'Quantité',
     CREATED_AT: 'Créée le',
@@ -375,6 +372,7 @@ export const fr_FR: TranslationSchema = {
     STATUS_CANCELLED: 'Annulée',
     LOADING: 'Chargement…',
     ERROR: 'Impossible de charger les transactions en cours.',
+    UPDATE_ERROR: 'Impossible de modifier le statut de la transaction.',
     EMPTY: 'Aucune transaction en cours.',
   },
   ITEM_STORE: {

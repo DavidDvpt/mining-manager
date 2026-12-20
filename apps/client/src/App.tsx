@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 
 import { queryClient } from '@/lib/react-query/queryClient';
 import { AppRouter } from '@/router/AppRouter';
+import { RunningTransactionsProvider } from '@/modules/runningTransactions';
 
 /** Render application-wide providers and the browser router. */
 export function App(): import('react').JSX.Element {
@@ -24,9 +25,11 @@ export function App(): import('react').JSX.Element {
           },
         }}
       />
-      <BrowserRouter>
-        <AppRouter />
-      </BrowserRouter>
+      <RunningTransactionsProvider>
+        <BrowserRouter>
+          <AppRouter />
+        </BrowserRouter>
+      </RunningTransactionsProvider>
     </QueryClientProvider>
   );
 }

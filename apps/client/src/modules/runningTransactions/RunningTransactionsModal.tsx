@@ -12,14 +12,14 @@ import {
   getGetApiV1StorageMaterialMaterialIdStockQueryKey,
   getGetApiV1StorageMaterialStockQueryKey,
   getGetApiV1TransactionRunningQueryKey,
+  getGetApiV1ValuationsSummaryQueryKey,
   useGetApiV1TransactionRunning,
   usePatchApiV1TransactionSessionIdStatus,
 } from '@/api/generated/miningManagerAPI';
 import type { UpdateTransactionStatusRequestStatus } from '@/api/generated/model';
 import { getIntlLocale } from '@/i18n/locale';
 import { useTranslations } from '@/i18n/useTranslations';
-import { DataList } from '@em-app/ui';
-import { Panel, Section } from '@/shared/components';
+import { DataList, Modal } from '@em-app/ui';
 import {
   addDecimal,
   formatDecimalValue,
@@ -32,14 +32,31 @@ import {
   createRunningTransactionColumns,
   toRunningTransactionRow,
   type RunningTransactionRow,
-} from '@/shared/components/modal/runningTransactionsModal/RunningTransactionRow';
-import styles from './running-transactions-page.module.scss';
+} from './RunningTransactionRow';
+import styles from './running-transactions-modal.module.scss';
+
+type RunningTransactionsModalProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
 
 /** Show running sales and refresh inventory after a successful status change. */
-export default function RunningTransactionsPage(): import('react').JSX.Element {
+export function RunningTransactionsModal({
+  open,
+  onOpenChange,
+}: RunningTransactionsModalProps): import('react').JSX.Element {
   const { t, locale } = useTranslations();
+
   const queryClient = useQueryClient();
-  const transactions = useGetApiV1TransactionRunning();
+
+  const transactions = useGetApiV1TransactionRunning({
+    query: {
+      queryKey: getGetApiV1TransactionRunningQueryKey(),
+      enabled: open,
+      staleTime: 0,
+    },
+  });
+
   const updateStatus = usePatchApiV1TransactionSessionIdStatus();
 
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -80,6 +97,7 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
         await Promise.all(
           [
             getGetApiV1TransactionRunningQueryKey(),
+            getGetApiV1ValuationsSummaryQueryKey(),
             getGetApiV1LotsItemIdQueryKey(row.item.id),
             getGetApiV1LotsItemItemIdStockQueryKey(row.item.id),
             getGetApiV1LotsUnstackableItemItemIdQueryKey(row.item.id),
@@ -149,24 +167,26 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
   );
 
   return (
-    <Panel className={styles.page}>
-      <Section className={styles.content}>
-        <h1>{t('RUNNING_TRANSACTIONS_MODAL.TITLE')}</h1>
-        {updateError && (
-          <p role="alert">{t('RUNNING_TRANSACTIONS_MODAL.ERROR')}</p>
-        )}
-        <div className={styles.list}>
-          <DataList
-            listClassName={styles.dataList}
-            rows={rows}
-            isLoading={transactions.isLoading}
-            isError={transactions.isError}
-            loadingMessage={t('RUNNING_TRANSACTIONS_MODAL.LOADING')}
-            errorMessage={t('RUNNING_TRANSACTIONS_MODAL.ERROR')}
-            emptyMessage={t('RUNNING_TRANSACTIONS_MODAL.EMPTY')}
-          />
-        </div>
-      </Section>
-    </Panel>
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('RUNNING_TRANSACTIONS_MODAL.TITLE')}
+      className={styles.modal}
+    >
+      {updateError && (
+        <p role="alert">{t('RUNNING_TRANSACTIONS_MODAL.UPDATE_ERROR')}</p>
+      )}
+      <div className={styles.list}>
+        <DataList
+          listClassName={styles.dataList}
+          rows={rows}
+          isLoading={transactions.isLoading}
+          isError={transactions.isError}
+          loadingMessage={t('RUNNING_TRANSACTIONS_MODAL.LOADING')}
+          errorMessage={t('RUNNING_TRANSACTIONS_MODAL.ERROR')}
+          emptyMessage={t('RUNNING_TRANSACTIONS_MODAL.EMPTY')}
+        />
+      </div>
+    </Modal>
   );
 }

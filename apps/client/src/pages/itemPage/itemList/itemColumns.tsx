@@ -2,7 +2,7 @@ import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { AppIcon, AppIconName } from '@/shared/components/icon';
 import type { ItemRow } from '@/shared/types/listItem';
 import { formatDecimalValue } from '@/shared/utils';
-import { valueOrDash } from '@em-app/ui';
+import { valueOrDash } from '@em-app/utils';
 import type { TranslationKey } from '@/i18n/types';
 import styles from './item-list.module.scss';
 import type { DataListColumnDefinition } from '@/shared/types';

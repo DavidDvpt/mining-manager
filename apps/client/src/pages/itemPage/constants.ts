@@ -1,6 +1,6 @@
 import type { TranslationKey } from '@/i18n/types';
 import type { MaterialTypeResponse } from '@/api/generated/model/materialTypeResponse';
-import { toSlug } from '@em-app/ui';
+import { toSlug } from '@em-app/utils';
 import type { SidebarButtonType } from '@/shared';
 import { TransactionButtonId } from '@/pages/itemPage/itemPageType';
 
@@ -27,19 +27,12 @@ export const FIXED_SIDEBAR_ITEM_BUTTONS = [
   },
 ] as const;
 
-/** Build transaction navigation, material choices, and the running-transactions entry. */
+/** Build transaction navigation and material choices. */
 export const transactionButtons = (
   t: Translate,
   materialTypes: MaterialTypeResponse[] = [],
 ): SidebarButtonType<TransactionButtonId>[] => {
   return [
-    {
-      id: 'running-transactions',
-      label: t('TRANSACTIONS.RUNNING_TRANSACTIONS'),
-      linkTo: '/items/running-transactions',
-      separatorAfter: true,
-      highlighted: true,
-    },
     ...FIXED_SIDEBAR_ITEM_BUTTONS,
     {
       id: 'materials',
