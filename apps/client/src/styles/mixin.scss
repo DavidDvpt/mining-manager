@@ -18,3 +18,73 @@
   font: inherit;
   text-align: left;
 }
+
+// Appearance shared by the client lists. The UI component provides the flex layout.
+@mixin data-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+
+  :where(&) {
+    :where([data-row-type='header']) {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-hover);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    :where([data-row-type='body']) {
+      color: var(--text);
+
+      :where([role='row']:hover) {
+        background: var(--surface-hover);
+      }
+    }
+
+    :where([data-row-type='body'] + [data-row-type='body']) {
+      border-top: 1px solid var(--border);
+    }
+
+    :where([role='cell'], [role='columnheader']) {
+      padding: 0.5rem 0.75rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    :where([role='columnheader']) {
+      line-height: 1.1;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    :where([data-row-type='footer']) {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 700;
+
+      :where([role='row']) {
+        min-height: 44px;
+      }
+    }
+
+    :where([data-state]) {
+      padding: 1rem;
+      color: var(--text-muted);
+
+      :where([role='cell']) {
+        padding: 0;
+      }
+    }
+
+    :where([data-state='error']) {
+      color: var(--danger);
+    }
+  }
+}

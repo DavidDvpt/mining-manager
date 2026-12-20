@@ -1,124 +1,66 @@
 import { clsx } from 'clsx';
-import type { CSSProperties } from 'react';
 import { TooltipProvider } from '../tooltip';
-import { DataListBody } from './DataListBody';
-import { DataListFooter } from './DataListFooter';
-import { DataListHeader } from './DataListHeader';
+import { DataListRowView } from './DataListRowView';
 import type { DataListProps } from './data-list.types';
 import styles from './data-list.module.scss';
 
-/**
- * Render a generic, flex-based list with an optional header and footer.
- *
- * The same column definitions drive header, body and footer cells, including
- * their per-cell classes and flex sizing. Tooltips used by icon cells share a
- * single provider for consistent delays.
- *
- * @returns The complete table-like list.
- */
-export function DataList<T>({
-  columns,
+export function DataList({
   rows,
-  getRowKey,
-  showHeader = true,
-  showFooter,
-  footer,
-  onRowClick,
   isLoading = false,
   isError = false,
   loadingMessage,
   errorMessage,
   emptyMessage,
-  rowHeight = 44,
   locale,
-  grow = false,
-  bordered = true,
   ariaLabel,
-  className,
-  headerClassName,
-  bodyClassName,
-  footerClassName,
-  footerRowClassName,
-  rowBaseClassName,
-  rowClassName,
+  listClassName,
   stateClassName,
-}: DataListProps<T>): import('react').JSX.Element {
-  const hasRows = rows.length > 0;
-  const hasColumnFooter = columns.some(
-    (column): boolean => column.footer !== undefined,
-  );
-  const hasFooterContent = hasColumnFooter || footer !== undefined;
-  const shouldShowFooter =
-    showFooter === true
-      ? hasFooterContent
-      : (showFooter ?? (hasFooterContent && !isLoading && !isError && hasRows));
+}: DataListProps): import('react').JSX.Element {
+  const hasBodyRows = rows.some((row) => !row.type || row.type === 'body');
+  const state = isLoading
+    ? 'loading'
+    : isError
+      ? 'error'
+      : !hasBodyRows
+        ? 'empty'
+        : null;
+  const visibleRows = state
+    ? rows.filter((row) => row.type === 'header' || row.type === 'footer')
+    : rows;
+  const footerIndex = visibleRows.findIndex((row) => row.type === 'footer');
+  const stateIndex = footerIndex === -1 ? visibleRows.length : footerIndex;
+  const stateMessage = isLoading
+    ? loadingMessage
+    : isError
+      ? errorMessage
+      : emptyMessage;
 
-  const rootStyle = {
-    '--data-list-row-height': `${rowHeight}px`,
-  } as CSSProperties;
+  const stateRow = state && (
+    <div
+      role="rowgroup"
+      data-state={state}
+      className={clsx(styles.state, stateClassName)}
+    >
+      <div role="row">
+        <div role="cell">{stateMessage}</div>
+      </div>
+    </div>
+  );
 
   return (
     <TooltipProvider>
       <div
         role="table"
         aria-label={ariaLabel}
-        className={clsx(
-          styles.list,
-          bordered && styles.bordered,
-          grow && styles.grow,
-          className,
-        )}
-        style={rootStyle}
+        className={clsx(styles.list, listClassName)}
       >
-        {showHeader ? (
-          <DataListHeader columns={columns} className={headerClassName} />
-        ) : null}
-
-        {isLoading ? (
-          <div role="rowgroup" className={clsx(styles.body, bodyClassName)}>
-            <div className={clsx(styles.state, stateClassName)}>
-              {loadingMessage}
-            </div>
-          </div>
-        ) : isError ? (
-          <div role="rowgroup" className={clsx(styles.body, bodyClassName)}>
-            <div
-              className={clsx(styles.state, styles.errorState, stateClassName)}
-            >
-              {errorMessage}
-            </div>
-          </div>
-        ) : !hasRows ? (
-          <div role="rowgroup" className={clsx(styles.body, bodyClassName)}>
-            <div className={clsx(styles.state, stateClassName)}>
-              {emptyMessage}
-            </div>
-          </div>
-        ) : (
-          <DataListBody
-            columns={columns}
-            rows={rows}
-            getRowKey={getRowKey}
-            locale={locale}
-            onRowClick={onRowClick}
-            rowBaseClassName={rowBaseClassName}
-            rowClassName={rowClassName}
-            className={bodyClassName}
-          />
-        )}
-
-        {shouldShowFooter ? (
-          footer ? (
-            <div className={clsx(styles.footer, footerClassName)}>{footer}</div>
-          ) : (
-            <DataListFooter
-              columns={columns}
-              rows={rows}
-              className={footerClassName}
-              rowClassName={footerRowClassName}
-            />
-          )
-        ) : null}
+        {visibleRows.slice(0, stateIndex).map((row) => (
+          <DataListRowView key={row.key} row={row} locale={locale} />
+        ))}
+        {stateRow}
+        {visibleRows.slice(stateIndex).map((row) => (
+          <DataListRowView key={row.key} row={row} locale={locale} />
+        ))}
       </div>
     </TooltipProvider>
   );

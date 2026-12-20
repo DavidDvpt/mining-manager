@@ -8,15 +8,13 @@ export type { ComboboxOption, ComboboxProps } from './combobox';
 export { DataList } from './data-list';
 export type {
   DataListAlign,
-  DataListBodyProps,
   DataListCellRendererProps,
   DataListColumn,
   DataListColumnKind,
-  DataListFooterProps,
-  DataListHeaderProps,
   DataListProps,
+  DataListRow,
+  DataListRowType,
   DataListSelectOption,
-  DataListValueOrFactory,
 } from './data-list';
 export {
   Dialog,
@@ -133,6 +131,7 @@ export type {
   SwitchProps,
   SwitchThumbBaseProps,
 } from './switch';
+export { toSlug, valueOrDash } from './utils/string';
 export { Tab, TabContent, TabList, Tabs } from './tabs';
 export type {
   TabContentProps,

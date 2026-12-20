@@ -1,67 +1,40 @@
 import { IconCell } from '../../icon-cell';
-import {
-  createFormatter,
-  getColumnLabel,
-  getRawValue,
-  resolveValue,
-} from '../data-list.utils';
 import type { DataListCellRendererProps } from '../data-list.types';
 import { DateCell } from './DateCell';
 import { NumberCell } from './NumberCell';
 import { SelectCell } from './SelectCell';
 import { TextCell } from './TextCell';
 
-/** Render one cell through the column kind configured by the application. */
-export function CellRenderer<T>({
+export function CellRenderer({
   column,
-  row,
   locale,
-}: DataListCellRendererProps<T>): import('react').ReactNode {
-  if (column.render) return <>{column.render(row)}</>;
+}: DataListCellRendererProps): import('react').ReactNode {
+  if (column.content !== undefined) return column.content;
 
-  const rawValue = getRawValue(column, row);
-  const format = createFormatter(column, row);
+  const { value, format } = column;
 
   switch (column.kind) {
-    case 'icon': {
-      const visible = column.isIconVisible?.(row) ?? true;
-      const icon = resolveValue<T, import('react').ReactNode>(column.icon, row);
-
-      if (!icon) return null;
-
-      return (
+    case 'icon':
+      return column.icon ? (
         <IconCell
-          icon={icon}
-          label={
-            resolveValue<T, string>(column.iconAriaLabel, row) ??
-            getColumnLabel(column)
-          }
-          tooltip={resolveValue<T, import('react').ReactNode>(
-            column.iconTooltip,
-            row,
-          )}
+          icon={column.icon}
+          label={column.iconAriaLabel ?? column.ariaLabel ?? column.key}
+          tooltip={column.iconTooltip}
           variant={column.iconVariant}
-          disabled={column.disabled?.(row)}
-          visible={visible}
+          disabled={column.disabled}
+          visible={column.isIconVisible ?? true}
           className={column.iconClassName}
-          onClick={(): void => column.onCellClick?.(row)}
+          onClick={column.onCellClick}
         />
-      );
-    }
-
+      ) : null;
     case 'select':
-      return <SelectCell column={column} row={row} value={rawValue} />;
-
+      return <SelectCell column={column} />;
     case 'number':
-      return <NumberCell value={rawValue} locale={locale} format={format} />;
-
+      return <NumberCell value={value} locale={locale} format={format} />;
     case 'date':
-      return <DateCell value={rawValue} locale={locale} format={format} />;
-
-    case 'text':
-    case 'custom':
+      return <DateCell value={value} locale={locale} format={format} />;
     default:
-      return <TextCell value={rawValue} format={format} />;
+      return <TextCell value={value} format={format} />;
   }
 }
 

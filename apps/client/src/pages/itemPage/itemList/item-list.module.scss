@@ -1,3 +1,5 @@
+@use '../../../styles/mixin';
+
 .sellButton {
   border-color: var(--success);
   background: var(--success);
@@ -32,4 +34,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.dataList {
+  @include mixin.data-list;
 }

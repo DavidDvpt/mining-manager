@@ -23,6 +23,17 @@ export function formatRoundedDecimalValue(
   return Number(value.toFixed(decimalPlaces)).toString().replace('.', ',');
 }
 
+/** Round a numeric value and display at least the requested number of decimal places. */
+export function formatFixedDecimalValue(
+  value: string | number,
+  decimalPlaces = 2,
+): string {
+  return formatDecimalValue(
+    formatRoundedDecimalValue(Number(value), decimalPlaces),
+    decimalPlaces,
+  );
+}
+
 /** Format a finite percentage value with a configurable number of decimal places. */
 export function formatPercentageValue(
   value: number,

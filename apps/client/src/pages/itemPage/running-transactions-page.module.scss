@@ -23,8 +23,20 @@
 }
 
 .footerRow {
+  font-weight: normal;
+}
+
+.dataList {
+  @include mixin.data-list;
+}
+
+.footerRow,
+.dataList :where([data-row-type='header'] [role='row']) {
   gap: 0.75rem;
   margin: 0 0.375rem;
   border: 1px solid transparent;
-  font-weight: normal;
+}
+
+.dataList :where([data-row-type='body']) {
+  border-top: 0;
 }

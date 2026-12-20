@@ -1,8 +1,7 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { DataList } from '@em-app/ui';
-import type { DataListColumn } from '@em-app/ui';
-import { Modal } from '@em-app/ui';
+import { DataList, Modal } from '@em-app/ui';
+import { createDataListHeader, createDataListRows } from '@/shared/utils';
 import {
   getGetApiV1TransactionRunningQueryKey,
   useGetApiV1TransactionRunning,
@@ -29,36 +28,43 @@ export function RunningTransactionsModal({
   onOpenChange,
 }: RunningTransactionsModalProps): import('react').JSX.Element {
   const { t, locale } = useTranslations();
+
   const queryClient = useQueryClient();
+
+  const queryKey = useMemo(() => getGetApiV1TransactionRunningQueryKey(), []);
+
   const transactions = useGetApiV1TransactionRunning({
     query: {
       enabled: open,
-      queryKey: getGetApiV1TransactionRunningQueryKey(),
+      queryKey,
     },
   });
-  const updateStatus = usePatchApiV1TransactionSessionIdStatus();
+  const { mutateAsync } = usePatchApiV1TransactionSessionIdStatus();
+
   const rows = useMemo(
     (): RunningTransactionRow[] =>
       (transactions.data ?? []).map(toRunningTransactionRow),
     [transactions.data],
   );
-  const queryKey = getGetApiV1TransactionRunningQueryKey();
 
   /** Update a running transaction and invalidate its list query. */
-  const handleStatusChange = async (
-    row: RunningTransactionRow,
-    status: UpdateTransactionStatusRequestStatus,
-  ): Promise<void> => {
-    if (status === row.status) return;
-    await updateStatus.mutateAsync({
-      sessionId: row.sessionId,
-      data: { status },
-    });
-    await queryClient.invalidateQueries({ queryKey });
-  };
+  const handleStatusChange = useCallback(
+    async (
+      row: RunningTransactionRow,
+      status: UpdateTransactionStatusRequestStatus,
+    ): Promise<void> => {
+      if (status === row.status) return;
+      await mutateAsync({
+        sessionId: row.sessionId,
+        data: { status },
+      });
+      await queryClient.invalidateQueries({ queryKey });
+    },
+    [mutateAsync, queryClient, queryKey],
+  );
 
   const columns = useMemo(
-    (): DataListColumn<RunningTransactionRow>[] =>
+    () =>
       createRunningTransactionColumns(
         t,
         getIntlLocale(locale),
@@ -66,10 +72,33 @@ export function RunningTransactionsModal({
           void handleStatusChange(row, status);
         },
       ),
-    [t, locale],
+    [t, locale, handleStatusChange],
   );
-  const tools = rows.filter(({ kind }): boolean => kind === 'tool');
-  const resources = rows.filter(({ kind }): boolean => kind === 'resource');
+
+  const tools = useMemo(
+    () => rows.filter(({ kind }): boolean => kind === 'tool'),
+    [rows],
+  );
+  const resources = useMemo(
+    () => rows.filter(({ kind }): boolean => kind === 'resource'),
+    [rows],
+  );
+
+  const toolRows = useMemo(
+    () => [
+      createDataListHeader(columns),
+      ...createDataListRows(tools, columns, (row) => row.id),
+    ],
+    [columns, tools],
+  );
+
+  const resourceRows = useMemo(
+    () => [
+      createDataListHeader(columns),
+      ...createDataListRows(resources, columns, (row) => row.id),
+    ],
+    [columns, resources],
+  );
 
   return (
     <Modal
@@ -83,9 +112,8 @@ export function RunningTransactionsModal({
           <section>
             <h2>{t('RUNNING_TRANSACTIONS_MODAL.TOOLS')}</h2>
             <DataList
-              columns={columns}
-              rows={tools}
-              getRowKey={(row): string => row.id}
+              listClassName={styles.dataList}
+              rows={toolRows}
               isLoading={transactions.isLoading}
               isError={transactions.isError}
               loadingMessage={t('RUNNING_TRANSACTIONS_MODAL.LOADING')}
@@ -98,9 +126,8 @@ export function RunningTransactionsModal({
           <section>
             <h2>{t('RUNNING_TRANSACTIONS_MODAL.RESOURCES')}</h2>
             <DataList
-              columns={columns}
-              rows={resources}
-              getRowKey={(row): string => row.id}
+              listClassName={styles.dataList}
+              rows={resourceRows}
               isLoading={transactions.isLoading}
               isError={transactions.isError}
               loadingMessage={t('RUNNING_TRANSACTIONS_MODAL.LOADING')}

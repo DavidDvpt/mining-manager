@@ -19,9 +19,15 @@ import type { UpdateTransactionStatusRequestStatus } from '@/api/generated/model
 import { getIntlLocale } from '@/i18n/locale';
 import { useTranslations } from '@/i18n/useTranslations';
 import { DataList } from '@em-app/ui';
-import type { DataListColumn } from '@em-app/ui';
 import { Panel, Section } from '@/shared/components';
-import { addDecimal, formatDecimalValue } from '@/shared/utils';
+import {
+  addDecimal,
+  formatDecimalValue,
+  createDataListHeader,
+  createDataListRows,
+  createDataListFooter,
+} from '@/shared/utils';
+import type { DataListColumnDefinition } from '@/shared/types';
 import {
   createRunningTransactionColumns,
   toRunningTransactionRow,
@@ -35,19 +41,26 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
   const queryClient = useQueryClient();
   const transactions = useGetApiV1TransactionRunning();
   const updateStatus = usePatchApiV1TransactionSessionIdStatus();
+
   const [pendingId, setPendingId] = useState<string | null>(null);
+
   const [updateError, setUpdateError] = useState(false);
-  const rows = useMemo(
+
+  const transactionRows = useMemo(
     () => (transactions.data ?? []).map(toRunningTransactionRow),
     [transactions.data],
   );
 
-  const totals = rows.reduce(
-    (sum, row) => ({
-      tt: addDecimal(sum.tt, String(row.tt)),
-      ttc: addDecimal(sum.ttc, String(row.ttc)),
-    }),
-    { tt: '0', ttc: '0' },
+  const totals = useMemo(
+    () =>
+      transactionRows.reduce(
+        (sum, row) => ({
+          tt: addDecimal(sum.tt, String(row.tt)),
+          ttc: addDecimal(sum.ttc, String(row.ttc)),
+        }),
+        { tt: '0', ttc: '0' },
+      ),
+    [transactionRows],
   );
 
   /** Persist a new status, then refresh the running list and all affected inventory caches. */
@@ -88,7 +101,7 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
     [pendingId, queryClient, updateStatus],
   );
 
-  const columns = useMemo<DataListColumn<RunningTransactionRow>[]>(
+  const columns = useMemo<DataListColumnDefinition<RunningTransactionRow>[]>(
     () =>
       createRunningTransactionColumns(
         t,
@@ -97,17 +110,42 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
           void handleStatusChange(row, status);
         },
       ).map((column) => {
-        if (column.key === 'tt') {
-          return { ...column, footer: formatDecimalValue(totals.tt) };
-        }
-        if (column.key === 'ttc') {
-          return { ...column, footer: <strong>{formatDecimalValue(totals.ttc)}</strong> };
-        }
         return column.key === 'status'
           ? { ...column, selectDisabled: () => pendingId !== null }
           : column;
       }),
-    [t, locale, handleStatusChange, pendingId, totals.tt, totals.ttc],
+    [t, locale, handleStatusChange, pendingId],
+  );
+
+  const rows = useMemo(
+    () => [
+      createDataListHeader(columns),
+      ...createDataListRows(
+        transactionRows,
+        columns,
+        (row) => row.id,
+        () => styles.row,
+      ),
+      ...(!transactions.isLoading && !transactions.isError
+        ? [
+            createDataListFooter(
+              columns,
+              {
+                tt: formatDecimalValue(totals.tt),
+                ttc: <strong>{formatDecimalValue(totals.ttc)}</strong>,
+              },
+              styles.footerRow,
+            ),
+          ]
+        : []),
+    ],
+    [
+      columns,
+      transactionRows,
+      transactions.isLoading,
+      transactions.isError,
+      totals,
+    ],
   );
 
   return (
@@ -119,19 +157,14 @@ export default function RunningTransactionsPage(): import('react').JSX.Element {
         )}
         <div className={styles.list}>
           <DataList
-            columns={columns}
-            showFooter={!transactions.isLoading && !transactions.isError}
-            footerRowClassName={styles.footerRow}
+            listClassName={styles.dataList}
             rows={rows}
-            getRowKey={(row): string => row.id}
             isLoading={transactions.isLoading}
             isError={transactions.isError}
             loadingMessage={t('RUNNING_TRANSACTIONS_MODAL.LOADING')}
             errorMessage={t('RUNNING_TRANSACTIONS_MODAL.ERROR')}
             emptyMessage={t('RUNNING_TRANSACTIONS_MODAL.EMPTY')}
-            rowClassName={() => styles.row}
           />
-
         </div>
       </Section>
     </Panel>

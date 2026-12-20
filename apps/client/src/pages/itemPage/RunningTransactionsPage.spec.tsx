@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
@@ -14,39 +20,75 @@ const request = vi.hoisted(() => vi.fn());
 vi.mock('@/api/mutator/customInstance', () => ({ customInstance: request }));
 
 const transaction = {
-  sessionId: 'sale-1', type: 'SELL', status: 'RUNNING', kind: 'resource',
-  item: { id: 'oil', name: 'Oil', imgId: null }, quantity: 100, lots: [],
-  createdAt: '2026-01-02', tt: '10', fee: '0.1', ttc: '10.66',
+  sessionId: 'sale-1',
+  type: 'SELL',
+  status: 'RUNNING',
+  kind: 'resource',
+  item: { id: 'oil', name: 'Oil', imgId: null },
+  quantity: 100,
+  lots: [],
+  createdAt: '2026-01-02',
+  tt: '10',
+  fee: '0.1',
+  ttc: '10.66',
 };
 
 /** Render the page with a fresh query cache and simulated API. */
 function renderPage(): QueryClient {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><RunningTransactionsPage /></QueryClientProvider>);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <RunningTransactionsPage />
+    </QueryClientProvider>,
+  );
   return client;
 }
 
-afterEach(() => { cleanup(); request.mockReset(); });
+afterEach(() => {
+  cleanup();
+  request.mockReset();
+});
 
 describe('RunningTransactionsPage', () => {
   it('shows transaction details and refreshes inventory after a status change', async () => {
     let running = true;
     request.mockImplementation(async ({ method }: { method: string }) => {
-      if (method === 'PATCH') { running = false; return {}; }
+      if (method === 'PATCH') {
+        running = false;
+        return {};
+      }
       return running ? [transaction] : [];
     });
     const client = renderPage();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     expect(await screen.findByText('Oil')).toBeTruthy();
     expect(screen.getByText('0,10')).toBeTruthy();
-    const select = screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement;
+    const select = screen.getByRole('combobox', {
+      name: 'Status',
+    }) as HTMLSelectElement;
     expect(select.value).toBe('RUNNING');
     fireEvent.change(select, { target: { value: 'SOLDED' } });
-    await waitFor(() => expect(request).toHaveBeenCalledWith(expect.objectContaining({
-      method: 'PATCH', url: '/api/v1/transaction/sale-1/status', data: { status: 'SOLDED' },
-    }), undefined));
-    await waitFor(() => expect(screen.getByText('No running transactions.')).toBeTruthy());
-    for (const queryKey of [getGetApiV1TransactionRunningQueryKey(), getGetApiV1LotsItemIdQueryKey('oil'), getGetApiV1StorageMaterialStockQueryKey(), getGetApiV1EnhancersStockQueryKey()]) {
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'PATCH',
+          url: '/api/v1/transaction/sale-1/status',
+          data: { status: 'SOLDED' },
+        }),
+        undefined,
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByText('No running transactions.')).toBeTruthy(),
+    );
+    for (const queryKey of [
+      getGetApiV1TransactionRunningQueryKey(),
+      getGetApiV1LotsItemIdQueryKey('oil'),
+      getGetApiV1StorageMaterialStockQueryKey(),
+      getGetApiV1EnhancersStockQueryKey(),
+    ]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey });
     }
   });
@@ -71,9 +113,31 @@ describe('RunningTransactionsPage', () => {
     request.mockResolvedValue([]);
     renderPage();
     await screen.findByText('No running transactions.');
-    const cells = within(screen.getAllByRole('rowgroup').at(-1)!).getAllByRole('cell');
+    const cells = within(screen.getAllByRole('rowgroup').at(-1)!).getAllByRole(
+      'cell',
+    );
     expect(cells[4].textContent).toBe('0,00');
     expect(cells[6].textContent).toBe('0,00');
+  });
+
+  it('omits totals while loading or when loading fails', async () => {
+    let rejectRequest: (error: Error) => void = () => undefined;
+    request.mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectRequest = reject;
+        }),
+    );
+    renderPage();
+    const table = screen.getByRole('table');
+    expect(table.querySelector('[data-state="loading"]')).toBeTruthy();
+    expect(table.querySelector('[data-row-type="footer"]')).toBeNull();
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    rejectRequest(new Error('Failed'));
+    await waitFor(() =>
+      expect(table.querySelector('[data-state="error"]')).toBeTruthy(),
+    );
+    expect(table.querySelector('[data-row-type="footer"]')).toBeNull();
   });
 
   it('keeps the transaction and reports a failed status update', async () => {

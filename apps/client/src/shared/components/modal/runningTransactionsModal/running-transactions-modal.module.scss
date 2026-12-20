@@ -1,3 +1,5 @@
+@use '../../../../styles/mixin';
+
 .modal {
   width: min(1100px, calc(100vw - 2rem));
 }
@@ -23,4 +25,8 @@
 
 .statusCell :global(select) {
   width: 100%;
+}
+
+.dataList {
+  @include mixin.data-list;
 }

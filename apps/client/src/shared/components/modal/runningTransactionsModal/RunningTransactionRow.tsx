@@ -1,5 +1,5 @@
 import type { RunningTransactionResponse } from '@/api/generated/model';
-import type { DataListColumn } from '@em-app/ui';
+import type { DataListColumnDefinition } from '@/shared/types';
 import {
   UpdateTransactionStatusRequestStatus as Status,
   type UpdateTransactionStatusRequestStatus,
@@ -40,7 +40,7 @@ export function createRunningTransactionColumns(
     row: RunningTransactionRow,
     status: UpdateTransactionStatusRequestStatus,
   ) => void,
-): DataListColumn<RunningTransactionRow>[] {
+): DataListColumnDefinition<RunningTransactionRow>[] {
   const statusOptions = Object.values(Status).map((status) => ({
     label: t(STATUS_LABEL_KEYS[status]),
     value: status,
@@ -104,7 +104,7 @@ export function createRunningTransactionColumns(
       label: t('RUNNING_TRANSACTIONS_MODAL.STATUS'),
       kind: 'select',
       flex: '0 0 11rem',
-      bodyCellClassName: styles.statusCell,
+      cellClassName: styles.statusCell,
       selectOptions: statusOptions,
       selectValue: (
         row,

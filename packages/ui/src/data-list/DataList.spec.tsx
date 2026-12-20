@@ -1,243 +1,226 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DataList } from './DataList';
-import type { DataListColumn, DataListProps } from './data-list.types';
+import type { DataListProps, DataListRow } from './data-list.types';
 
-type Row = {
-  id: string;
-  name: string;
-  amount: number;
-  status: string;
+const header: DataListRow = {
+  key: 'header',
+  type: 'header',
+  cells: [
+    { key: 'name', content: 'Name', flex: '1 1 14rem' },
+    { key: 'amount', content: 'Amount', align: 'right' },
+  ],
+};
+const body: DataListRow = {
+  key: 'one',
+  cells: [
+    { key: 'name', value: 'Alpha', flex: '1 1 14rem' },
+    { key: 'amount', kind: 'number', value: 10, align: 'right' },
+  ],
+};
+const footer: DataListRow = {
+  key: 'footer',
+  type: 'footer',
+  cells: [
+    { key: 'name', content: 'Total', flex: '1 1 14rem' },
+    { key: 'amount', content: 10, align: 'right' },
+  ],
 };
 
-const rows: Row[] = [
-  { id: 'one', name: 'Alpha', amount: 10, status: 'OPEN' },
-  { id: 'two', name: 'Beta', amount: 20, status: 'CLOSED' },
-];
+const defaultProps: DataListProps = {
+  rows: [header, body, footer],
+  loadingMessage: 'Loading…',
+  errorMessage: 'Something went wrong.',
+  emptyMessage: 'No data.',
+};
 
-const baseColumns: DataListColumn<Row>[] = [
-  { key: 'name', label: 'Name', flex: '1 1 14rem', accessor: 'name' },
-  {
-    key: 'amount',
-    label: 'Amount',
-    kind: 'number',
-    flex: '0 1 6rem',
-    align: 'right',
-    accessor: 'amount',
-  },
-];
-
-/** Render a list with the mandatory props filled in. */
-function renderList(
-  props: Partial<DataListProps<Row>> = {},
-): ReturnType<typeof render> {
-  return render(
-    <DataList<Row>
-      columns={baseColumns}
-      rows={rows}
-      getRowKey={(row): string => row.id}
-      loadingMessage="Loading…"
-      errorMessage="Something went wrong."
-      emptyMessage="No data."
-      {...props}
-    />,
-  );
+function renderList(props: Partial<DataListProps> = {}) {
+  return render(<DataList {...defaultProps} {...props} />);
 }
 
 describe('DataList', () => {
-  it('renders header, body and column footer with table roles', () => {
-    renderList({
-      columns: [
-        ...baseColumns.map((column) => ({
-          ...column,
-          footer: (): string => 'Total',
-          footerCellClassName: 'total-cell',
-        })),
-      ],
-    });
-
+  it('renders explicit header, body and footer rows in order with table roles', () => {
+    renderList();
     expect(screen.getByRole('table')).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeTruthy();
-    expect(screen.getByRole('cell', { name: 'Alpha' })).toBeTruthy();
-
-    const footer = screen.getAllByText('Total')[0].closest('[role="rowgroup"]');
-    expect(footer).toBeTruthy();
-    expect(screen.getAllByText('Total')[0].className).toContain('total-cell');
+    const rows = screen.getAllByRole('row');
+    expect(
+      within(rows[0]).getByRole('columnheader', { name: 'Name' }),
+    ).toBeTruthy();
+    expect(within(rows[1]).getByRole('cell', { name: 'Alpha' })).toBeTruthy();
+    expect(within(rows[2]).getByRole('cell', { name: 'Total' })).toBeTruthy();
+    expect(rows.map((row) => row.parentElement?.dataset.rowType)).toEqual([
+      'header',
+      'body',
+      'footer',
+    ]);
   });
 
-  it('applies part, cell and row class names', () => {
+  it('does not create header or footer rows automatically and preserves body order', () => {
     renderList({
-      className: 'root-class',
-      headerClassName: 'header-class',
-      bodyClassName: 'body-class',
-      footerClassName: 'footer-class',
-      footerRowClassName: 'footer-row-class',
-      rowBaseClassName: 'row-base-class',
-      rowClassName: 'row-class',
-      columns: [
-        {
-          ...baseColumns[0],
-          headerCellClassName: 'header-cell-class',
-          bodyCellClassName: 'body-cell-class',
-          footerCellClassName: 'footer-cell-class',
-          footer: () => 'Foot',
-        },
+      rows: [
+        body,
+        { key: 'two', type: 'body', cells: [{ key: 'name', value: 'Beta' }] },
       ],
-      rows: [rows[0]],
     });
-
-    expect(screen.getByRole('table').className).toContain('root-class');
-    expect(
-      screen.getByRole('columnheader', { name: 'Name' }).className,
-    ).toContain('header-cell-class');
-    expect(
-      screen.getByRole('columnheader', { name: 'Name' }).closest('[role="row"]')
-        ?.className,
-    ).toContain('header-class');
-    expect(
-      screen
-        .getAllByRole('rowgroup')
-        .some((group): boolean => group.className.includes('body-class')),
-    ).toBe(true);
-    expect(screen.getByRole('cell', { name: 'Alpha' }).className).toContain(
-      'body-cell-class',
-    );
-
-    const row = screen
-      .getByRole('cell', { name: 'Alpha' })
-      .closest('[role="row"]');
-    expect(row?.className).toContain('row-base-class');
-    expect(row?.className).toContain('row-class');
-
-    const footer = screen.getByText('Foot').closest('[role="rowgroup"]');
-    expect(footer?.className).toContain('footer-class');
-    expect(
-      screen.getByText('Foot').closest('[role="row"]')?.className,
-    ).toContain('footer-row-class');
-    expect(screen.getByText('Foot').className).toContain('footer-cell-class');
+    expect(screen.queryByRole('columnheader')).toBeNull();
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('Alpha');
+    expect(rows[1].textContent).toContain('Beta');
   });
 
-  it('supports a row class name function', () => {
+  it('combines list, row and independent cell classes with the built-in styles', () => {
     renderList({
-      rowClassName: (row): string => `state-${row.status}`,
+      listClassName: 'root-class',
+      rows: [
+        { ...header, rowClassName: 'header-class' },
+        {
+          ...body,
+          rowClassName: 'body-class',
+          cells: [
+            { ...body.cells[0], cellClassName: 'name-class' },
+            { ...body.cells[1], cellClassName: 'amount-class' },
+          ],
+        },
+        { ...footer, rowClassName: 'footer-class' },
+      ],
     });
-
-    const cell = screen.getByRole('cell', { name: 'Alpha' });
-    expect(cell.closest('[role="row"]')?.className).toContain('state-OPEN');
+    expect(screen.getByRole('table').className).toContain('root-class');
+    const [headerRow, bodyRow, footerRow] = screen.getAllByRole('row');
+    for (const [row, type] of [
+      [headerRow, 'header'],
+      [bodyRow, 'body'],
+      [footerRow, 'footer'],
+    ] as const) {
+      expect(row.className).toContain(type + '-class');
+      expect(row.className).toContain('row');
+      expect(row.className).toContain(type);
+    }
+    const cells = within(bodyRow).getAllByRole('cell');
+    expect(cells[0].className).toContain('name-class');
+    expect(cells[0].className).not.toContain('amount-class');
+    expect(cells[1].className).toContain('amount-class');
   });
 
-  it('renders loading, error and empty states', () => {
-    const { rerender } = renderList({ rows: [], isLoading: true });
+  it('uses explicit flex widths and leaves omitted widths to CSS across all rows', () => {
+    renderList();
+    for (const row of screen.getAllByRole('row')) {
+      const [first, second] = Array.from(row.children) as HTMLElement[];
+      expect(first.style.flex).toBe('1 1 14rem');
+      expect(second.style.flex).toBe('');
+      expect(second.getAttribute('style')).toBeNull();
+      expect(second.className).toContain('cell');
+      expect(second.dataset.align).toBe('right');
+    }
+  });
+
+  it('renders loading, error and empty states while retaining explicit header and footer', () => {
+    const { rerender } = renderList({ isLoading: true });
     expect(screen.getByText('Loading…')).toBeTruthy();
+    expect(screen.queryByText('Alpha')).toBeNull();
+    expect(screen.getByText('Total')).toBeTruthy();
 
-    rerender(
-      <DataList<Row>
-        columns={baseColumns}
-        rows={[]}
-        getRowKey={(row): string => row.id}
-        loadingMessage="Loading…"
-        errorMessage="Something went wrong."
-        emptyMessage="No data."
-        isError
-      />,
-    );
+    rerender(<DataList {...defaultProps} rows={[header]} isError />);
     expect(screen.getByText('Something went wrong.')).toBeTruthy();
+    expect(screen.queryByText('Total')).toBeNull();
 
-    rerender(
-      <DataList<Row>
-        columns={baseColumns}
-        rows={[]}
-        getRowKey={(row): string => row.id}
-        loadingMessage="Loading…"
-        errorMessage="Something went wrong."
-        emptyMessage="No data."
-      />,
-    );
+    rerender(<DataList {...defaultProps} rows={[header, footer]} />);
     expect(screen.getByText('No data.')).toBeTruthy();
+    expect(screen.getAllByRole('rowgroup').at(-1)?.textContent).toContain(
+      'Total',
+    );
   });
 
-  it('calls row and cell click handlers', () => {
+  it('dispatches click and keyboard actions without activating the row', () => {
     const onRowClick = vi.fn();
     const onCellClick = vi.fn();
-
     renderList({
-      onRowClick,
-      columns: [
+      rows: [
         {
-          ...baseColumns[0],
-          onCellClick,
+          ...body,
+          onRowClick,
+          cells: [{ ...body.cells[0], onCellClick }, body.cells[1]],
         },
       ],
-      rows: [rows[0]],
     });
+    const cell = screen.getByText('Alpha');
+    fireEvent.click(cell);
+    fireEvent.keyDown(cell, { key: 'Enter' });
+    fireEvent.keyDown(cell, { key: ' ' });
+    expect(onCellClick).toHaveBeenCalledTimes(3);
+    expect(onRowClick).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText('Alpha'));
-    expect(onCellClick).toHaveBeenCalledWith(rows[0]);
+    fireEvent.click(screen.getByText('10'));
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders select controls and forwards changes without activating the row', () => {
+    const onRowClick = vi.fn();
+    const onSelectChange = vi.fn();
+    const select = {
+      key: 'status',
+      ariaLabel: 'Status',
+      kind: 'select' as const,
+      selectOptions: [
+        { label: 'Open', value: 'OPEN' },
+        { label: 'Closed', value: 'CLOSED' },
+      ],
+      selectValue: 'OPEN',
+      onSelectChange,
+    };
+    renderList({
+      rows: [
+        { key: 'one', onRowClick, cells: [select] },
+        { key: 'two', cells: [{ ...select, selectDisabled: true }] },
+      ],
+    });
+    const selects = screen.getAllByRole('combobox', {
+      name: 'Status',
+    }) as HTMLSelectElement[];
+    expect(selects[0].value).toBe('OPEN');
+    expect(selects[1].disabled).toBe(true);
+    fireEvent.click(selects[0]);
+    fireEvent.change(selects[0], { target: { value: 'CLOSED' } });
+    expect(onSelectChange).toHaveBeenCalledWith('CLOSED');
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
-  it('calls the row click handler from a regular cell', () => {
+  it('renders text, formatted numbers, dates, icons and custom cells', () => {
+    const onCellClick = vi.fn();
     const onRowClick = vi.fn();
-
-    renderList({ onRowClick, rows: [rows[0]] });
-
-    fireEvent.click(screen.getByText('Alpha'));
-    expect(onRowClick).toHaveBeenCalledWith(rows[0]);
-  });
-
-  it('renders a select cell and forwards changes', () => {
-    const onSelectChange = vi.fn();
-
     renderList({
-      columns: [
+      locale: 'en-US',
+      rows: [
         {
-          key: 'status',
-          label: 'Status',
-          kind: 'select',
-          flex: '0 0 11rem',
-          accessor: 'status',
-          selectOptions: [
-            { label: 'Open', value: 'OPEN' },
-            { label: 'Closed', value: 'CLOSED' },
+          key: 'renderers',
+          onRowClick,
+          cells: [
+            { key: 'text', value: 'Text' },
+            { key: 'number', kind: 'number', value: 1234 },
+            { key: 'date', kind: 'date', value: '2026-01-02T12:00:00' },
+            {
+              key: 'formatted',
+              kind: 'number',
+              value: 12,
+              format: (value) => String(value) + ' PED',
+            },
+            {
+              key: 'icon',
+              kind: 'icon',
+              icon: <span>+</span>,
+              iconAriaLabel: 'Add',
+              onCellClick,
+            },
+            { key: 'custom', kind: 'custom', content: <strong>Custom</strong> },
           ],
-          selectValue: (row): string => row.status,
-          selectDisabled: (row): boolean => row.id === 'two',
-          onSelectChange,
         },
       ],
-      rows,
     });
-
-    const selects = screen.getAllByRole('combobox', { name: 'Status' });
-    expect((selects[0] as HTMLSelectElement).value).toBe('OPEN');
-    expect((selects[1] as HTMLSelectElement).disabled).toBe(true);
-
-    fireEvent.change(selects[0], { target: { value: 'CLOSED' } });
-    expect(onSelectChange).toHaveBeenCalledWith(rows[0], 'CLOSED');
-  });
-
-  it('renders a custom footer and hides the column footer', () => {
-    renderList({
-      columns: baseColumns.map((column) => ({
-        ...column,
-        footer: (): string => 'Column footer',
-      })),
-      footer: <div>Custom footer</div>,
-    });
-
-    expect(screen.getByText('Custom footer')).toBeTruthy();
-    expect(screen.queryByText('Column footer')).toBeNull();
-  });
-
-  it('hides the footer when showFooter is false', () => {
-    renderList({
-      columns: baseColumns.map((column) => ({
-        ...column,
-        footer: (): string => 'Column footer',
-      })),
-      showFooter: false,
-    });
-
-    expect(screen.queryByText('Column footer')).toBeNull();
+    for (const content of ['Text', '1,234', '1/2/2026', '12 PED', 'Custom']) {
+      expect(screen.getByText(content)).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(onCellClick).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
   });
 });

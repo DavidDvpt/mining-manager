@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Button, DataList } from '@em-app/ui';
 import {
   getGetApiV1MiningSessionIdClaimsQueryKey,
@@ -13,6 +13,7 @@ import { claimColumns } from './claimColumnDefinition';
 
 import styles from '../mining-session-cockpit.module.scss';
 import { cn } from '@/lib/utils/styles';
+import { createDataListRows } from '@/shared/utils';
 
 /** Display persisted claims that are still open and allow manual creation or depth editing. */
 export function ClaimsTab({ sessionId }: { sessionId: string }) {
@@ -25,13 +26,20 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
   });
   const catalogue = useGetApiV1LootMining({ search_type: 'OE' });
   const { create, update } = useClaimMutations(sessionId);
+  const resetCreate = create.reset;
+  const resetUpdate = update.reset;
 
   const [editing, setEditing] = useState<{
     claim: ClaimResponse | 'new';
     depthOnly: boolean;
   } | null>(null);
 
-  const claimRows = [...(claims.data?.claims ?? [])].reverse();
+  const sourceClaims = claims.data?.claims;
+
+  const claimRows = useMemo(
+    () => [...(sourceClaims ?? [])].reverse(),
+    [sourceClaims],
+  );
   const resources = (catalogue.data ?? []).filter((item) =>
     item.type.split('/').some((type) => type === 'O' || type === 'E'),
   );
@@ -74,13 +82,28 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
   }
 
   /** Open a fresh manual form after clearing the previous mutation result. */
-  function edit(claim: ClaimResponse | 'new', depthOnly = false) {
-    create.reset();
-    update.reset();
-    setEditing({ claim, depthOnly });
-  }
+  const edit = useCallback(
+    (claim: ClaimResponse | 'new', depthOnly = false) => {
+      resetCreate();
+      resetUpdate();
+      setEditing({ claim, depthOnly });
+    },
+    [resetCreate, resetUpdate],
+  );
 
-  const columns = claimColumns(t, edit);
+  const columns = useMemo(() => claimColumns(t, edit), [t, edit]);
+
+  const rows = useMemo(
+    () =>
+      createDataListRows(
+        claimRows,
+        columns,
+        (claim) => claim.id,
+        (claim) => cn(styles.claimRow, claim.depleted && styles.claimMuted),
+      ),
+    [claimRows, columns],
+  );
+
   return (
     <>
       <Button
@@ -96,17 +119,12 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
       {claims.isPending && <p role="status">{t('MINING.CLAIMS_LOADING')}</p>}
       {claims.isSuccess && (
         <DataList
-          columns={columns}
-          rows={claimRows}
-          getRowKey={(claim) => claim.id}
-          showHeader={false}
+          listClassName={styles.claimList}
+          rows={rows}
           ariaLabel={t('MINING.COCKPIT_CLAIMS')}
           emptyMessage={t('MINING.CLAIMS_EMPTY')}
           loadingMessage={t('MINING.CLAIMS_LOADING')}
           errorMessage={t('MINING.CLAIMS_LOAD_ERROR')}
-          rowClassName={(claim) =>
-            cn(styles.claimRow, claim.depleted ? styles.claimMuted : '')
-          }
         />
       )}
       {editing && (

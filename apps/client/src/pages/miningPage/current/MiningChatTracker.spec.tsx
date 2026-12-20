@@ -258,6 +258,9 @@ beforeEach(() => {
 it('creates every Ore and Enmatter claim in order and binds each returned ID through refetches', async () => {
   const { client, persistence, create } = mountClaims();
   await screen.findByText('No open claims.');
+  const claimsTable = screen.getByText('No open claims.').closest('[role="table"]');
+  expect(claimsTable?.querySelector('[role="columnheader"]')).toBeNull();
+
 
   await emit(
     mineralDeed,

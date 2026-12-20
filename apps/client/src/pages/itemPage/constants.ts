@@ -1,6 +1,6 @@
 import type { TranslationKey } from '@/i18n/types';
 import type { MaterialTypeResponse } from '@/api/generated/model/materialTypeResponse';
-import { toSlug } from '@/shared/utils/string';
+import { toSlug } from '@em-app/ui';
 import type { SidebarButtonType } from '@/shared';
 import { TransactionButtonId } from '@/pages/itemPage/itemPageType';
 

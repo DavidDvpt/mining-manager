@@ -166,3 +166,7 @@
 .iconCell {
   padding: 0;
 }
+
+.claimList {
+  @include mixin.data-list;
+}

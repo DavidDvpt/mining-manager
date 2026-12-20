@@ -1,0 +1,5 @@
+@use '../../styles/mixin';
+
+.dataList {
+  @include mixin.data-list;
+}

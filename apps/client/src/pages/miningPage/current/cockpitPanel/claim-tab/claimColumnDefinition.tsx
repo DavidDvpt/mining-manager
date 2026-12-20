@@ -6,7 +6,7 @@ import {
   EntropiaImage,
   formatDecimalValue,
 } from '@/shared';
-import { DataListColumn } from '@em-app/ui';
+import type { DataListColumnDefinition } from '@/shared/types';
 
 import styles from '../mining-session-cockpit.module.scss';
 import { cn } from '@/lib/utils/styles';
@@ -15,13 +15,13 @@ import { cn } from '@/lib/utils/styles';
 export const claimColumns = (
   t: (value: TranslationKey) => string,
   edit: (claim: ClaimResponse | 'new', depthOnly: boolean) => void,
-): DataListColumn<ClaimResponse>[] => {
+): DataListColumnDefinition<ClaimResponse>[] => {
   return [
     {
       key: 'image',
       label: '',
       flex: '0 0 2.5rem',
-      bodyCellClassName: `${styles.imageCell}`,
+      cellClassName: `${styles.imageCell}`,
       render: (claim) => (
         <EntropiaImage
           imageId={claim.item.imgId}
@@ -63,7 +63,7 @@ export const claimColumns = (
       iconVariant: 'primary',
       iconAriaLabel: t('MINING.CLAIMS_SET_DEPTH'),
       iconTooltip: t('MINING.CLAIMS_SET_DEPTH'),
-      bodyCellClassName: `${cn(styles.iconCell, styles.bgPrimary)}`,
+      cellClassName: `${cn(styles.iconCell, styles.bgPrimary)}`,
       onCellClick: (claim) => edit(claim, true),
     },
     {
@@ -74,7 +74,7 @@ export const claimColumns = (
       align: 'center',
       icon: <AppIcon name={AppIconName.Pencil} />,
       iconVariant: 'ternary',
-      bodyCellClassName: `${styles.iconCell}`,
+      cellClassName: `${styles.iconCell}`,
       iconAriaLabel: (claim) =>
         t('MINING.CLAIMS_EDIT').replace('{resource}', claim.item.name),
       iconTooltip: (claim) =>

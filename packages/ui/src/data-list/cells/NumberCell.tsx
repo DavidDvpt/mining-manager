@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { toDisplay } from '../data-list.utils';
+import { valueOrDash } from '../../utils/string';
 
 type NumberCellProps = {
   value: unknown;
@@ -19,7 +19,7 @@ export function NumberCell({
     return value.toLocaleString(locale);
   }
 
-  return toDisplay(value);
+  return valueOrDash(value);
 }
 
 export default NumberCell;

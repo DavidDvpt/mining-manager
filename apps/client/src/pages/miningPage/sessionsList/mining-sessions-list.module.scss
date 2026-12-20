@@ -1,3 +1,5 @@
+@use '../../../styles/mixin';
+
 .page {
   display: flex;
   flex-direction: row;
@@ -53,4 +55,8 @@
 }
 .totalNegative {
   color: var(--danger);
+}
+
+.dataList {
+  @include mixin.data-list;
 }

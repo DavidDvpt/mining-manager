@@ -1,4 +1,5 @@
-import type { DataListColumn } from '@em-app/ui';
+import { createDataListRow } from '@/shared/utils';
+import type { DataListColumnDefinition } from '@/shared/types';
 import { TranslationKey } from '@/i18n/types';
 import { formatPercentageValue, formatRoundedDecimalValue } from '@/shared';
 
@@ -8,13 +9,12 @@ import { MiningSessionRow } from '@/shared/types/sessions';
 /** Build session columns and colour the footer profit and return indicators. */
 export const sessionMiningColumns = (
   t: (v: TranslationKey) => string,
-  total: MiningSessionRow,
-): DataListColumn<MiningSessionRow>[] => {
+): DataListColumnDefinition<MiningSessionRow>[] => {
   /** Translate a boolean equipment indicator. */
   const yesNo = (value: boolean) =>
     t(value ? 'MINING.SESSION_TABLE.YES' : 'MINING.SESSION_TABLE.NO');
 
-  const columns: DataListColumn<MiningSessionRow>[] = [
+  const columns: DataListColumnDefinition<MiningSessionRow>[] = [
     {
       key: 'finder',
       label: t('MINING.SESSION_TABLE.FINDER'),
@@ -67,13 +67,15 @@ export const sessionMiningColumns = (
           (row: MiningSessionRow) => row.gainTtc - row.costTtc,
         ],
       ] as const
-    ).map(([key, label, value]): DataListColumn<MiningSessionRow> => ({
-      key,
-      label: t(`MINING.SESSION_TABLE.${label}`),
-      flex: '1 0 7rem',
-      align: 'right',
-      render: (row) => formatRoundedDecimalValue(value(row)),
-    })),
+    ).map(
+      ([key, label, value]): DataListColumnDefinition<MiningSessionRow> => ({
+        key,
+        label: t(`MINING.SESSION_TABLE.${label}`),
+        flex: '1 0 7rem',
+        align: 'right',
+        render: (row) => formatRoundedDecimalValue(value(row)),
+      }),
+    ),
     {
       key: 'return',
       label: t('MINING.SESSION_TABLE.RETURN'),
@@ -86,6 +88,13 @@ export const sessionMiningColumns = (
     },
   ];
 
+  return columns;
+};
+
+export function sessionMiningFooter(
+  columns: DataListColumnDefinition<MiningSessionRow>[],
+  total: MiningSessionRow,
+) {
   /** Choose a footer cell colour for profits and returns, leaving other totals neutral. */
   function footerClassName(key: string): string | undefined {
     const value =
@@ -103,9 +112,13 @@ export const sessionMiningColumns = (
         : styles.totalPositive;
   }
 
-  return columns.map((column): DataListColumn<MiningSessionRow> => ({
-    ...column,
-    footer: (): import('react').ReactNode => column.render?.(total) ?? null,
-    footerCellClassName: footerClassName(column.key),
-  }));
-};
+  const footer = createDataListRow(total, columns, 'footer', styles.total);
+  return {
+    ...footer,
+    type: 'footer' as const,
+    cells: footer.cells.map((cell) => ({
+      ...cell,
+      cellClassName: footerClassName(cell.key),
+    })),
+  };
+}
