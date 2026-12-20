@@ -3,7 +3,7 @@
 ## 1. Valorisation TT du stock
 
 - [ ] 1.1 Ajouter au domaine Lot une lecture groupée des quantités totales détenues par item et par utilisateur ; vérifier par test les lots actifs, inactifs et entièrement réservés.
-- [ ] 1.2 Ajouter au StorageService la valorisation par catégorie à partir du catalogue matériaux et des quantités totales ; vérifier par test la somme `TT unitaire × quantité`, les catégories à zéro et l'isolation utilisateur.
+- [ ] 1.2 Ajouter au StorageService la quantité et la valorisation par catégorie à partir du catalogue matériaux et des quantités totales ; vérifier par test les sommes de quantités et de `TT unitaire × quantité`, les catégories à zéro et l'isolation utilisateur.
 
 ## 2. Bénéfices TTC
 

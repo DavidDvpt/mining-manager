@@ -36,7 +36,9 @@ export type TranslationSchema = {
   VALUATION_SUMMARY: {
     STOCK: string;
     PROFITS: string;
-    CATEGORY: string;
+    LABEL: string;
+    QUANTITY: string;
+    AMOUNT: string;
     ACTIVITY: string;
     TRADE: string;
     MINING: string;

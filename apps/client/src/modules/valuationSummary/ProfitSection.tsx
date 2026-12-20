@@ -18,7 +18,6 @@ export function ProfitSection({
   isLoading,
   isError,
 }: ProfitSectionProps): import('react').JSX.Element {
-
   const { t } = useTranslations();
 
   const headingId = useId();
@@ -41,7 +40,7 @@ export function ProfitSection({
     },
     {
       key: 'value',
-      label: 'TTC (PED)',
+      label: 'TTC',
       align: 'right',
       render: (row) =>
         formatDecimalValue(formatRoundedDecimalValue(Number(row.value), 2)),

@@ -29,7 +29,7 @@ class StorageService:
 
     async def get_material_stock_valuation(
         self, *, user_id: UUID
-    ) -> list[dict[str, UUID | str | Decimal]]:
+    ) -> list[dict[str, UUID | str | Decimal | int]]:
         """Value owned material stock at catalogue TT, grouped by material type."""
         materials = await self._material_service.get_all()
         categories = await self._material_type_service.get_all()
@@ -38,14 +38,24 @@ class StorageService:
         )
         names = {category.id: category.name for category in categories}
         totals = {category.id: Decimal(0) for category in categories}
+        category_quantities = {category.id: 0 for category in categories}
         for material in materials:
             category = material.details.material_type
+            quantity = quantities.get(material.id, 0)
             names[category.id] = category.name
+            category_quantities[category.id] = (
+                category_quantities.get(category.id, 0) + quantity
+            )
             totals[category.id] = totals.get(category.id, Decimal(0)) + (
-                (material.economy.tt or Decimal(0)) * quantities.get(material.id, 0)
+                (material.economy.tt or Decimal(0)) * quantity
             )
         return [
-            {"id": category_id, "name": names[category_id], "tt": totals[category_id]}
+            {
+                "id": category_id,
+                "name": names[category_id],
+                "quantity": category_quantities[category_id],
+                "tt": totals[category_id],
+            }
             for category_id in sorted(totals, key=lambda identifier: names[identifier])
         ]
 

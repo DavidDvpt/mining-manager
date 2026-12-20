@@ -22,7 +22,7 @@ L'accueil SHALL afficher deux sections distinctes : Stock avec une colonne TT, e
 
 ### Requirement: Valorisation du stock par catégorie
 
-La section Stock SHALL afficher une ligne par catégorie de matériaux (`material_type`) dont la valeur est non nulle, égale à la somme du TT unitaire du catalogue multiplié par la quantité détenue de chaque ressource de la catégorie. Les quantités sont celles des lots actifs, réservations incluses. Les catégories dont la valeur calculée est zéro SHALL être masquées.
+La section Stock SHALL afficher une ligne par catégorie de matériaux (`material_type`) dont la valeur est non nulle, avec son libellé, la quantité totale détenue et le montant TT égal à la somme du TT unitaire du catalogue multiplié par la quantité détenue de chaque ressource de la catégorie. Les quantités sont celles des lots actifs, réservations incluses. Les catégories dont la valeur calculée est zéro SHALL être masquées. Le pied de table SHALL afficher la somme des quantités et des montants TT.
 
 #### Scenario: Plusieurs ressources dans une catégorie
 

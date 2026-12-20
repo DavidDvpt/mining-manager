@@ -6,5 +6,6 @@
 export interface MaterialCategoryValuationResponse {
   id: string;
   name: string;
+  quantity: number;
   tt: string;
 }

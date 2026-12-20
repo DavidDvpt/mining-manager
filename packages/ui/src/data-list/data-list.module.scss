@@ -21,7 +21,7 @@
   z-index: 2;
   display: flex;
   min-width: 0;
-  min-height: var(--data-list-row-height, 44px);
+  // min-height: var(--data-list-row-height, 44px);
   align-items: center;
   border-bottom: 1px solid var(--border);
   background: var(--surface-hover);
@@ -39,7 +39,7 @@
 .row {
   display: flex;
   min-width: 0;
-  min-height: var(--data-list-row-height, 44px);
+  // min-height: var(--data-list-row-height, 44px);
   align-items: center;
   border-bottom: 1px solid var(--border);
   color: var(--text);

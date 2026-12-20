@@ -38,7 +38,9 @@ export const en_EN: TranslationSchema = {
   VALUATION_SUMMARY: {
     STOCK: 'Stock',
     PROFITS: 'Profits',
-    CATEGORY: 'Category',
+    LABEL: 'Label',
+    QUANTITY: 'Quantity',
+    AMOUNT: 'TT',
     ACTIVITY: 'Activity',
     TRADE: 'Trade',
     MINING: 'Mining',

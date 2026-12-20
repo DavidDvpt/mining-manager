@@ -9,6 +9,7 @@ from .base import ApiResponseModel
 class MaterialCategoryValuationResponse(ApiResponseModel):
     id: UUID
     name: str
+    quantity: int
     tt: Decimal
 
 

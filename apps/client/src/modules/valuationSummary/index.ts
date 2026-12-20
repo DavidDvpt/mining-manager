@@ -1,2 +1,2 @@
 export { ProfitSection } from './ProfitSection';
-export { StockValuationSection } from './StockValuationSection';
+export { StockValuationSection } from './stockValuationSection/StockValuationSection';
