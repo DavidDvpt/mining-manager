@@ -74,8 +74,6 @@ h3 {
 
 body {
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
   background: var(--bg);
   font-family: 'DM Sans', sans-serif;
   font-weight: 400;
@@ -140,4 +138,11 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+/* Center the app on #root, not body: Radix scroll lock rewrites body margins. */
+#root {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
 }
