@@ -9,14 +9,9 @@ const tracker = vi.hoisted(() => ({ render: vi.fn() }));
 vi.mock('@/api/generated/miningManagerAPI', () => ({
   useGetApiV1MiningCurrent: query.useCurrent,
   getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
-  useGetApiV1LootMining: () => ({}),
-  useGetApiV1Me: () => ({}),
-  getGetApiV1MiningSessionIdClaimsQueryKey: () => ['claims'],
-  usePostApiV1MiningSessionIdClaims: () => ({}),
-  usePatchApiV1MiningSessionIdClaimsClaimId: () => ({}),
 }));
-vi.mock('@/shared/chat-tracker', () => ({
-  ChatTrackerFormModal: tracker.render,
+vi.mock('@/modules/chatTracker', () => ({
+  ChatTrackerStatus: tracker.render,
 }));
 vi.mock('./closeSession/CloseSessionModal', () => ({
   CloseSessionModal: ({ onCancel }: { onCancel: () => void }) => (
@@ -74,10 +69,7 @@ it('uses the matching navigation state without refetching on mount', () => {
   });
   expect(screen.getByText('Loot open')).toBeTruthy();
   expect(screen.getByText('Cockpit open')).toBeTruthy();
-  expect(tracker.render.mock.calls[0]?.[0]).toMatchObject({
-    categories: { claims: true, receivedItems: true, globals: true },
-    onEvent: expect.any(Function),
-  });
+  expect(tracker.render).toHaveBeenCalled();
 });
 
 it('loads the current session when state is absent or belongs to another URL', () => {

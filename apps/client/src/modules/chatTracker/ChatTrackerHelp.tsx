@@ -2,7 +2,7 @@ import { Modal } from '@em-app/ui';
 import { useTranslations } from '@/i18n/useTranslations';
 
 /** Show tracker setup and troubleshooting information in a controlled modal. */
-export function TrackerHelp({
+export function ChatTrackerHelp({
   open,
   onClose,
 }: {

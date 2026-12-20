@@ -7,7 +7,5 @@ export interface ProfileResponse {
   userId: string;
   firstName?: string | null;
   lastName?: string | null;
-  avatarName?: string | null;
-  chatTrackerConsent?: boolean | null;
   email: string;
 }

@@ -187,7 +187,7 @@ export class ChatLogReader {
     run.skipFirstLine = checkpoint.length > 0 && checkpoint[checkpoint.length - 1] !== 0x0a;
   }
 
-  /** Log each complete line and its parsed events while retaining any unfinished line. */
+  /** Emit the parsed events of each complete line while retaining any unfinished line. */
   private emitCompleteLines(run: Run, appended: Uint8Array): void {
     const lines = (run.partialLine + run.decoder.decode(appended, { stream: true })).split('\n');
     run.partialLine = lines.pop() ?? '';
@@ -200,9 +200,7 @@ export class ChatLogReader {
     for (const line of lines) {
       const events = parseChatLine(line.replace(/\r$/, ''), this.options.parsing);
       if (this.run !== run) return;
-      console.log('[chat-worker] line read', { matchedEvents: events.length });
       for (const event of events) {
-        console.log('[chat-worker] event detected', event);
         this.options.onEvent(event);
         if (this.run !== run) return;
       }

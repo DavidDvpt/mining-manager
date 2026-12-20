@@ -141,7 +141,7 @@ describe('ChatLogReader', () => {
     }
   });
 
-  it('logs ordinary chat and emits mining data from new browser file snapshots', async () => {
+  it('emits only mining data from new browser file snapshots, without logging chat', async () => {
     const historical = '[System] [12:00:00] You have claimed a resource! (Historical)\n';
     const initial = new File([historical], 'chat.log', { lastModified: 1 });
     const updated = new File([
@@ -173,17 +173,12 @@ describe('ChatLogReader', () => {
       await poll();
       await poll();
 
-      expect(log.mock.calls.filter(([message]) => message === '[chat-worker] line read'))
-        .toEqual([
-          ['[chat-worker] line read', { matchedEvents: 0 }],
-          ['[chat-worker] line read', { matchedEvents: 1 }],
-        ]);
+      expect(log).not.toHaveBeenCalled();
       expect(onEvent).toHaveBeenCalledExactlyOnceWith({
         ...oilEvent,
         payload: { ...oilEvent.payload, timestamp: '12:00:02' },
       });
 
-      log.mockClear();
       reader.stop();
       await poll();
       expect(log).not.toHaveBeenCalled();

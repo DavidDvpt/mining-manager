@@ -73,25 +73,20 @@ export const fr_FR: TranslationSchema = {
     HELP_OPTIONAL:
       'Le tracker est facultatif. Vous pouvez toujours saisir les données de session manuellement.',
     HELP_SETUP:
-      'Dans Entropia Universe, activez la journalisation du chat et retrouvez le fichier chat.log créé par le jeu dans votre installation. Dans les paramètres du tracker, cochez le consentement, choisissez Sélectionner chat.log, sélectionnez ce fichier puis activez le tracker.',
+      'Dans Entropia Universe, activez la journalisation du chat et retrouvez le fichier chat.log créé par le jeu dans votre installation. Dans la configuration du tracker, choisissez Sélectionner chat.log, sélectionnez ce fichier puis activez le tracker.',
     HELP_PERMISSION:
-      'Le navigateur demande un accès local pour que le tracker puisse lire le fichier choisi. Le consentement enregistré dans votre profil mémorise votre choix ; il ne donne pas la permission du navigateur. Autorisez l’accès local lorsque le navigateur le demande.',
+      'Le fichier choisi est mémorisé uniquement dans ce navigateur, pour votre compte. Rien n’est envoyé au serveur. Le navigateur peut redemander l’accès au fichier après un redémarrage : cliquez alors sur Reprendre, ou choisissez « Autoriser à chaque visite » dans Chrome.',
     HELP_STATUS:
-      'La sélection du fichier ne lance pas la lecture. Le démarrage correspond à la vérification de l’autorisation ; le suivi commence seulement lorsque l’état indique que le tracker est actif. Le suivi s’arrête lorsque vous quittez la session en cours et reprend à votre retour si le navigateur autorise toujours l’accès au fichier.',
+      'Le suivi reprend automatiquement à chaque connexion tant que le navigateur autorise l’accès au fichier. Il s’arrête quand vous quittez la page et reprend à votre retour.',
     HELP_RECOVERY:
-      'Si l’autorisation est refusée ou perdue, ou si le fichier devient inaccessible, ouvrez les paramètres du tracker, sélectionnez à nouveau chat.log et activez le tracker. En cas d’erreur de lecture, réessayez de la même façon. Utilisez une connexion sécurisée si nécessaire.',
+      'Si l’autorisation est demandée à nouveau, cliquez sur Reprendre. Si le fichier devient introuvable ou en cas d’erreur de lecture, ouvrez la configuration du tracker et sélectionnez à nouveau chat.log. Utilisez une connexion sécurisée si nécessaire.',
     HELP_BROWSERS:
       'Sous Windows, Chrome et Microsoft Edge sont recommandés pour le suivi continu. Brave peut ne pas exposer l’API d’accès aux fichiers nécessaire ; dans ce cas, utilisez Chrome ou Edge. Firefox ne fournit actuellement pas l’API nécessaire au suivi continu.',
     HELP_DISABLE:
-      'Choisissez Arrêter le suivi pour le suspendre jusqu’à sa réactivation dans les paramètres. Choisissez Continuer sans tracker dans les paramètres pour retirer votre consentement.',
-    SETTINGS: 'Paramètres du tracker',
+      'Choisissez Arrêter le suivi pour le suspendre en gardant le fichier mémorisé. Choisissez Oublier le fichier dans la configuration pour ne plus rien conserver.',
     TITLE: 'Tracker de chat facultatif',
     DESCRIPTION:
       'Le suivi démarre après la sélection du fichier et l’activation du tracker. La saisie manuelle reste possible à tout moment.',
-    AVATAR: 'Nom de l’avatar Entropia Universe',
-    AVATAR_ERROR: 'Le nom de l’avatar ne peut pas dépasser 100 caractères.',
-    CONSENT: 'J’autorise le tracker à lire mon fichier chat.log local',
-    CONSENT_ERROR: 'Autorisez l’accès pour activer le tracker.',
     FILE: 'Sélectionner chat.log',
     FILE_ERROR: 'Sélectionnez un fichier pour activer le tracker.',
     FILE_SELECTED: 'Fichier chat.log sélectionné.',
@@ -99,8 +94,6 @@ export const fr_FR: TranslationSchema = {
       'Sélectionnez le fichier chat.log généré par Entropia Universe.',
     PICK_ERROR:
       'Le sélecteur de fichiers n’a pas pu s’ouvrir. Réessayez ou continuez en saisie manuelle.',
-    WINDOWS_REQUIRED:
-      'Le suivi continu est actuellement disponible sous Windows. Vous pouvez continuer en saisie manuelle.',
     SECURE_CONTEXT_REQUIRED:
       'Le suivi continu exige une connexion sécurisée. Vous pouvez continuer en saisie manuelle.',
     PICKER_UNAVAILABLE:
@@ -108,18 +101,14 @@ export const fr_FR: TranslationSchema = {
     PREREQUISITES:
       'Activez la journalisation du chat dans Entropia Universe, puis sélectionnez le fichier chat.log créé par le jeu.',
     PERMISSION_REQUIRED:
-      'L’autorisation de lecture est manquante. Sélectionnez à nouveau chat.log pour le reconnecter ou continuez en saisie manuelle.',
+      'Le navigateur demande à nouveau l’accès à chat.log. Cliquez sur Reprendre pour continuer le suivi.',
     RECONNECT_REQUIRED:
-      'Le tracker a perdu l’accès à chat.log. Rouvrez les paramètres du tracker pour le reconnecter ou continuez en saisie manuelle.',
+      'Le fichier chat.log est introuvable. Ouvrez la configuration du tracker pour le sélectionner à nouveau.',
     RESTART_REQUIRED:
       'Erreur de lecture du fichier de chat. Rouvrez les paramètres du tracker pour le relancer ou continuez en saisie manuelle.',
     INACTIVE: 'Tracker inactif.',
     STARTING:
       'Démarrage du tracker et vérification de l’autorisation de lecture locale…',
-    CONNECT_REQUIRED:
-      'Connectez chat.log dans les paramètres du tracker pour démarrer le suivi. Vous pouvez continuer en saisie manuelle.',
-    RUNNING: 'Tracker actif · Événements détectés : {count}',
-    LATEST: 'Catégorie du dernier événement : {category}',
     ACTIVE: 'Tracker actif',
     CLAIM_FOUND: 'Claim trouvé : {resource} ({type})',
     CLAIM_DEPLETED:
@@ -137,16 +126,14 @@ export const fr_FR: TranslationSchema = {
       'La quantité extraite pour {resource} dépasse la plage acceptée.',
     CLAIM_SYNC_VERIFY: 'Vérifier l’état',
     CLAIM_SYNC_RETRY: 'Réessayer',
-    CLAIM_JOURNAL_ERROR:
-      'Certains événements de mining n’ont pas pu être enregistrés dans le journal local.',
-    CLAIMS: 'Claims',
-    RECEIVED_ITEMS: 'Objets reçus',
-    GLOBALS: 'Globals',
     STOP: 'Arrêter le suivi',
     START: 'Démarrer le suivi',
     ACTIVATE: 'Activer le tracker',
-    DECLINE: 'Continuer sans tracker',
-    ERROR: 'Impossible d’enregistrer votre choix. Réessayez.',
+    PERMISSION_DENIED:
+      'L’accès à chat.log a été refusé. Cliquez sur Reprendre pour réessayer ou continuez en saisie manuelle.',
+    RESUME: 'Reprendre',
+    FORGET: 'Oublier le fichier',
+    CLOSE: 'Fermer',
   },
   TRANSACTIONS: {
     TITLE: 'Transactions',

@@ -1,0 +1,139 @@
+import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import type { ChatEvent } from '@em-app/workers';
+import {
+  getApiV1MiningSessionIdClaims,
+  getGetApiV1LootMiningQueryOptions,
+  getGetApiV1MiningSessionIdLinesQueryKey,
+  useGetApiV1LootMining,
+} from '@/api/generated/miningManagerAPI';
+import { useTranslations } from '@/i18n/useTranslations';
+import { MiningClaimToastImage } from '../current/MiningClaimToastImage';
+import { useClaimMutations } from '../current/useClaimMutations';
+import { ClaimPersistence, type ClaimSyncFailure } from './claim-persistence';
+import { ClaimTracker } from './claim-tracker';
+import { useClaimNotifications } from './useClaimNotifications';
+
+const catalogueParams = { search_type: 'OE' } as const;
+const errorMessages = {
+  catalogue: 'TRACKER.CLAIM_SYNC_CATALOGUE',
+  create: 'TRACKER.CLAIM_SYNC_CREATE',
+  'create-unknown': 'TRACKER.CLAIM_SYNC_CREATE_UNKNOWN',
+  deplete: 'TRACKER.CLAIM_SYNC_DEPLETE',
+  'deplete-unknown': 'TRACKER.CLAIM_SYNC_DEPLETE_UNKNOWN',
+  quantity: 'TRACKER.CLAIM_SYNC_QUANTITY',
+} as const;
+
+const ignore = (): void => undefined;
+/** Keeps hook calls unconditional while no session is open; never receives events. */
+const noTracker = new ClaimTracker();
+
+/**
+ * Turn chat events into claim notifications and ordered API writes for the
+ * open mining session. Returns the `onEvent` to give to `ChatTrackerProvider`;
+ * it does nothing while there is no open session.
+ */
+export function useMiningClaimEvents(
+  sessionId: string | undefined,
+): (event: ChatEvent) => void {
+  const { t } = useTranslations();
+  const client = useQueryClient();
+  const { create, update, publish, refresh } = useClaimMutations(
+    sessionId ?? '',
+  );
+  useGetApiV1LootMining(catalogueParams);
+
+  // One persistence per session, kept across renders and child routes.
+  const owner = useRef<{ sessionId: string; persistence: ClaimPersistence }>(
+    undefined,
+  );
+  if (!sessionId) owner.current = undefined;
+  else if (owner.current?.sessionId !== sessionId) {
+    owner.current = { sessionId, persistence: new ClaimPersistence() };
+  }
+  const persistence = owner.current?.persistence;
+
+  const onEvent = useClaimNotifications(
+    persistence?.tracker ?? noTracker,
+    MiningClaimToastImage,
+    /** Queue only claim transitions, passing parsed catalogue IDs and quantities to the API. */
+    (transition, onDepleted) => {
+      if (!sessionId || !persistence) return;
+      persistence.persist(
+        transition,
+        {
+          catalogue: () =>
+            client.fetchQuery(
+              getGetApiV1LootMiningQueryOptions(catalogueParams),
+            ),
+          create: (itemId) =>
+            create.mutateAsync({
+              sessionId,
+              data: { item_id: itemId, qty: 0, is_hof: false },
+            }),
+          deplete: (claimId, qty) =>
+            update.mutateAsync({
+              sessionId,
+              claimId,
+              data: { qty, isDepleted: true },
+            }),
+          read: async (claimId) => {
+            const collection = await getApiV1MiningSessionIdClaims(sessionId);
+            return collection.claims.find((claim) => claim.id === claimId);
+          },
+          publish,
+          onError,
+        },
+        /** Refresh the server-aggregated Loot once the claim depletion is confirmed. */
+        () => {
+          onDepleted();
+          void client.invalidateQueries({
+            queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
+            exact: true,
+          });
+        },
+      );
+    },
+  );
+
+  /** Show a failed write with the resource and the recovery action safe for that failure. */
+  function onError({ claim, reason, retry }: ClaimSyncFailure) {
+    if (reason === 'create-unknown') refresh();
+    toast.error(
+      t(errorMessages[reason]).replace('{resource}', claim.resource),
+      {
+        duration: Infinity,
+        dismissible: !retry,
+        action: retry && {
+          label: t(
+            reason === 'deplete-unknown'
+              ? 'TRACKER.CLAIM_SYNC_VERIFY'
+              : 'TRACKER.CLAIM_SYNC_RETRY',
+          ),
+          onClick: retry,
+        },
+      },
+    );
+  }
+
+  if (!sessionId || !persistence) return ignore;
+
+  /** Buffer chat delivery until existing open claims and their catalogue types have loaded. */
+  return (event) => {
+    void persistence
+      .initialize(async () => {
+        const [collection, catalogue] = await Promise.all([
+          getApiV1MiningSessionIdClaims(sessionId),
+          client.fetchQuery(getGetApiV1LootMiningQueryOptions(catalogueParams)),
+        ]);
+        return { claims: collection.claims, catalogue };
+      })
+      .then(() => onEvent(event))
+      .catch(() => {
+        toast.error(t('MINING.CLAIMS_LOAD_ERROR'), {
+          id: `claim-resume:${sessionId}`,
+        });
+      });
+  };
+}

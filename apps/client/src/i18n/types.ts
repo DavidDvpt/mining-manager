@@ -63,7 +63,6 @@ export type TranslationSchema = {
     MENU_TITLE: string;
     SETTINGS_MENU: string;
     TROUBLESHOOTING: string;
-    SETTINGS: string;
     HELP_TITLE: string;
     HELP_OPTIONAL: string;
     HELP_SETUP: string;
@@ -74,16 +73,11 @@ export type TranslationSchema = {
     HELP_DISABLE: string;
     TITLE: string;
     DESCRIPTION: string;
-    AVATAR: string;
-    AVATAR_ERROR: string;
-    CONSENT: string;
-    CONSENT_ERROR: string;
     FILE: string;
     FILE_ERROR: string;
     FILE_SELECTED: string;
     WRONG_FILE: string;
     PICK_ERROR: string;
-    WINDOWS_REQUIRED: string;
     SECURE_CONTEXT_REQUIRED: string;
     PICKER_UNAVAILABLE: string;
     PREREQUISITES: string;
@@ -92,10 +86,6 @@ export type TranslationSchema = {
     RESTART_REQUIRED: string;
     INACTIVE: string;
     STARTING: string;
-    CONNECT_REQUIRED: string;
-    RUNNING: string;
-    LATEST: string;
-    CLAIMS: string;
     ACTIVE: string;
     CLAIM_FOUND: string;
     CLAIM_DEPLETED: string;
@@ -107,14 +97,13 @@ export type TranslationSchema = {
     CLAIM_SYNC_QUANTITY: string;
     CLAIM_SYNC_VERIFY: string;
     CLAIM_SYNC_RETRY: string;
-    CLAIM_JOURNAL_ERROR: string;
-    RECEIVED_ITEMS: string;
-    GLOBALS: string;
     STOP: string;
     START: string;
     ACTIVATE: string;
-    DECLINE: string;
-    ERROR: string;
+    PERMISSION_DENIED: string;
+    RESUME: string;
+    FORGET: string;
+    CLOSE: string;
   };
   TRANSACTIONS: {
     TITLE: string;

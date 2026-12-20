@@ -1,6 +1,5 @@
 import type { TranslationKey } from '@/i18n/types';
 import type { SidebarButtonType } from '@/shared/types/layout';
-import { chatTrackerMenu } from '@/shared/chat-tracker';
 
 type Translate = (key: TranslationKey) => string;
 
@@ -8,10 +7,8 @@ type MiningNavigationOptions = {
   hasCurrentSession: boolean;
   currentSessionId?: string;
   openCurrentSession: () => void;
-  openTrackerSettings: () => void;
-  trackerRunning: boolean;
-  toggleTracker: () => void;
-  openTrackerHelp: () => void;
+  /** Chat tracker group, built from `useChatTracker()`. */
+  trackerMenu: SidebarButtonType;
 };
 
 /** Build mining navigation and disable actions that do not match session state. */
@@ -21,10 +18,7 @@ export const miningButtons = (
     hasCurrentSession,
     currentSessionId,
     openCurrentSession,
-    openTrackerSettings,
-    trackerRunning,
-    toggleTracker,
-    openTrackerHelp,
+    trackerMenu,
   }: MiningNavigationOptions,
 ): SidebarButtonType[] => [
   {
@@ -55,13 +49,7 @@ export const miningButtons = (
         ]
       : [],
   },
-  chatTrackerMenu(t, {
-    running: trackerRunning,
-    onSettings: openTrackerSettings,
-    onTroubleshooting: openTrackerHelp,
-    onToggle: toggleTracker,
-    disabled: !currentSessionId,
-  }),
+  trackerMenu,
   {
     id: 'sessions-sessions',
     linkTo: '/mining/sessions',

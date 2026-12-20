@@ -21,7 +21,6 @@ type ClaimWrites = {
   deplete: (claimId: string, quantity: number) => Promise<ClaimResponse>;
   read: (claimId: string) => Promise<ClaimResponse | undefined>;
   publish: (claim: ClaimResponse) => Promise<void>;
-  onCreated: (claimId: string, persistedClaimId: string) => void;
   onError: (failure: ClaimSyncFailure) => void;
 };
 
@@ -50,34 +49,45 @@ export class ClaimPersistence {
 
   /** Restore open server claims once before chat delivery; retain live claims and retry failed reads. */
   initialize(
-    load: () => Promise<{ claims: ClaimResponse[]; catalogue: SessionLootResponse[] }>,
+    load: () => Promise<{
+      claims: ClaimResponse[];
+      catalogue: SessionLootResponse[];
+    }>,
   ): Promise<void> {
     if (this.initialization) return this.initialization;
 
-    this.initialization = load().then(({ claims, catalogue }) => {
-      for (const claim of [...claims].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
-        if (claim.depleted || this.tracker.active.some((entry) => entry.persistedId === claim.id)) continue;
+    this.initialization = load()
+      .then(({ claims, catalogue }) => {
+        for (const claim of [...claims].sort((a, b) =>
+          a.createdAt.localeCompare(b.createdAt),
+        )) {
+          if (
+            claim.depleted ||
+            this.tracker.active.some((entry) => entry.persistedId === claim.id)
+          )
+            continue;
 
-        const item = catalogue.find((entry) => entry.id === claim.itemId);
-        const types = item?.type.split('/') ?? [];
-        if (!types.includes('O') && !types.includes('E')) continue;
+          const item = catalogue.find((entry) => entry.id === claim.itemId);
+          const types = item?.type.split('/') ?? [];
+          if (!types.includes('O') && !types.includes('E')) continue;
 
-        const discovery: TrackedClaim = {
-          id: claim.id,
-          persistedId: claim.id,
-          resource: claim.item.name,
-          type: types.includes('O') ? 'Ore' : 'Enmatter',
-          status: 'active',
-          quantity: String(claim.qty),
-          tt: claim.value ?? '0',
-        };
-        this.tracker.active.push(discovery);
-        this.pending.set(discovery.id, { discovery, persistedId: claim.id });
-      }
-    }).catch((error: unknown) => {
-      this.initialization = undefined;
-      throw error;
-    });
+          const discovery: TrackedClaim = {
+            id: claim.id,
+            persistedId: claim.id,
+            resource: claim.item.name,
+            type: types.includes('O') ? 'Ore' : 'Enmatter',
+            status: 'active',
+            quantity: String(claim.qty),
+            tt: claim.value ?? '0',
+          };
+          this.tracker.active.push(discovery);
+          this.pending.set(discovery.id, { discovery, persistedId: claim.id });
+        }
+      })
+      .catch((error: unknown) => {
+        this.initialization = undefined;
+        throw error;
+      });
 
     return this.initialization;
   }
@@ -138,7 +148,6 @@ export class ClaimPersistence {
 
     job.persistedId = response.id;
     this.tracker.bindPersistedId(discovery.id, response.id);
-    api.onCreated(discovery.id, response.id);
   }
 
   /** Set the absolute extracted quantity on the known ID and retain totals on failure. */

@@ -3,21 +3,19 @@ import { toast } from 'sonner';
 import type { ChatEvent } from '@em-app/workers';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { ClaimTracker } from './claim-tracker';
-import type { ClaimResult, ClaimTransition } from '@/shared/types/claim';
+import type { ClaimTransition } from '@/shared/types/claim';
 
 /** Return an event handler that updates claims and shows notifications with consumer-provided icons. */
 export function useClaimNotifications(
   tracker: ClaimTracker,
   ResourceIcon: ComponentType<{ resource: string }>,
   persist: (transition: ClaimTransition, onDepleted: () => void) => void,
-  record?: (event: ChatEvent, result: ClaimResult | undefined) => void,
 ): (event: ChatEvent) => void {
   const { t } = useTranslations();
 
   /** Apply each event once and notify the user of claim transitions. */
   return (event) => {
     const result = tracker.process(event);
-    record?.(event, result);
     if (!result || result.kind === 'diagnostic' || result.kind === 'extracted')
       return;
 

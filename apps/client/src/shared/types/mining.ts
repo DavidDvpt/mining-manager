@@ -1,4 +1,3 @@
-import type { ClaimPersistence } from '@/shared/chat-tracker/claims/claim-persistence';
 import {
   EnhancerResponse,
   ExcavatorResponse,
@@ -31,14 +30,4 @@ export type MiningEquipment = {
   lots: UnstackableLotResponse[];
   enhancerStock: Record<string, number>;
   toolPurchasePrices?: Record<string, { tt: number; ttc: number }>;
-};
-
-/** Tracker settings request passed to the current mining route. */
-export type MiningOutletContext = {
-  claimPersistence?: ClaimPersistence;
-  trackerRequested: boolean;
-  onTrackerRequestHandled: () => void;
-  onTrackerRunningChange: (running: boolean) => void;
-  trackerToggleRequested: boolean;
-  onTrackerToggleHandled: () => void;
 };

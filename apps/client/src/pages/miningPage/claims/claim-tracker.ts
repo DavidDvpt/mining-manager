@@ -6,8 +6,6 @@ import { addDecimal } from '@/shared/utils/numbers';
 /** Track ordered chat events and return claim transitions without UI or persistence effects. */
 export class ClaimTracker {
   readonly active: TrackedClaim[] = [];
-  readonly finalized: TrackedClaim[] = [];
-  readonly diagnostics: string[] = [];
   private pendingDeed?: TrackedClaim['type'] | 'ambiguous';
   private lastExtracted?: string;
 
@@ -82,19 +80,16 @@ export class ClaimTracker {
     if (claim) claim.persistedId = persistedId;
   }
 
-  /** Move a pending depletion to the finalized collection after confirmation. */
+  /** Retire a pending depletion once the server confirmed it. */
   confirmDepletion(id: string): void {
     const index = this.active.findIndex(
       (claim) => claim.id === id && claim.status === 'finalizing',
     );
-    if (index < 0) return;
-    const [claim] = this.active.splice(index, 1);
-    this.finalized.push({ ...claim, status: 'depleted' });
+    if (index >= 0) this.active.splice(index, 1);
   }
 
-  /** Record an unresolvable correlation and return it for the caller. */
+  /** Report an event that cannot be correlated to a single claim. */
   private diagnostic(reason: string): ClaimResult {
-    this.diagnostics.push(reason);
     return { kind: 'diagnostic', reason };
   }
 }

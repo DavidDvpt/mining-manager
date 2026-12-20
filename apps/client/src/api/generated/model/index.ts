@@ -91,7 +91,6 @@ export * from './ownedStackableResponse.js';
 export * from './planetResponse.js';
 export * from './postApiV1Signup201.js';
 export * from './profileResponse.js';
-export * from './profileUpdateRequest.js';
 export * from './refinageRecipeRequirementResponse.js';
 export * from './refinageRecipeResponse.js';
 export * from './refinerDetailsResponse.js';
