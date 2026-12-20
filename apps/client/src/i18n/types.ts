@@ -33,6 +33,21 @@ export type TranslationSchema = {
     LOGOUT: string;
     ADJUST_STOCK: string;
   };
+  HOME_BILAN: {
+    STOCK: string;
+    PROFITS: string;
+    CATEGORY: string;
+    ACTIVITY: string;
+    TRADE: string;
+    MINING: string;
+    RUNNING: string;
+    RETURNED: string;
+    REFINAGE: string;
+    TOTAL: string;
+    LOADING: string;
+    ERROR: string;
+    EMPTY: string;
+  };
   STOCK_ADJUSTMENT: {
     ITEM: string;
     PLACEHOLDER: string;

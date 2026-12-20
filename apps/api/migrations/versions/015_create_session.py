@@ -80,6 +80,7 @@ def upgrade() -> None:
                 "GIFT",
                 "EXISTING_STOCK",
                 "GIVEN",
+                "ADJUSTMENT",
                 name="session_transaction_type_detail",
             ),
             nullable=True,
@@ -98,8 +99,8 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "type = 'BUY' OR type_detail IS NULL",
-            name="ck_session_transaction_type_detail_buy_only",
+            "type <> 'CONSUMED' OR type_detail IS NULL",
+            name="ck_session_transaction_type_detail_transaction_only",
         ),
         sa.CheckConstraint(
             "(type = 'BUY' AND status IS NULL) "

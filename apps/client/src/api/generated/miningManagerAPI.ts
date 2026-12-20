@@ -17,6 +17,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdjustStackableStockRequest,
   ClaimCollectionResponse,
   ClaimRequest,
   ClaimResponse,
@@ -69,6 +70,7 @@ import type {
   MiningEnhancerUsageResponse,
   MiningProducedLineResponse,
   MiningSessionListResponse,
+  OwnedStackableResponse,
   PlanetResponse,
   PostApiV1Signup201,
   ProfileResponse,
@@ -88,6 +90,7 @@ import type {
   UpdateTransactionStatusRequest,
   UpdateUnstackableLotRequest,
   UserResponse,
+  ValuationSummaryResponse,
   ZoneResponse
 } from './model';
 
@@ -448,6 +451,76 @@ export function useGetApiV1Me<TData = Awaited<ReturnType<typeof getApiV1Me>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetApiV1MeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Return the user's stock values and cumulative profit summary.
+ * @summary Get Valuations Summary
+ */
+export const getApiV1ValuationsSummary = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ValuationSummaryResponse>(
+      {url: `/api/v1/valuations/summary`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetApiV1ValuationsSummaryQueryKey = () => {
+    return [
+    `/api/v1/valuations/summary`
+    ] as const;
+    }
+
+
+export const getGetApiV1ValuationsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1ValuationsSummary>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1ValuationsSummary>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiV1ValuationsSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1ValuationsSummary>>> = ({ signal }) => getApiV1ValuationsSummary(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1ValuationsSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApiV1ValuationsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1ValuationsSummary>>>
+export type GetApiV1ValuationsSummaryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get Valuations Summary
+ */
+
+export function useGetApiV1ValuationsSummary<TData = Awaited<ReturnType<typeof getApiV1ValuationsSummary>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1ValuationsSummary>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApiV1ValuationsSummaryQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -4019,6 +4092,145 @@ export const usePostApiV1RefinageRefine = <TError = ErrorType<HTTPValidationErro
         TContext
       > => {
       return useMutation(getPostApiV1RefinageRefineMutationOptions(options));
+    }
+
+/**
+ * List owned stackable items, including fully reserved stock.
+ * @summary Get Adjustment Items
+ */
+export const getApiV1TransactionAdjustmentItems = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<OwnedStackableResponse[]>(
+      {url: `/api/v1/transaction/adjustment/items`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetApiV1TransactionAdjustmentItemsQueryKey = () => {
+    return [
+    `/api/v1/transaction/adjustment/items`
+    ] as const;
+    }
+
+
+export const getGetApiV1TransactionAdjustmentItemsQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1TransactionAdjustmentItems>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1TransactionAdjustmentItems>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiV1TransactionAdjustmentItemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1TransactionAdjustmentItems>>> = ({ signal }) => getApiV1TransactionAdjustmentItems(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1TransactionAdjustmentItems>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApiV1TransactionAdjustmentItemsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1TransactionAdjustmentItems>>>
+export type GetApiV1TransactionAdjustmentItemsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get Adjustment Items
+ */
+
+export function useGetApiV1TransactionAdjustmentItems<TData = Awaited<ReturnType<typeof getApiV1TransactionAdjustmentItems>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiV1TransactionAdjustmentItems>>, TError, TData>, request?: SecondParameter<typeof customInstance>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApiV1TransactionAdjustmentItemsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Adjust an owned stackable stock total and record the difference.
+ * @summary Adjust Stackable Stock
+ */
+export const postApiV1TransactionAdjustment = (
+    adjustStackableStockRequest: BodyType<AdjustStackableStockRequest>,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/v1/transaction/adjustment`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: adjustStackableStockRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPostApiV1TransactionAdjustmentMutationKey = () => ['postApiV1TransactionAdjustment'] as const;
+
+export const getPostApiV1TransactionAdjustmentMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1TransactionAdjustment>>, TError,PostApiV1TransactionAdjustmentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiV1TransactionAdjustment>>, TError,PostApiV1TransactionAdjustmentMutationVariables, TContext> => {
+
+const mutationKey = getPostApiV1TransactionAdjustmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1TransactionAdjustment>>, PostApiV1TransactionAdjustmentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiV1TransactionAdjustment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiV1TransactionAdjustmentMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1TransactionAdjustment>>>
+    export type PostApiV1TransactionAdjustmentMutationBody = BodyType<AdjustStackableStockRequest>
+    export type PostApiV1TransactionAdjustmentMutationError = ErrorType<HTTPValidationError>
+    export type PostApiV1TransactionAdjustmentMutationVariables = {data: BodyType<AdjustStackableStockRequest>}
+
+    /**
+ * @summary Adjust Stackable Stock
+ */
+export const usePostApiV1TransactionAdjustment = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1TransactionAdjustment>>, TError,PostApiV1TransactionAdjustmentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof postApiV1TransactionAdjustment>>,
+        TError,
+        PostApiV1TransactionAdjustmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostApiV1TransactionAdjustmentMutationOptions(options));
     }
 
 /**

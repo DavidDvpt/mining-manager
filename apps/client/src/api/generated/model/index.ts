@@ -3,6 +3,7 @@
  * Do not edit manually.
  */
 
+export * from './adjustStackableStockRequest.js';
 export * from './claimCollectionResponse.js';
 export * from './claimRequest.js';
 export * from './claimResponse.js';
@@ -77,6 +78,7 @@ export * from './itemValuationResponse.js';
 export * from './lotCollectionResponse.js';
 export * from './lotResponse.js';
 export * from './lotValuationResponse.js';
+export * from './materialCategoryValuationResponse.js';
 export * from './materialDetailsResponse.js';
 export * from './materialResponse.js';
 export * from './materialTypeResponse.js';
@@ -85,6 +87,7 @@ export * from './miningEnhancerUsageResponse.js';
 export * from './miningProducedLineResponse.js';
 export * from './miningSessionCostResponse.js';
 export * from './miningSessionListResponse.js';
+export * from './ownedStackableResponse.js';
 export * from './planetResponse.js';
 export * from './postApiV1Signup201.js';
 export * from './profileResponse.js';
@@ -115,5 +118,7 @@ export * from './updateUnstackableLotRequest.js';
 export * from './userResponse.js';
 export * from './validationError.js';
 export * from './validationErrorCtx.js';
+export * from './valuationProfitSummaryResponse.js';
 export * from './valuationSessionType.js';
+export * from './valuationSummaryResponse.js';
 export * from './zoneResponse.js';

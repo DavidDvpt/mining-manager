@@ -15,6 +15,7 @@ from api.schemas import (
     ItemValuationResponse,
     SessionLotsValuationResponse,
 )
+from api.schemas.valuation_summary_schema import ValuationSummaryResponse
 from api.schemas.valuation_schema import ValuationSessionType
 from api.services import ValuationService, get_valuation_service
 
@@ -27,6 +28,18 @@ def valuation_service_dependency(
     """Build the valuation service dependency from the current DB session."""
 
     return get_valuation_service(session)
+
+
+@router.get("/summary", response_model=ValuationSummaryResponse)
+async def get_valuation_summary(
+    current_user: CurrentUser,
+    service: Annotated[ValuationService, Depends(valuation_service_dependency)],
+) -> ValuationSummaryResponse:
+    """Return the user's stock values and cumulative profit summary."""
+
+    return ValuationSummaryResponse.model_validate(
+        await service.get_summary(user_id=current_user["id"])
+    )
 
 
 @router.get("/item/{item_id}", response_model=ItemValuationResponse)

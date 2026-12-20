@@ -1,10 +1,11 @@
 """Persistence operations for named transaction sessions."""
 
+from collections.abc import Collection
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -25,6 +26,35 @@ class SessionTransactionRepository:
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def get_amount_totals(
+        self,
+        *,
+        user_id: UUID,
+        transaction_origin_sell_session_ids: Collection[UUID],
+    ) -> list[tuple[SessionTransactionType, SessionTransactionStatus | None, Decimal, Decimal, Decimal]]:
+        """Aggregate amounts, limiting SELL rows to transaction-origin lots."""
+        statement = (
+            select(
+                SessionTransaction.type,
+                SessionTransaction.status,
+                func.sum(SessionTransaction.tt),
+                func.coalesce(func.sum(SessionTransaction.fee), 0),
+                func.sum(SessionTransaction.ttc),
+            )
+            .join(Session, Session.id == SessionTransaction.session_id)
+            .where(
+                Session.user_id == user_id,
+                or_(
+                    SessionTransaction.type != SessionTransactionType.SELL,
+                    SessionTransaction.session_id.in_(
+                        transaction_origin_sell_session_ids
+                    ),
+                ),
+            )
+            .group_by(SessionTransaction.type, SessionTransaction.status)
+        )
+        return list((await self._session.execute(statement)).tuples().all())
 
     async def create_buy(
         self,

@@ -175,6 +175,11 @@ class SessionMiningService:
             finder_tier=finder_tier,
         )
 
+    async def get_profit_ttc(self, *, user_id: UUID) -> Decimal:
+        """Return the same total TTC profit as the mining sessions list."""
+        summaries = await self.list_sessions(user_id=user_id)
+        return sum((row["gain_ttc"] - row["cost_ttc"] for row in summaries), Decimal(0))
+
     async def list_sessions(self, *, user_id: UUID) -> list[dict]:
         """Summarize costs and produced lot valuations for owned mining sessions."""
 

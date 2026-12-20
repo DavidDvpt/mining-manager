@@ -23,7 +23,7 @@ async def test_get_material_stock_delegates_to_one_grouped_lot_query():
             ]
         )
     )
-    service = StorageService(lot_service, material_service)
+    service = StorageService(lot_service, material_service, SimpleNamespace())
     user_id = uuid4()
 
     stock = await service.get_material_stock(user_id=user_id)
@@ -46,7 +46,7 @@ async def test_get_material_stock_for_item_delegates_to_one_scalar_lot_query():
     material_service = SimpleNamespace(
         get_by_id=AsyncMock(return_value=SimpleNamespace(id=material_id))
     )
-    service = StorageService(lot_service, material_service)
+    service = StorageService(lot_service, material_service, SimpleNamespace())
 
     stock = await service.get_material_stock_for_item(
         user_id=user_id,

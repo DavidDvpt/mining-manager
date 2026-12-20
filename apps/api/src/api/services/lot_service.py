@@ -41,6 +41,20 @@ class LotService:
             user_id=user_id, session_ids=session_ids
         )
 
+    async def get_transaction_origin_sell_session_ids(
+        self, *, user_id: UUID
+    ) -> list[UUID]:
+        """Return sales whose consumed lots all originate from transactions."""
+
+        return await self._repository.get_transaction_origin_sell_session_ids(
+            user_id=user_id
+        )
+
+    async def get_transaction_lot_profit(self, *, user_id: UUID) -> Decimal:
+        """Return realized profit accumulated across owned transaction lots."""
+
+        return await self._repository.get_transaction_lot_profit(user_id=user_id)
+
     async def create_lot(
         self,
         *,
@@ -158,6 +172,12 @@ class LotService:
             user_id=user_id,
             item_id=item_id,
         )
+
+    async def get_total_quantities(
+        self, *, user_id: UUID, item_ids: Collection[UUID]
+    ) -> dict[UUID, int]:
+        """Return total owned stock grouped by item, including reservations."""
+        return await self._repository.get_total_quantities(user_id=user_id, item_ids=item_ids)
 
     async def get_available_quantities(
         self, *, user_id: UUID, item_ids: Collection[UUID]

@@ -4,11 +4,12 @@ from collections.abc import Collection
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from api.db.models import (
+    Economy,
     EnhancerLot,
     Item,
     Lot,
@@ -48,6 +49,87 @@ class LotRepository:
             )
         )
         return list((await self._session.execute(statement)).tuples().all())
+
+    async def get_transaction_origin_sell_session_ids(
+        self, *, user_id: UUID
+    ) -> list[UUID]:
+        """Return sell sessions whose consumed lots all have transaction origins."""
+
+        has_transaction_lot = (
+            select(1)
+            .select_from(SessionLine)
+            .join(Lot, Lot.id == SessionLine.lot_id)
+            .where(
+                SessionLine.session_id == SessionTransaction.session_id,
+                SessionLine.type == SessionLineType.CONSUMED,
+                Lot.user_id == user_id,
+                Lot.type == LotType.TRANSACTION,
+            )
+            .exists()
+        )
+        has_non_transaction_lot = (
+            select(1)
+            .select_from(SessionLine)
+            .outerjoin(Lot, Lot.id == SessionLine.lot_id)
+            .where(
+                SessionLine.session_id == SessionTransaction.session_id,
+                SessionLine.type == SessionLineType.CONSUMED,
+                or_(
+                    SessionLine.lot_id.is_(None),
+                    Lot.user_id != user_id,
+                    Lot.type != LotType.TRANSACTION,
+                ),
+            )
+            .exists()
+        )
+        statement = (
+            select(SessionTransaction.session_id)
+            .join(Session, Session.id == SessionTransaction.session_id)
+            .where(
+                Session.user_id == user_id,
+                SessionTransaction.type == SessionTransactionType.SELL,
+                has_transaction_lot,
+                ~has_non_transaction_lot,
+            )
+        )
+        return list((await self._session.scalars(statement)).all())
+
+    async def get_transaction_lot_profit(self, *, user_id: UUID) -> Decimal:
+        """Sum realized gain across transaction lots from their original TT basis."""
+
+        statement = (
+            select(
+                func.coalesce(
+                    func.sum(
+                        Lot.final_valuation
+                        - SessionLine.quantity * Economy.tt
+                        - (
+                            SessionTransaction.ttc
+                            - func.coalesce(SessionTransaction.fee, 0)
+                            - SessionTransaction.tt
+                        )
+                    ),
+                    0,
+                )
+            )
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
+            .join(Session, Session.id == SessionLine.session_id)
+            .join(
+                SessionTransaction,
+                SessionTransaction.session_id == SessionLine.session_id,
+            )
+            .join(Economy, Economy.item_id == SessionLine.item_id)
+            .where(
+                Lot.user_id == user_id,
+                Lot.type == LotType.TRANSACTION,
+                Session.user_id == user_id,
+                SessionLine.type == SessionLineType.PRODUCED,
+                SessionTransaction.type == SessionTransactionType.BUY,
+                SessionLine.quantity.is_not(None),
+                Economy.tt.is_not(None),
+            )
+        )
+        return (await self._session.scalar(statement)) or Decimal(0)
 
     async def create(
         self,
@@ -402,6 +484,27 @@ class LotRepository:
             maintain_column_froms=True,
         )
         return int(await self._session.scalar(statement) or 0)
+
+    async def get_total_quantities(
+        self, *, user_id: UUID, item_ids: Collection[UUID]
+    ) -> dict[UUID, int]:
+        """Return owned active quantities, including reserved units, by item."""
+
+        if not item_ids:
+            return {}
+        statement = (
+            select(SessionLine.item_id, func.sum(Lot.qty))
+            .select_from(Lot)
+            .join(SessionLine, SessionLine.id == Lot.origin_id)
+            .where(
+                Lot.user_id == user_id,
+                SessionLine.item_id.in_(item_ids),
+                Lot.is_active.is_(True),
+            )
+            .group_by(SessionLine.item_id)
+        )
+        rows = (await self._session.execute(statement)).all()
+        return {item_id: int(quantity) for item_id, quantity in rows if item_id is not None}
 
     async def get_available_quantities(
         self, *, user_id: UUID, item_ids: Collection[UUID]

@@ -15,7 +15,7 @@ export function formatDecimalValue(value: unknown, decimalCount = 2): string {
   return `${integerPart},${paddedFraction}`;
 }
 
-/** Round a decimal to five places and remove insignificant trailing zeroes. */
+/** Round to a configurable number of places and remove trailing zeroes. */
 export function formatRoundedDecimalValue(
   value: number,
   decimalPlaces = 2,

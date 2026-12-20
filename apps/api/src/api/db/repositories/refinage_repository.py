@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db.models import (
@@ -25,6 +26,17 @@ class RefinageRepository:
         """Store the request-scoped database session."""
 
         self._session = session
+
+    async def get_total_decay(self, *, user_id: UUID) -> Decimal:
+        """Sum recorded decay on owned refining sessions."""
+        statement = (
+            select(func.coalesce(func.sum(SessionLineDecay.decay_tt), 0))
+            .join(SessionLine, SessionLine.id == SessionLineDecay.session_line_id)
+            .join(Session, Session.id == SessionLine.session_id)
+            .join(SessionRefinage, SessionRefinage.session_id == Session.id)
+            .where(Session.user_id == user_id)
+        )
+        return await self._session.scalar(statement) or Decimal(0)
 
     async def create_mining_session(
         self, *, user_id: UUID, recipe_id: UUID, quantity: int,

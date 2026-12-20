@@ -42,6 +42,28 @@ class SessionTransactionService:
         self._lot_service = lot_service
         self._material_service = material_service
 
+    async def get_sales_status_totals(self, *, user_id: UUID) -> dict[str, Decimal]:
+        """Calculate running margins and returned fees for transaction-lot sales."""
+        totals = {"running": Decimal(0), "returned": Decimal(0)}
+        transaction_sell_sessions = (
+            await self._lot_service.get_transaction_origin_sell_session_ids(
+                user_id=user_id
+            )
+        )
+        amounts = await self._repository.get_amount_totals(
+            user_id=user_id,
+            transaction_origin_sell_session_ids=transaction_sell_sessions,
+        )
+        for kind, status, tt, fee, ttc in amounts:
+            if kind is not SessionTransactionType.SELL:
+                continue
+
+            if status is SessionTransactionStatus.RUNNING:
+                totals["running"] += ttc - fee - tt
+            elif status is SessionTransactionStatus.RETURNED:
+                totals["returned"] -= fee
+        return totals
+
     async def adjust_stackable_stock(
         self, *, user_id: UUID, item_id: UUID, quantity: int, expected_quantity: int
     ) -> Session | None:

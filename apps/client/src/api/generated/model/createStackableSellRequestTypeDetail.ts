@@ -14,4 +14,5 @@ export const CreateStackableSellRequestTypeDetail = {
   GIFT: 'GIFT',
   EXISTING_STOCK: 'EXISTING_STOCK',
   GIVEN: 'GIVEN',
+  ADJUSTMENT: 'ADJUSTMENT',
 } as const;

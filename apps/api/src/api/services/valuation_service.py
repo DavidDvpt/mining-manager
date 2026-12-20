@@ -12,6 +12,17 @@ from api.db.repositories import ItemRepository
 from api.db.repositories.item_repository import ItemCatalogueType
 from api.db.repositories.valuation_repository import ValuationRepository
 from api.schemas.valuation_schema import ValuationSessionType
+from api.services.lot_service import LotService, get_lot_service
+from api.services.refinage_service import RefinageService, get_refinage_service
+from api.services.session_mining_service import (
+    SessionMiningService,
+    get_session_mining_service,
+)
+from api.services.session_transaction_service import (
+    SessionTransactionService,
+    get_session_transaction_service,
+)
+from api.services.storage_service import StorageService, get_storage_service
 
 
 def _decimal_value(value: object | None) -> Decimal:
@@ -31,11 +42,51 @@ class ValuationService:
         self,
         repository: ValuationRepository,
         item_repository: ItemRepository,
+        storage_service: StorageService | None = None,
+        transaction_service: SessionTransactionService | None = None,
+        mining_service: SessionMiningService | None = None,
+        refinage_service: RefinageService | None = None,
+        lot_service: LotService | None = None,
     ) -> None:
-        """Store repositories needed for valuation and item existence checks."""
+        """Store valuation persistence and the domain services it summarizes."""
 
         self._repository = repository
         self._item_repository = item_repository
+        self._storage_service = storage_service
+        self._transaction_service = transaction_service
+        self._mining_service = mining_service
+        self._refinage_service = refinage_service
+        self._lot_service = lot_service
+
+    async def get_summary(self, *, user_id: UUID) -> dict[str, object]:
+        """Return owned stock valuations and cumulative profit totals."""
+
+        if (
+            self._storage_service is None
+            or self._transaction_service is None
+            or self._mining_service is None
+            or self._refinage_service is None
+            or self._lot_service is None
+        ):
+            raise RuntimeError("Summary services are not configured")
+
+        stock = await self._storage_service.get_material_stock_valuation(
+            user_id=user_id
+        )
+        profits = await self._transaction_service.get_sales_status_totals(
+            user_id=user_id
+        )
+        profits["trade"] = await self._lot_service.get_transaction_lot_profit(
+            user_id=user_id
+        )
+        profits["mining"] = await self._mining_service.get_profit_ttc(
+            user_id=user_id
+        )
+        profits["refinage"] = -await self._refinage_service.get_cost_ttc(
+            user_id=user_id
+        )
+        profits["total"] = sum(profits.values(), Decimal(0))
+        return {"stock": stock, "profits": profits}
 
     async def get_item_valuation(
         self,
@@ -213,4 +264,9 @@ def get_valuation_service(session: AsyncSession) -> ValuationService:
     return ValuationService(
         repository=ValuationRepository(session),
         item_repository=ItemRepository(session),
+        storage_service=get_storage_service(session),
+        transaction_service=get_session_transaction_service(session),
+        mining_service=get_session_mining_service(session),
+        refinage_service=get_refinage_service(session),
+        lot_service=get_lot_service(session),
     )

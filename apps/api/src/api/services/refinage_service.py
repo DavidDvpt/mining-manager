@@ -26,6 +26,10 @@ class RefinageService:
         self._recipes = RefinageRecipeService(RefinageRecipeRepository(session))
         self._refinage = RefinageRepository(session)
 
+    async def get_cost_ttc(self, *, user_id: UUID) -> Decimal:
+        """Return the user's total refining decay cost as a positive amount."""
+        return await self._refinage.get_total_decay(user_id=user_id)
+
     @staticmethod
     def _calculate_decay(decay_value: Decimal | None, quantity: int) -> Decimal:
         """Return catalogue decay for the click count, rejecting an unknown decay."""
