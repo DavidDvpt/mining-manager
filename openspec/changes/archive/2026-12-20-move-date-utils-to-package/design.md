@@ -2,7 +2,7 @@
 
 ## Context
 
-Le package `packages/utils` exporte déjà ses modules depuis son entrée publique. `DateCell` accepte une locale facultative et traite les dates absentes ou invalides avant leur affichage.
+Le package `packages/utils` est créé pour exposer les modules utilitaires depuis une entrée publique commune. `DateCell` accepte une locale facultative et traite les dates absentes ou invalides avant leur affichage.
 
 ## Goals / Non-Goals
 
@@ -17,7 +17,8 @@ Le package `packages/utils` exporte déjà ses modules depuis son entrée publiq
 
 ## Decisions
 
-- Ajouter `formatDate` à `packages/utils/date.ts` (ou au module date existant) et l’exporter via `packages/utils`.
+- Exporter `formatDate`, `toSlug` et `valueOrDash` depuis `packages/utils/src/index.ts` via `@em-app/utils`.
+- Utiliser les dépendances npm du workspace et synchroniser toutes les références TypeScript avec `nx sync`, notamment celle du `tsconfig.json` racine.
 - Faire recevoir à `formatDate` une valeur date et une locale, avec le même résultat de `toLocaleDateString`.
 - Dans `DateCell`, convertir et valider la valeur avant d’appeler le helper. Les valeurs vides et invalides gardent leur rendu actuel.
 - Remplacer les usages du helper dans le client et supprimer son ancien module et son export.
