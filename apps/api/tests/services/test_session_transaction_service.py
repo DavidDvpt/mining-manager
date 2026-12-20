@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -565,7 +565,7 @@ async def test_get_running_transactions_exposes_reserved_lots(service):
         tt=Decimal(10),
         fee=Decimal("0.1"),
         ttc=Decimal(12),
-        session=SimpleNamespace(started_at=date(2026, 1, 2), lines=[line]),
+        session=SimpleNamespace(started_at=datetime(2026, 1, 2, 10, 30), lines=[line]),
     )
     service._repository.get_running_transactions.return_value = [transaction]
 
@@ -577,6 +577,7 @@ async def test_get_running_transactions_exposes_reserved_lots(service):
     assert result[0].fee == Decimal("0.1")
     assert result[0].lots[0].lot_id == lot_id
     assert result[0].lots[0].quantity == 2
+    assert result[0].created_at == datetime(2026, 1, 2).date()
 
 async def test_create_sold_stackable_sale_settles_gain(service):
     user_id, item_id, lot_id = uuid4(), uuid4(), uuid4()

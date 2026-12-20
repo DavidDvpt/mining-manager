@@ -37,7 +37,7 @@
 ## 5. Suppression de l'ancien code et intégration
 
 - [x] 5.1 Supprimer `apps/client/src/shared/chat-tracker/`, y compris le journal `mining-chat-journal.ts` et `ChatTrackerFormModal.spec.tsx`. Vérifier par grep qu'il ne reste aucune occurrence de `shared/chat-tracker`, `mining-chat-journal` ni `MiningChatTracker` dans `apps/client/src`.
-- [ ] 5.2 Lancer `npx nx run-many -t typecheck lint test -p client workers` et `npx nx run api:test`. Tout doit passer.
+- [x] 5.2 Lancer `npx nx run-many -t typecheck lint test -p client workers` et `npx nx run api:test`. Tout doit passer.
 - [x] 5.3 Créer `scripts/fake-chat-log.mjs` (Node, sans dépendance). Paramètres : chemin du fichier, scénario `one-claim` ou `two-claims`, intervalle en ms. Le script ajoute au fichier les mêmes lignes que les tests 4.4, au format réel du jeu. Vérifier que `node scripts/fake-chat-log.mjs /tmp/chat.log two-claims 500` fait grossir le fichier ligne par ligne et s'arrête à la fin du scénario.
 - [ ] 5.4 Vérification manuelle dans Chrome. Choisir le `chat.log` alimenté par `scripts/fake-chat-log.mjs` et voir le suivi actif. Lancer le scénario `two-claims` et voir les notifications, avec les claims fermés un par un. Arrêter puis redémarrer depuis le menu sur une autre sous-route mining. Recharger l'application et voir la reprise automatique. Redémarrer le navigateur et voir « Reprendre » ou la reprise automatique. Oublier le fichier et vérifier qu'il n'y a plus de reprise.
 
