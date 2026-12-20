@@ -21,7 +21,8 @@ control scripts to `ser5:/home/davserv/scripts/` and the production Compose
 file to `/opt/docker/mining-manager.yaml` using `rsync` over SSH. The copied
 scripts are made executable.
 
-The script creates locally:
+The script publishes these images straight to Docker Hub (`buildx --push`); they
+are not loaded into the local Docker image store:
 
 - `lamouche42/mining-manager-api:0.1.0`
 - `lamouche42/mining-manager-frontend:0.1.0`
@@ -48,10 +49,15 @@ The Bitwarden project must provide these runtime secret names:
 - `JWT_REFRESH_SECRET` (optional)
 - `INTERNAL_API_TOKEN` (optional)
 
-`CORS_ORIGINS`, `IMAGE_TAG` and `DOCKERHUB_NAMESPACE` are non-secret Compose
-configuration. They can be exported in the server shell or set in the command
-environment; the compose defaults the namespace to `lamouche42` and the tag to
-`latest`.
+`IMAGE_TAG` and `DOCKERHUB_NAMESPACE` are non-secret Compose configuration. They
+can be exported in the server shell or set in the command environment; the tag
+can also be passed as the first argument of the start script. The namespace
+defaults to `lamouche42` and the tag to `latest`.
+
+`CORS_ORIGINS` is not secret either, but it must be defined in the Bitwarden
+project: the start script runs `bws run --no-inherit-env` and forwards only
+`IMAGE_TAG` and `DOCKERHUB_NAMESPACE`, so a value exported in the server shell is
+ignored. It defaults to `http://mining-manager`.
 
 The build script installs `docker/prod/mining-manager.compose.prod.yaml` as
 `/opt/docker/mining-manager.yaml`. Make sure `ser5-network` already exists,

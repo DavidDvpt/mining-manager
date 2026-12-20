@@ -1,5 +1,9 @@
 # New Nx Repository
 
+## Production deployment
+
+See [docker/prod/README.md](docker/prod/README.md) to build, publish and run the production images.
+
 ## Frontend form conventions
 
 All application forms must use the shared form stack:
