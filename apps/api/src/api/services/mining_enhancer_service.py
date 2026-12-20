@@ -1,6 +1,7 @@
 """Validate equipped enhancers and describe their inventory and usage."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +20,8 @@ class MiningEnhancerUsage:
     item: Item
     stock: int
     used: int
+    unit_tt: Decimal | None = None
+    unit_ttc: Decimal | None = None
 
 
 class MiningEnhancerService:

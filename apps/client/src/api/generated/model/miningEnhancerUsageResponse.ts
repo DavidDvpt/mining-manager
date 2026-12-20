@@ -12,4 +12,6 @@ export interface MiningEnhancerUsageResponse {
   item: ItemSummaryResponse;
   quantity: number;
   stock: number;
+  unitTt?: string | null;
+  unitTtc?: string | null;
 }

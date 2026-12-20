@@ -69,6 +69,7 @@ def test_close_mining_session_maps_payload_to_service(monkeypatch):
             }
         ],
         "produced": [{"lineId": str(produced_line_id), "quantity": 7}],
+        "enhancers": [{"itemId": str(produced_line_id), "quantity": 3}],
     }
     try:
         with TestClient(app) as client:
@@ -95,6 +96,7 @@ def test_close_mining_session_maps_payload_to_service(monkeypatch):
         },
         "amplifier_tts": {amplifier_line_id: Decimal("12.50")},
         "produced_quantities": {produced_line_id: 7},
+        "enhancer_quantities": {produced_line_id: 3},
     }
 
 

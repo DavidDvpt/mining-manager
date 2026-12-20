@@ -414,6 +414,24 @@ class SessionLineService:
             )
         return used + delta
 
+    async def set_mining_enhancer_quantities(
+        self, *, session: Session, user_id: UUID, quantities: dict[UUID, int],
+    ) -> None:
+        """Move each equipped enhancer counter to its confirmed value, releasing stock first."""
+
+        recorded = self.get_mining_enhancer_quantities(
+            self.get_mining_enhancer_lines(session.lines)
+        )
+        if not quantities.keys() <= recorded.keys():
+            raise UnprocessingError("The enhancer is not equipped in this session")
+        deltas = {item_id: quantity - recorded[item_id] for item_id, quantity in quantities.items()}
+        for item_id, delta in sorted(deltas.items(), key=lambda entry: (entry[1], entry[0])):
+            step = 1 if delta > 0 else -1
+            for _ in range(abs(delta)):
+                await self.adjust_mining_enhancer(
+                    session=session, user_id=user_id, item_id=item_id, delta=step,
+                )
+
     async def finalize_mining_enhancers(
         self, *, user_id: UUID, lines: list[SessionLine],
     ) -> None:

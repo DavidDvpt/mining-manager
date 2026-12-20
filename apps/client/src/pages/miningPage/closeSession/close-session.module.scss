@@ -1,3 +1,5 @@
+@use '../../../styles/mixin';
+
 .form,
 .group {
   display: flex;
@@ -9,69 +11,34 @@
   margin: 0;
 }
 
-.field {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+.list {
+  @include mixin.data-list;
 
-  > label {
-    flex: 1 1 10rem;
-    min-width: 0;
-  }
-
-  > div {
-    flex: 0 1 5.5rem;
-    min-width: 0;
-  }
-
-  > p {
-    flex-basis: 100%;
-  }
+  flex: none;
 }
 
-.itemLabel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+.labelCell.labelCell {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.itemLabel .itemImage {
+.itemImage {
   width: 2.75rem;
   height: 2.75rem;
 }
 
-.stock {
-  color: var(--text-muted);
-}
-
-.gainGroup,
-.gainLines {
-  display: flex;
-  flex-direction: column;
-}
-
-.gainGroup {
-  gap: 0.7rem;
-}
-
-.gainLines {
-  gap: 0.3rem;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.value {
-  flex: 0 0 5rem;
-  text-align: right;
+.totals {
+  margin: 0;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  dd {
+    margin: 0;
+  }
 }

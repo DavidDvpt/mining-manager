@@ -188,7 +188,9 @@ class LotRepository:
             select(Lot)
             .join(SessionLine, SessionLine.id == Lot.origin_id)
             .options(
-                joinedload(Lot.origin).joinedload(SessionLine.item),
+                joinedload(Lot.origin).joinedload(SessionLine.item).options(
+                    joinedload(Item.enhancer), joinedload(Item.economy)
+                ),
                 joinedload(Lot.tool_lot),
             )
             .where(Lot.id == lot_id, Lot.user_id == user_id)

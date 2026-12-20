@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useTranslations } from '@/i18n/useTranslations';
@@ -11,6 +12,7 @@ import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { ModalForm } from '@em-app/form-rhf';
 import { Modal } from '@em-app/ui';
 import { CostSection } from './CostSection';
+import { CostTotals } from './CostTotals';
 import { GainSection } from './GainSection';
 import {
   closeSessionSchema,
@@ -31,6 +33,13 @@ export function CloseSessionModal({
   const mutation = usePatchApiV1MiningSessionIdClose();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const [initialEnhancers] = useState(() =>
+    Object.fromEntries(
+      [...session.finderEnhancers, ...session.excavatorEnhancers].map(
+        (entry) => [entry.item.id, entry.quantity],
+      ),
+    ),
+  );
   /** Persist final values, keeping the modal open and displaying the error on failure. */
   async function submit(values: CloseSessionValues) {
     try {
@@ -44,6 +53,12 @@ export function CloseSessionModal({
           produced: Object.entries(values.produced).map(
             ([lineId, quantity]) => ({ lineId, quantity }),
           ),
+          // Only corrected counters are sent, so later tracker updates are kept.
+          enhancers: Object.entries(values.enhancers)
+            .filter(
+              ([itemId, quantity]) => quantity !== initialEnhancers[itemId],
+            )
+            .map(([itemId, quantity]) => ({ itemId, quantity })),
         },
       });
       await client.invalidateQueries({
@@ -95,6 +110,7 @@ export function CloseSessionModal({
             0,
           ]),
         ),
+        enhancers: initialEnhancers,
         produced: Object.fromEntries(
           lines.data.map((line) => [line.id, line.qty ?? 0]),
         ),
@@ -111,12 +127,16 @@ export function CloseSessionModal({
         <p role="alert">
           {mutation.error.message === 'Tool decay exceeds the available TT'
             ? t('MINING.CLOSE_DECAY_EXCEEDS_TT')
-            : mutation.error.message ===
-                'Insufficient reserved quantity'
+            : [
+                  'Insufficient reserved quantity',
+                  'Insufficient enhancer quantity available',
+                  'Invalid enhancer quantity',
+                ].includes(mutation.error.message)
               ? t('MINING.CLOSE_ENHANCER_INSUFFICIENT')
               : t('MINING.CLOSE_ERROR')}
         </p>
       )}
+      <CostTotals session={session} />
     </ModalForm>
   );
 }

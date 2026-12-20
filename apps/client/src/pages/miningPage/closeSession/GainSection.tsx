@@ -1,11 +1,8 @@
 import { classify, types } from '../current/lootPanel/classifyMaterial';
-import { useFormContext, useWatch } from 'react-hook-form';
 import type { MiningProducedLineResponse } from '@/api/generated/model';
 import { Section } from '@/shared/components';
-import { CloseSessionRow } from './CloseSessionRow';
-import type { CloseSessionValues } from './closeSessionSchema';
+import { CloseSessionList } from './CloseSessionList';
 import styles from './close-session.module.scss';
-import { formatRoundedDecimalValue } from '@/shared';
 
 /** Render each produced quantity with its live TT value. */
 export function GainSection({
@@ -13,53 +10,33 @@ export function GainSection({
 }: {
   lines: MiningProducedLineResponse[];
 }) {
-  const { control } = useFormContext<CloseSessionValues>();
-  const quantities = useWatch({ control, name: 'produced' });
-
   return (
     <Section className={styles.section} aria-labelledby="close-gain-title">
       <h2 id="close-gain-title">Gains</h2>
       {(['unrefined', 'refined'] as const).map((group) => {
-        const groupLines = lines.filter(
-          (line) => classify(line.materialType).group === group,
-        );
-        if (!groupLines.length) return null;
+        const selected = lines
+          .filter((line) => classify(line.materialType).group === group)
+          .sort(
+            (a, b) =>
+              types.indexOf(classify(a.materialType).type) -
+                types.indexOf(classify(b.materialType).type) ||
+              (a.item?.name ?? '').localeCompare(b.item?.name ?? ''),
+          );
+        if (!selected.length) return null;
         return (
-          <div key={group} className={styles.gainGroup}>
-            {types.map((type) => {
-              const selected = groupLines
-                .filter((line) => classify(line.materialType).type === type)
-                .sort((a, b) =>
-                  (a.item?.name ?? '').localeCompare(b.item?.name ?? ''),
-                );
-
-              if (!selected.length) return null;
-              return (
-                <div key={type} className={styles.gainGroup}>
-                  <div className={styles.gainLines}>
-                    {selected.map((line) => (
-                      <CloseSessionRow
-                        key={line.id}
-                        name={`produced.${line.id}`}
-                        itemName={line.item?.name ?? 'Ressource'}
-                        imageId={line.item?.imgId ?? null}
-                        step={1}
-                        tt={
-                          line.unitTt == null
-                            ? '—'
-                            : formatRoundedDecimalValue(
-                                Number(line.unitTt) *
-                                  (quantities?.[line.id] ?? 0),
-                                5,
-                              )
-                        }
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <CloseSessionList
+            key={group}
+            ariaLabel={`Gains ${group}`}
+            lines={selected.map((line) => ({
+              id: line.id,
+              name: line.item?.name ?? 'Ressource',
+              label: line.item?.name ?? 'Ressource',
+              imageId: line.item?.imgId ?? null,
+              field: `produced.${line.id}`,
+              step: 1,
+              unitTt: line.unitTt == null ? null : Number(line.unitTt),
+            }))}
+          />
         );
       })}
     </Section>

@@ -1,5 +1,6 @@
 """Regression coverage for mining estimates, pooled L TT and repairable unlimited tools."""
 
+from dataclasses import replace
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -224,8 +225,12 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
     assert current.finder_amplifiers == [amplifier]
     assert current.excavators == [excavator]
     assert current.excavator_line_ids == {excavator.id: lines[3].id}
-    assert current.finder_enhancers == enhancer_usage[:2]
-    assert current.excavator_enhancers == enhancer_usage[2:]
+    priced = [
+        replace(entry, unit_tt=Decimal("0.5"), unit_ttc=Decimal("0.5"))
+        for entry in enhancer_usage
+    ]
+    assert current.finder_enhancers == priced[:2]
+    assert current.excavator_enhancers == priced[2:]
     assert current.total_tt == Decimal(31)
     assert current.total_ttc == Decimal("33.6375")
 

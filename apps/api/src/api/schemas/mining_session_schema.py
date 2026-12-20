@@ -84,6 +84,13 @@ class CloseProducedLineRequest(BaseModel):
     quantity: int = Field(ge=0)
 
 
+class CloseEnhancerRequest(BaseModel):
+    """Validate the confirmed consumed quantity of one equipped enhancer."""
+
+    item_id: UUID = Field(alias="itemId")
+    quantity: int = Field(ge=0)
+
+
 class CloseMiningSessionRequest(BaseModel):
     """Validate final excavator and produced values."""
 
@@ -91,6 +98,9 @@ class CloseMiningSessionRequest(BaseModel):
     excavators: list[CloseToolLineRequest] = Field(default_factory=list)
     amplifiers: list[CloseToolLineRequest] = Field(default_factory=list)
     produced: list[CloseProducedLineRequest] = Field(default_factory=list)
+    enhancers: list[CloseEnhancerRequest] = Field(
+        default_factory=list, description="Omitted enhancers keep their recorded usage."
+    )
 
 
 class MiningEnhancerResponse(ApiResponseModel):
@@ -117,6 +127,8 @@ class MiningEnhancerUsageResponse(ApiResponseModel):
     item: ItemSummaryResponse
     quantity: int
     stock: int
+    unit_tt: Decimal | None = None
+    unit_ttc: Decimal | None = None
 
 
 class CurrentMiningSessionResponse(SessionResponse):

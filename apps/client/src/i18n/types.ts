@@ -248,6 +248,11 @@ export type TranslationSchema = {
     CLOSE_TOOLS_ERROR: string;
     CLOSE_DECAY_EXCEEDS_TT: string;
     CLOSE_ENHANCER_INSUFFICIENT: string;
+    CLOSE_COL_LABEL: string;
+    CLOSE_COL_QUANTITY: string;
+    CLOSE_COL_VALUE: string;
+    CLOSE_TOTAL_COST_TT: string;
+    CLOSE_TOTAL_COST_TTC: string;
     SESSIONS_LIST: string;
     SESSION_TABLE: {
       FINDER: string;

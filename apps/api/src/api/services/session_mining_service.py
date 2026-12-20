@@ -1,7 +1,7 @@
 """Business operations for mining sessions."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
@@ -147,8 +147,20 @@ class SessionMiningService:
         quantities = self._session_line_service.get_mining_enhancer_quantities(enhancer_lines)
         usage = await self._enhancer_service.describe(user_id=user_id, quantities=quantities)
 
+        recorded: dict[UUID, tuple[int, Decimal]] = {}
+        unit_prices: dict[UUID, tuple[Decimal, Decimal]] = {}
         for line in enhancer_lines:
             item = line.lot.origin.item
+            if item.economy is not None and item.economy.tt is not None:
+                unit_tt = item.economy.tt
+                price = prices.get(line.lot_id)
+                unit_ttc = price.consumption_ttc(unit_tt) if price is not None else unit_tt
+                unit_prices.setdefault(item.id, (unit_tt, unit_ttc))
+                if line.quantity:
+                    quantity, ttc = recorded.get(item.id, (0, Decimal(0)))
+                    recorded[item.id] = (
+                        quantity + line.quantity, ttc + unit_ttc * line.quantity
+                    )
             if line.quantity and item.economy is not None and item.economy.tt is not None:
                 tt = line.quantity * item.economy.tt
                 price = prices.get(line.lot_id)
@@ -159,7 +171,13 @@ class SessionMiningService:
             Tool.FINDER: [], Tool.EXCAVATOR: []
         }
         for entry in usage:
-            enhancers[entry.item.enhancer.tool].append(entry)
+            unit_tt, unit_ttc = unit_prices.get(entry.item.id, (None, None))
+            if entry.item.id in recorded:
+                quantity, ttc = recorded[entry.item.id]
+                unit_ttc = ttc / quantity
+            enhancers[entry.item.enhancer.tool].append(
+                replace(entry, unit_tt=unit_tt, unit_ttc=unit_ttc)
+            )
 
         return CurrentMiningSession(
             session=session,
@@ -436,11 +454,20 @@ class SessionMiningService:
         tool_decays: dict[UUID, Decimal],
         amplifier_tts: dict[UUID, Decimal],
         produced_quantities: dict[UUID, int],
+        enhancer_quantities: dict[UUID, int] | None = None,
     ) -> Session:
         """Settle mining results and create inventory lots only for positive quantities."""
 
         async with transaction_scope(self._session):
             mining_session = await self._lock_open_session(session_id=session_id, user_id=user_id)
+            if enhancer_quantities:
+                await self._session_line_service.set_mining_enhancer_quantities(
+                    session=mining_session, user_id=user_id, quantities=enhancer_quantities,
+                )
+                # Stock locking refreshes catalogue items; reload every relation read below.
+                mining_session = await self._lock_open_session(
+                    session_id=session_id, user_id=user_id
+                )
             lines = list(mining_session.lines)
             tools = {}
             for line in lines:

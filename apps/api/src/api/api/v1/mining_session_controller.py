@@ -70,6 +70,8 @@ def _serialize_enhancer_usage(entry: MiningEnhancerUsage) -> MiningEnhancerUsage
         item=ItemSummaryResponse.model_validate(entry.item),
         quantity=entry.used,
         stock=entry.stock,
+        unit_tt=entry.unit_tt,
+        unit_ttc=entry.unit_ttc,
     )
 
 
@@ -186,6 +188,9 @@ async def close_mining_session(
         },
         produced_quantities={
             line.line_id: line.quantity for line in payload.produced
+        },
+        enhancer_quantities={
+            entry.item_id: entry.quantity for entry in payload.enhancers
         },
     )
     return SessionResponse.model_validate(mining_session)

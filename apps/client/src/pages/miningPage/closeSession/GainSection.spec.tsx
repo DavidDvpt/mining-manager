@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { MiningProducedLineResponse } from '@/api/generated/model';
 import { GenericForm } from '@em-app/form-rhf';
@@ -34,6 +34,7 @@ it('groups produced items by refinement and material type', () => {
       schema={closeSessionSchema}
       defaultValues={{
         decays: {},
+        enhancers: {},
         produced: { ore: 2, refined: 1, matter: 3 },
       }}
       onSubmit={() => undefined}
@@ -47,6 +48,14 @@ it('groups produced items by refinement and material type', () => {
       .map((input) => input.getAttribute('name')),
   ).toEqual(['produced.ore', 'produced.matter', 'produced.refined']);
   expect(screen.getAllByRole('heading')).toHaveLength(1);
+  expect(screen.getAllByRole('table')).toHaveLength(2);
+  const oreRow = screen.getByRole('row', { name: /Ore/ });
+  expect(within(oreRow).getAllByRole('cell')).toHaveLength(4);
+  const ore = screen.getByRole('spinbutton', { name: 'Ore' });
+  ore.focus();
+  fireEvent.change(ore, { target: { value: '4' } });
+  expect(within(oreRow).getAllByRole('cell')[3]?.textContent).toMatch(/^2/);
+  expect(document.activeElement).toBe(ore);
   expect(
     getComputedStyle(screen.getByRole('spinbutton', { name: 'Ore' })).textAlign,
   ).toBe('right');

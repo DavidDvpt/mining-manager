@@ -293,6 +293,11 @@ export const fr_FR: TranslationSchema = {
     CLOSE_TOOLS_ERROR: 'Impossible de charger les outils de la session.',
     CLOSE_DECAY_EXCEEDS_TT:
       'Le decay dépasse le TT disponible pour un outil limited.',
+    CLOSE_COL_LABEL: 'Objet',
+    CLOSE_COL_QUANTITY: 'Quantité',
+    CLOSE_COL_VALUE: 'Valeur TT',
+    CLOSE_TOTAL_COST_TT: 'Total coût TT',
+    CLOSE_TOTAL_COST_TTC: 'Total coût TTC',
     CLOSE_ENHANCER_INSUFFICIENT:
       'La quantité d’enhancers disponible est insuffisante.',
     SESSION_TABLE: {

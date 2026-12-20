@@ -281,6 +281,11 @@ export const en_EN: TranslationSchema = {
     CLOSE_TOOLS_ERROR: 'Unable to load the session tools.',
     CLOSE_DECAY_EXCEEDS_TT:
       'The decay exceeds the available TT for a limited tool.',
+    CLOSE_COL_LABEL: 'Item',
+    CLOSE_COL_QUANTITY: 'Quantity',
+    CLOSE_COL_VALUE: 'TT value',
+    CLOSE_TOTAL_COST_TT: 'Total cost TT',
+    CLOSE_TOTAL_COST_TTC: 'Total cost TTC',
     CLOSE_ENHANCER_INSUFFICIENT: 'Not enough enhancers are available.',
     SESSION_TABLE: {
       FINDER: 'Finder',

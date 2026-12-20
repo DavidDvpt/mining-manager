@@ -241,6 +241,8 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
         assert current.status_code == 200, current.text
         assert current.json()["finderEnhancers"][0]["stock"] == 3
         assert current.json()["finderEnhancers"][0]["quantity"] == 2
+        assert Decimal(current.json()["finderEnhancers"][0]["unitTt"]) > 0
+        assert Decimal(current.json()["finderEnhancers"][0]["unitTtc"]) > 0
 
         excavator_line_id = current.json()["excavatorLineIds"][str(tool_ids[2])]
         close_url = f"{prefix}/mining/{session_id}/close"
@@ -248,6 +250,11 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
             close_url, json={"excavators": [{"lineId": excavator_line_id, "decay": "11"}]},
         )
         assert rejected.status_code == 409, rejected.text
+        excessive = await client.patch(close_url, json={
+            "excavators": [{"lineId": excavator_line_id, "decay": "2"}],
+            "enhancers": [{"itemId": str(finder_enhancer_id), "quantity": 9}],
+        })
+        assert excessive.status_code == 409, excessive.text
         enhancer_stock = await test_db_session.scalars(
             select(Lot.qty).where(Lot.id.in_(enhancer_lot_ids))
         )
@@ -257,9 +264,13 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
         )
         assert dict(reserved.all()) == dict(zip(enhancer_lot_ids, [1, 1, 0], strict=True))
         await test_db_session.commit()
-        closed = await client.patch(
-            close_url, json={"excavators": [{"lineId": excavator_line_id, "decay": "2"}]},
-        )
+        closed = await client.patch(close_url, json={
+            "excavators": [{"lineId": excavator_line_id, "decay": "2"}],
+            "enhancers": [
+                {"itemId": str(finder_enhancer_id), "quantity": 1},
+                {"itemId": str(excavator_enhancer_id), "quantity": 1},
+            ],
+        })
         assert closed.status_code == 200, closed.text
 
         with pytest.raises(DBAPIError, match="Only an open session can change line quantity"):
@@ -296,7 +307,7 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
         by_lot = {lot_id: (quantity, stock) for lot_id, _, quantity, stock in settled}
         assert by_lot == {
             enhancer_lot_ids[0]: (1, 0),
-            enhancer_lot_ids[1]: (1, 1),
+            enhancer_lot_ids[2]: (1, 0),
         }
         reserved = await test_db_session.scalars(
             select(Lot.reserved).where(Lot.id.in_(enhancer_lot_ids))
