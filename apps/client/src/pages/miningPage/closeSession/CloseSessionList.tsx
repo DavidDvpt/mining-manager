@@ -14,12 +14,14 @@ import styles from './close-session.module.scss';
 export function CloseSessionList({
   lines,
   ariaLabel,
+  editsValue,
 }: {
   lines: CloseSessionLine[];
   ariaLabel: string;
+  editsValue?: boolean;
 }) {
   const { t } = useTranslations();
-  const columns = createCloseSessionColumns(t);
+  const columns = createCloseSessionColumns(t, editsValue);
 
   return (
     <DataList

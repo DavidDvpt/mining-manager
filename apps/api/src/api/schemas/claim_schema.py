@@ -1,12 +1,11 @@
 """Request and response schemas for mining claims."""
 
-from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
-from .base import ApiResponseModel
+from .base import ApiResponseModel, TimestampDate
 from .deposit_size_schema import DepositSizeResponse
 from .item_schema import ItemSummaryResponse
 
@@ -56,8 +55,8 @@ class ClaimResponse(ApiResponseModel):
     depth: Decimal | None
     latitude: int | None
     longitude: int | None
-    created_at: date
-    updated_at: date | None
+    created_at: TimestampDate
+    updated_at: TimestampDate | None
     depleted: bool
     item: ItemSummaryResponse
     value: Decimal | None = Field(

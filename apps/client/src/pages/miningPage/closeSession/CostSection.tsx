@@ -15,6 +15,7 @@ export function CostSection({
       {session.excavators.length > 0 && (
         <CloseSessionList
           ariaLabel="Excavator"
+          editsValue
           lines={session.excavators.map((lot) => ({
             id: lot.id,
             name: lot.item.name,
@@ -22,8 +23,7 @@ export function CostSection({
             imageId: lot.item.imgId,
             field: `decays.${session.excavatorLineIds?.[lot.id]}`,
             step: 'any',
-            // The quantity of an excavator is already its decay in PED.
-            unitTt: 1,
+            unitTt: null,
           }))}
         />
       )}

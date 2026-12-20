@@ -1,11 +1,10 @@
 """Request and response schemas for planets and their zones."""
 
-from datetime import date
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ApiResponseModel
+from .base import ApiResponseModel, TimestampDate
 
 
 class PlanetResponse(ApiResponseModel):
@@ -14,8 +13,8 @@ class PlanetResponse(ApiResponseModel):
     id: UUID
     name: str
     nexus_url: str | None = None
-    created_at: date
-    updated_at: date | None
+    created_at: TimestampDate
+    updated_at: TimestampDate | None
 
 
 class ZoneResponse(ApiResponseModel):
@@ -25,8 +24,8 @@ class ZoneResponse(ApiResponseModel):
     name: str
     planet_id: UUID = Field(serialization_alias="planetId")
     user_id: UUID = Field(serialization_alias="userId")
-    created_at: date
-    updated_at: date | None
+    created_at: TimestampDate
+    updated_at: TimestampDate | None
 
 
 class CreateZoneRequest(BaseModel):

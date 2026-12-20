@@ -7,8 +7,10 @@
   gap: 0.75rem;
 }
 
-.section {
+// Doubled so it wins over the shared Section style whatever the load order.
+.section.section {
   margin: 0;
+  box-shadow: none;
 }
 
 .list {

@@ -8,7 +8,7 @@ Permettre à l'utilisateur de vérifier et confirmer les consommations, les prod
 
 ### Requirement: Présenter les lignes de clôture en colonnes
 
-La fenêtre de clôture SHALL présenter chaque ligne de coût et de gain avec une image, un label, une quantité et une valeur TT en PED, alignés en colonnes.
+La fenêtre de clôture SHALL présenter chaque ligne de coût et de gain avec une image, un label, une quantité et une valeur TT en PED, alignés en colonnes. Une ligne d'excavator MUST NOT présenter de quantité.
 
 #### Scenario: Ligne de gain
 
@@ -17,8 +17,8 @@ La fenêtre de clôture SHALL présenter chaque ligne de coût et de gain avec u
 
 #### Scenario: Ligne d'excavator
 
-- **WHEN** l'utilisateur saisit le decay d'un excavator dans la colonne quantité
-- **THEN** la valeur de la ligne affiche ce decay en TT
+- **WHEN** la session contient un excavator
+- **THEN** la colonne quantité est vide et le decay en PED se saisit directement dans la colonne valeur TT
 
 #### Scenario: Ligne d'enhancer
 

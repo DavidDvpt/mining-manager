@@ -5,7 +5,10 @@ import type { DataListColumnDefinition } from '@/shared/types';
 import { CloseSessionValue } from './CloseSessionValue';
 import styles from './close-session.module.scss';
 
-/** One editable line of the close-session window; its value is quantity × unit TT. */
+/**
+ * One editable line of the close-session window; its value is quantity × unit TT,
+ * unless the list edits the value directly.
+ */
 export type CloseSessionLine = {
   id: string;
   name: string;
@@ -17,10 +20,27 @@ export type CloseSessionLine = {
   unitTt: number | null;
 };
 
-/** Define the image, label, quantity and value columns shared by every line. */
+/**
+ * Define the image, label, quantity and value columns shared by every line.
+ * With `editsValue`, the line has no quantity and its value is typed directly.
+ */
 export function createCloseSessionColumns(
   t: (key: TranslationKey) => string,
+  editsValue = false,
 ): DataListColumnDefinition<CloseSessionLine>[] {
+  const renderInput = (line: CloseSessionLine) => (
+    <InputRHF
+      name={line.field}
+      label={line.name}
+      labelHidden
+      type="number"
+      min={0}
+      max={line.max}
+      step={line.step}
+      style={{ textAlign: 'right', width: '100%' }}
+    />
+  );
+
   return [
     {
       key: 'image',
@@ -44,30 +64,22 @@ export function createCloseSessionColumns(
     },
     {
       key: 'quantity',
-      label: t('MINING.CLOSE_COL_QUANTITY'),
+      label: editsValue ? '' : t('MINING.CLOSE_COL_QUANTITY'),
       flex: '0 0 7rem',
       align: 'right',
-      render: (line) => (
-        <InputRHF
-          name={line.field}
-          label={line.name}
-          labelHidden
-          type="number"
-          min={0}
-          max={line.max}
-          step={line.step}
-          style={{ textAlign: 'right', width: '100%' }}
-        />
-      ),
+      render: (line) => (editsValue ? null : renderInput(line)),
     },
     {
       key: 'value',
       label: t('MINING.CLOSE_COL_VALUE'),
-      flex: '0 0 6rem',
+      flex: '0 0 8rem',
       align: 'right',
-      render: (line) => (
-        <CloseSessionValue field={line.field} unitTt={line.unitTt} />
-      ),
+      render: (line) =>
+        editsValue ? (
+          renderInput(line)
+        ) : (
+          <CloseSessionValue field={line.field} unitTt={line.unitTt} />
+        ),
     },
   ];
 }

@@ -1,5 +1,5 @@
 import { GenericForm } from '@em-app/form-rhf';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { closeSessionSchema } from './closeSessionSchema';
@@ -70,6 +70,17 @@ it('adds an unlimited excavator decay to both totals', () => {
   renderCosts(null);
   type('Extractor', '2');
   expect(totals()).toEqual([12, 14]);
+});
+
+it('types the excavator decay as its value, without any quantity', () => {
+  renderCosts(null);
+  const [, line] = within(
+    screen.getByRole('table', { name: 'Excavator' }),
+  ).getAllByRole('row');
+  const [, , quantity, value] = within(line).getAllByRole('cell');
+  expect(quantity.textContent).toBe('');
+  expect(quantity.querySelector('input')).toBeNull();
+  expect(value.querySelector('input')).not.toBeNull();
 });
 
 it('corrects the enhancer consumption up to the available stock', () => {
