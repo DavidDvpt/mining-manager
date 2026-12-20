@@ -35,7 +35,7 @@ export const en_EN: TranslationSchema = {
     ADJUST_STOCK: 'Adjust stock',
     LOGOUT: 'Log out',
   },
-  HOME_BILAN: {
+  VALUATION_SUMMARY: {
     STOCK: 'Stock',
     PROFITS: 'Profits',
     CATEGORY: 'Category',

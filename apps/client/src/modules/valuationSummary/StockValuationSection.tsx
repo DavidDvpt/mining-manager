@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { MaterialCategoryValuationResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import { Section } from '@/shared/components';
@@ -8,19 +9,21 @@ import {
 } from '@/shared/utils';
 import { DataList, type DataListColumn } from '@em-app/ui';
 
-type StockValueSectionProps = {
+type StockValuationSectionProps = {
   stock: MaterialCategoryValuationResponse[];
   isLoading: boolean;
   isError: boolean;
 };
 
-export function StockValueSection({
+export function StockValuationSection({
   stock,
   isLoading,
   isError,
-}: StockValueSectionProps): import('react').JSX.Element {
+}: StockValuationSectionProps): import('react').JSX.Element {
 
   const { t } = useTranslations();
+
+  const headingId = useId();
 
   const visibleStock = stock.filter((category) => Number(category.tt) !== 0);
   const totalStock = stock.reduce(
@@ -31,9 +34,9 @@ export function StockValueSection({
   const columns: DataListColumn<MaterialCategoryValuationResponse>[] = [
     {
       key: 'name',
-      label: t('HOME_BILAN.CATEGORY'),
+      label: t('VALUATION_SUMMARY.CATEGORY'),
       accessor: 'name',
-      footer: <strong>{t('HOME_BILAN.TOTAL')}</strong>,
+      footer: <strong>{t('VALUATION_SUMMARY.TOTAL')}</strong>,
     },
     {
       key: 'tt',
@@ -50,8 +53,8 @@ export function StockValueSection({
   ];
 
   return (
-    <Section aria-labelledby="home-stock-title">
-      <h2 id="home-stock-title">{t('HOME_BILAN.STOCK')}</h2>
+    <Section aria-labelledby={headingId}>
+      <h2 id={headingId}>{t('VALUATION_SUMMARY.STOCK')}</h2>
       <DataList
         columns={columns}
         rows={visibleStock}
@@ -59,9 +62,9 @@ export function StockValueSection({
         isLoading={isLoading}
         isError={isError}
         showFooter={!isLoading && !isError}
-        loadingMessage={t('HOME_BILAN.LOADING')}
-        errorMessage={t('HOME_BILAN.ERROR')}
-        emptyMessage={t('HOME_BILAN.EMPTY')}
+        loadingMessage={t('VALUATION_SUMMARY.LOADING')}
+        errorMessage={t('VALUATION_SUMMARY.ERROR')}
+        emptyMessage={t('VALUATION_SUMMARY.EMPTY')}
         grow={false}
       />
     </Section>

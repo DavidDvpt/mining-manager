@@ -33,7 +33,7 @@ export type TranslationSchema = {
     LOGOUT: string;
     ADJUST_STOCK: string;
   };
-  HOME_BILAN: {
+  VALUATION_SUMMARY: {
     STOCK: string;
     PROFITS: string;
     CATEGORY: string;

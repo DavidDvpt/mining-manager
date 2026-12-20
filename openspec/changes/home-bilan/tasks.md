@@ -18,7 +18,7 @@
 
 ## 4. Page d'accueil
 
-- [ ] 4.1 Ajouter les deux composants utilisant `Section` et les composants partagés Radix UI si nécessaire, les traductions et le chargement du bilan dans `HomePage` ; vérifier par test le masquage des catégories TT à zéro, le total TT du pied de table, les cinq lignes TTC, le total des bénéfices, l'arrondi d'affichage à deux décimales sans arrondi intermédiaire et les états de chargement et d'erreur.
+- [ ] 4.1 Exposer les sections stock et bénéfices comme composants autonomes du module `valuationSummary`, puis les utiliser dans `HomePage` ; vérifier par test le masquage des catégories TT à zéro, le total TT du pied de table, les cinq lignes TTC, le total des bénéfices, l'arrondi d'affichage à deux décimales sans arrondi intermédiaire et les états de chargement et d'erreur.
 - [ ] 4.2 Exécuter les vérifications Nx pertinentes de l'API et du client ; contrôler que la page affiche les données réelles et que les totaux sont cohérents avec les formules de la spécification.
 
 ## Workflow follow-up

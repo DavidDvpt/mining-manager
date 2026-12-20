@@ -55,7 +55,7 @@ Faire lire par `RefinageRepository` la somme positive des `SessionLineDecay.deca
 
 ### Affichage
 
-Utiliser le composant partagé `Section` pour chacune des deux sections de l'accueil, ainsi que `Panel` et `SubSection` si nécessaire pour conserver la structure existante. Réutiliser les composants d'interface partagés basés sur Radix UI lorsque des contrôles sont nécessaires, ainsi que les styles et le formatage monétaire existants. Créer un composant React par section et ajouter les traductions françaises et anglaises. Générer les types et le hook React Query via Orval. Présenter les catégories non nulles avec leur nom et un total TT dans le pied de table. Présenter les cinq lignes de bénéfices dans l'ordre demandé, puis la ligne Total. Tous les calculs sont effectués en décimal avant arrondi à l'affichage.
+Utiliser le composant partagé `Section` pour chacune des deux sections de l'accueil, ainsi que `Panel` et `SubSection` si nécessaire pour conserver la structure existante. Réutiliser les composants d'interface partagés basés sur Radix UI lorsque des contrôles sont nécessaires, ainsi que les styles et le formatage monétaire existants. Exposer les deux composants réutilisables depuis le module `valuationSummary`, avec des traductions françaises et anglaises indépendantes de la page. Générer les types et le hook React Query via Orval. Présenter les catégories non nulles avec leur nom et un total TT dans le pied de table. Présenter les cinq lignes de bénéfices dans l'ordre demandé, puis la ligne Total. Tous les calculs sont effectués en décimal avant arrondi à l'affichage.
 
 ## Risks / Trade-offs
 

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ValuationProfitSummaryResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import { Section } from '@/shared/components';
@@ -17,22 +18,26 @@ export function ProfitSection({
   isLoading,
   isError,
 }: ProfitSectionProps): import('react').JSX.Element {
+
   const { t } = useTranslations();
+
+  const headingId = useId();
+
   const rows: ProfitRow[] = profits
     ? [
-        { label: t('HOME_BILAN.TRADE'), value: profits.trade },
-        { label: t('HOME_BILAN.MINING'), value: profits.mining },
-        { label: t('HOME_BILAN.RUNNING'), value: profits.running },
-        { label: t('HOME_BILAN.RETURNED'), value: profits.returned },
-        { label: t('HOME_BILAN.REFINAGE'), value: profits.refinage },
+        { label: t('VALUATION_SUMMARY.TRADE'), value: profits.trade },
+        { label: t('VALUATION_SUMMARY.MINING'), value: profits.mining },
+        { label: t('VALUATION_SUMMARY.RUNNING'), value: profits.running },
+        { label: t('VALUATION_SUMMARY.RETURNED'), value: profits.returned },
+        { label: t('VALUATION_SUMMARY.REFINAGE'), value: profits.refinage },
       ]
     : [];
   const columns: DataListColumn<ProfitRow>[] = [
     {
       key: 'label',
-      label: t('HOME_BILAN.ACTIVITY'),
+      label: t('VALUATION_SUMMARY.ACTIVITY'),
       accessor: 'label',
-      footer: <strong>{t('HOME_BILAN.TOTAL')}</strong>,
+      footer: <strong>{t('VALUATION_SUMMARY.TOTAL')}</strong>,
     },
     {
       key: 'value',
@@ -53,8 +58,8 @@ export function ProfitSection({
   ];
 
   return (
-    <Section aria-labelledby="home-profits-title">
-      <h2 id="home-profits-title">{t('HOME_BILAN.PROFITS')}</h2>
+    <Section aria-labelledby={headingId}>
+      <h2 id={headingId}>{t('VALUATION_SUMMARY.PROFITS')}</h2>
       <DataList
         columns={columns}
         rows={rows}
@@ -62,9 +67,9 @@ export function ProfitSection({
         isLoading={isLoading}
         isError={isError}
         showFooter={!!profits && !isLoading && !isError}
-        loadingMessage={t('HOME_BILAN.LOADING')}
-        errorMessage={t('HOME_BILAN.ERROR')}
-        emptyMessage={t('HOME_BILAN.EMPTY')}
+        loadingMessage={t('VALUATION_SUMMARY.LOADING')}
+        errorMessage={t('VALUATION_SUMMARY.ERROR')}
+        emptyMessage={t('VALUATION_SUMMARY.EMPTY')}
         grow={false}
       />
     </Section>
