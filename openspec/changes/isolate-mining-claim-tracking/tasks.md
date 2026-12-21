@@ -7,7 +7,7 @@
 - [x] 0.1 Reproduire le bug dans `miningClaimsFromChatLog.spec.tsx`, en une et plusieurs lectures : `[Mineral Resource Deed]`, `[Energy Matter Resource Deed]`, puis les découvertes « Iron Stone » et « Oil ». Attendre deux créations, deux toasts avec le bon type, puis la fermeture de chaque claim avec son total. Ajouter l'ordre inverse des découvertes. Vérifier que ces tests échouent avec `npx nx run client:test`.
 - [x] 0.2 Dans `claim-tracker.ts`, ouvrir un claim à chaque découverte, sans deed, avec le type fourni par le catalogue ; rendre `type` facultatif dans `shared/types/claim.ts`. Dans `claim-persistence.ts`, transmettre les types au tracker pendant `initialize` (Enmatter si l'article a les deux types) et chercher l'article par nom parmi `O` et `E`. Dans `useClaimNotifications.tsx`, ne pas afficher de toast de découverte sans type. Vérifier que les tests de 0.1 passent.
 - [x] 0.3 Adapter `claim-tracker.spec.ts`, `useClaimNotifications.spec.tsx` et `useMiningClaimEvents.spec.tsx` : remplacer les cas d'ambiguïté par les cas découverte sans deed, objet reçu entre le deed et la découverte, ressource absente du catalogue, article aux deux types affiché en Enmatter, et bonus « Angel Scales » reçu pendant une extraction sans effet sur le claim en cours. Vérifier avec `npx nx run-many -t typecheck lint test -p client`.
-- [ ] 0.4 Ajouter le scénario `grouped-deeds` à `scripts/fake-chat-log.mjs`, avec noms entre crochets, « Iron Stone » et « Crude Oil ». Le rejouer dans le navigateur avec une session de test ouverte : deux toasts et deux claims dans la liste.
+- [x] 0.4 Ajouter le scénario `grouped-deeds` à `scripts/fake-chat-log.mjs`, avec noms entre crochets, « Iron Stone » et « Crude Oil ». Le rejouer dans le navigateur avec une session de test ouverte : deux toasts et deux claims dans la liste.
 
 ## 0 bis. Déplacement dans le module, sans changement de comportement
 
@@ -41,7 +41,7 @@
 ## 5. Contrôle final
 
 - [x] 5.1 Lancer `npx nx run-many -t typecheck lint test -p client workers` et `npx nx run api:test`. Tout doit passer.
-- [ ] 5.2 Construire les images de production en local et, dans Chrome, sur une base de test avec session ouverte, rejouer avec le script tous les cas du tableau de design.md, dont le rechargement et la saisie de profondeur. Contrôler toasts, liste, loot et base. Refaire sans session et voir le message unique.
+- [x] 5.2 Construire les images de production en local et, dans Chrome, sur une base de test avec session ouverte, rejouer avec le script tous les cas du tableau de design.md, dont le rechargement et la saisie de profondeur. Contrôler toasts, liste, loot et base. Refaire sans session et voir le message unique.
 
 ## Workflow follow-up
 
