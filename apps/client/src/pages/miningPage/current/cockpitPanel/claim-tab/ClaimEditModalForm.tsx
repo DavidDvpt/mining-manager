@@ -1,16 +1,17 @@
-import { InputRHF, ModalForm, NativeSelectRHF } from '@em-app/form-rhf';
-import { z } from 'zod';
+import {
+  CheckboxRHF,
+  InputRHF,
+  ModalForm,
+  NativeSelectRHF,
+} from '@em-app/form-rhf';
 import type { ClaimResponse, SessionLootResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
-
-const claimSchema = z.object({
-  itemId: z.string().min(1),
-  quantity: z.number().int().min(0).max(2_147_483_647),
-  depth: z.number().min(0).max(9999.9).multipleOf(0.1).optional(),
-});
-const claimDepthSchema = claimSchema.required({ depth: true });
-
-type ClaimFormValues = z.infer<typeof claimSchema>;
+import {
+  claimDepthSchema,
+  claimSchema,
+  type ClaimFormValues,
+} from './claimFormSchema';
+import styles from './claim-edit-form.module.scss';
 
 /** Validate a new or fully edited claim, or require depth when entering depth only. */
 export function ClaimEditForm({
@@ -37,6 +38,18 @@ export function ClaimEditForm({
     if (!open) onCancel();
   }
 
+  const depthField = (
+    <InputRHF
+      name="depth"
+      label={t('MINING.CLAIMS_DEPTH')}
+      type="number"
+      min={0}
+      max={9999.9}
+      step={0.1}
+      required={depthOnly}
+    />
+  );
+
   return (
     <ModalForm
       open
@@ -54,15 +67,22 @@ export function ClaimEditForm({
         itemId: claim?.itemId ?? resources[0]?.id ?? '',
         quantity: claim?.qty ?? 0,
         depth: claim?.depth != null ? Number(claim.depth) : undefined,
+        latitude: claim?.latitude ?? undefined,
+        longitude: claim?.longitude ?? undefined,
+        isDepleted: claim?.depleted ?? false,
       }}
       onSubmit={onSave}
       pending={pending}
       onCancel={onCancel}
       cancelLabel={t('MINING.LOOT_CANCEL')}
       submitLabel={t('MINING.LOOT_SAVE')}
+      formClassName={styles.form}
+      align="right"
     >
       {error && <p role="alert">{t('MINING.CLAIMS_SAVE_ERROR')}</p>}
-      {!claim && (
+      {depthOnly ? (
+        depthField
+      ) : (
         <>
           <NativeSelectRHF
             name="itemId"
@@ -72,43 +92,38 @@ export function ClaimEditForm({
               label: item.name,
             }))}
           />
-          <InputRHF
-            name="quantity"
-            label={t('MINING.CLAIMS_QUANTITY')}
-            type="number"
-            min={0}
-            step={1}
+          <div className={styles.row}>
+            <InputRHF
+              name="quantity"
+              label={t('MINING.CLAIMS_QUANTITY')}
+              type="number"
+              min={0}
+              step={1}
+            />
+            {depthField}
+          </div>
+          <div className={styles.row}>
+            <InputRHF
+              name="latitude"
+              label={t('MINING.CLAIMS_LATITUDE')}
+              type="number"
+              step={1}
+            />
+            <InputRHF
+              name="longitude"
+              label={t('MINING.CLAIMS_LONGITUDE')}
+              type="number"
+              step={1}
+            />
+          </div>
+          {/* A depleted claim already fed the loot, so it cannot be reopened here. */}
+          <CheckboxRHF
+            name="isDepleted"
+            label={t('MINING.CLAIMS_DEPLETED')}
+            disabled={claim?.depleted}
           />
         </>
       )}
-      {claim && !depthOnly && (
-        <>
-          <NativeSelectRHF
-            name="itemId"
-            label={t('MINING.CLAIMS_RESOURCE')}
-            options={resources.map((item) => ({
-              value: item.id,
-              label: item.name,
-            }))}
-          />
-          <InputRHF
-            name="quantity"
-            label={t('MINING.CLAIMS_QUANTITY')}
-            type="number"
-            min={0}
-            step={1}
-          />
-        </>
-      )}
-      <InputRHF
-        name="depth"
-        label={t('MINING.CLAIMS_DEPTH')}
-        type="number"
-        min={0}
-        max={9999.9}
-        step={0.1}
-        required={depthOnly}
-      />
     </ModalForm>
   );
 }

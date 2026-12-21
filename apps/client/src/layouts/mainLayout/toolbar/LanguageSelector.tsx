@@ -7,6 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@em-app/ui';
+import englishFlag from '@/assets/flags/gb.svg';
+import frenchFlag from '@/assets/flags/fr.svg';
 import styles from './toolbar.module.scss';
 
 /** Render the language selector and reload the application after a locale change. */
@@ -30,15 +32,19 @@ export function LanguageSelector(): import('react').JSX.Element {
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="fr_FR">
-            <span role="img" aria-label={t('APP.FRENCH_FLAG')}>
-              🇫🇷
-            </span>
+            <img
+              src={frenchFlag}
+              alt={t('APP.FRENCH_FLAG')}
+              className={styles.flag}
+            />
             &nbsp; FR
           </SelectItem>
           <SelectItem value="en_EN">
-            <span role="img" aria-label={t('APP.ENGLISH_FLAG')}>
-              🇬🇧
-            </span>
+            <img
+              src={englishFlag}
+              alt={t('APP.ENGLISH_FLAG')}
+              className={styles.flag}
+            />
             &nbsp; EN
           </SelectItem>
         </SelectContent>

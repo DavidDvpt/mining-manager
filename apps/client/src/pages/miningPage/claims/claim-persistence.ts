@@ -92,6 +92,19 @@ export class ClaimPersistence {
     return this.initialization;
   }
 
+  /** Stop following open claims that the user closed by hand. */
+  retireDepleted(claims: ClaimResponse[]): void {
+    const depleted = new Set(
+      claims.filter((claim) => claim.depleted).map((claim) => claim.id),
+    );
+    for (const claim of [...this.tracker.active]) {
+      if (claim.status !== 'active' || !claim.persistedId) continue;
+      if (!depleted.has(claim.persistedId)) continue;
+      this.tracker.active.splice(this.tracker.active.indexOf(claim), 1);
+      this.pending.delete(claim.id);
+    }
+  }
+
   /** Queue claim transitions in event order and accept only one depletion per pending claim. */
   persist(
     transition: ClaimTransition,

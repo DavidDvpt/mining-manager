@@ -1,13 +1,15 @@
-import { useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { hashKey, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { ChatEvent } from '@em-app/workers';
 import {
   getApiV1MiningSessionIdClaims,
   getGetApiV1LootMiningQueryOptions,
+  getGetApiV1MiningSessionIdClaimsQueryKey,
   getGetApiV1MiningSessionIdLinesQueryKey,
   useGetApiV1LootMining,
 } from '@/api/generated/miningManagerAPI';
+import type { ClaimCollectionResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import { MiningClaimToastImage } from '../current/MiningClaimToastImage';
 import { useClaimMutations } from '../current/useClaimMutations';
@@ -53,6 +55,19 @@ export function useMiningClaimEvents(
     owner.current = { sessionId, persistence: new ClaimPersistence() };
   }
   const persistence = owner.current?.persistence;
+
+  /** Follow the shared claim list to notice claims closed from the Claims tab. */
+  useEffect(() => {
+    if (!sessionId) return;
+    const claimsHash = hashKey(
+      getGetApiV1MiningSessionIdClaimsQueryKey(sessionId),
+    );
+    return client.getQueryCache().subscribe(({ type, query }) => {
+      if (type !== 'updated' || query.queryHash !== claimsHash) return;
+      const data = query.state.data as ClaimCollectionResponse | undefined;
+      if (data) owner.current?.persistence.retireDepleted(data.claims);
+    });
+  }, [client, sessionId]);
 
   const onEvent = useClaimNotifications(
     persistence?.tracker ?? noTracker,

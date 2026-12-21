@@ -34,6 +34,7 @@ from api.db.models import (
     User,
 )
 from api.main import app
+from api.services import get_claim_service
 from api.services.session_line_service import get_session_line_service
 from api.services.session_transaction_service import get_session_transaction_service
 
@@ -378,6 +379,50 @@ async def test_bdd_increment_produced_line_creates_and_updates_by_item(
     assert incremented.id == created.id
     assert incremented.item_id == item.id
     assert incremented.quantity == 7
+
+
+async def test_bdd_depleted_claims_feed_the_loot_once(test_db_session):
+    """Create or increment loot on depletion, never on a repeat or a depth change."""
+
+    user, item, mining_session = await _mining_context(test_db_session)
+    service = get_claim_service(test_db_session)
+    scope = {"session_id": mining_session.id, "user_id": user.id}
+
+    async def create():
+        """Open a claim the way a discovery does."""
+        return await service.create(
+            **scope,
+            values={
+                "item_id": item.id, "qty": 0, "is_hof": False, "depth": None,
+                "latitude": None, "longitude": None, "is_depleted": False,
+            },
+        )
+
+    async def loot() -> int | None:
+        """Read the produced quantity of the item."""
+        return await test_db_session.scalar(
+            select(SessionLine.quantity).where(
+                SessionLine.session_id == mining_session.id,
+                SessionLine.item_id == item.id,
+                SessionLine.type == SessionLineType.PRODUCED,
+            )
+        )
+
+    first, second = await create(), await create()
+    assert await loot() is None
+
+    for values in (
+        {"qty": 5, "is_depleted": True},
+        {"qty": 5, "is_depleted": True},
+        {"depth": Decimal("120.5")},
+    ):
+        await service.update(claim_id=first.id, **scope, values=values)
+        assert await loot() == 5
+
+    await service.update(
+        claim_id=second.id, **scope, values={"qty": 4, "is_depleted": True}
+    )
+    assert await loot() == 9
 
 
 async def test_bdd_increment_produced_line_rejects_originating_lot(

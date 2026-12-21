@@ -1,29 +1,28 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button, DataList } from '@em-app/ui';
 import {
-  getGetApiV1MiningSessionIdClaimsQueryKey,
+  getGetApiV1MiningSessionIdLinesQueryKey,
+  getGetApiV1ValuationsMiningSessionIdLotsQueryKey,
   useGetApiV1LootMining,
   useGetApiV1MiningSessionIdClaims,
 } from '@/api/generated/miningManagerAPI';
 import type { ClaimResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
-import { preserveClaimOrder, useClaimMutations } from '../../useClaimMutations';
+import { useClaimMutations } from '../../useClaimMutations';
 import { ClaimEditForm } from './ClaimEditModalForm';
+import type { ClaimFormValues } from './claimFormSchema';
 import { claimColumns } from './claimColumnDefinition';
 
 import styles from '../mining-session-cockpit.module.scss';
 import { cn } from '@/lib/utils/styles';
 import { createDataListRows } from '@/shared/utils';
 
-/** Display persisted claims that are still open and allow manual creation or depth editing. */
+/** Display the session's claims, newest first, and allow manual creation or editing. */
 export function ClaimsTab({ sessionId }: { sessionId: string }) {
   const { t } = useTranslations();
-  const claims = useGetApiV1MiningSessionIdClaims(sessionId, {
-    query: {
-      queryKey: getGetApiV1MiningSessionIdClaimsQueryKey(sessionId),
-      structuralSharing: preserveClaimOrder,
-    },
-  });
+  const client = useQueryClient();
+  const claims = useGetApiV1MiningSessionIdClaims(sessionId);
   const catalogue = useGetApiV1LootMining({ search_type: 'OE' });
   const { create, update } = useClaimMutations(sessionId);
   const resetCreate = create.reset;
@@ -45,12 +44,11 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
   );
 
   /** Perform a manual write without registering the claim with the chat tracker. */
-  async function save(values: {
-    itemId: string;
-    quantity: number;
-    depth?: number;
-  }) {
+  async function save(values: ClaimFormValues) {
     if (!editing) return;
+    // The API adds a claim to the loot when it becomes depleted, so send only that change.
+    const depletes =
+      values.isDepleted && (editing.claim === 'new' || !editing.claim.depleted);
     try {
       if (editing.claim === 'new') {
         await create.mutateAsync({
@@ -60,6 +58,9 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
             qty: values.quantity,
             is_hof: false,
             depth: values.depth,
+            latitude: values.latitude,
+            longitude: values.longitude,
+            isDepleted: values.isDepleted,
           },
         });
       } else {
@@ -71,9 +72,19 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
             : {
                 item_id: values.itemId,
                 qty: values.quantity,
-                depth: values.depth,
+                depth: values.depth ?? null,
+                latitude: values.latitude ?? null,
+                longitude: values.longitude ?? null,
+                ...(depletes && { isDepleted: true }),
               },
         });
+      }
+      if (depletes) {
+        for (const queryKey of [
+          getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
+          getGetApiV1ValuationsMiningSessionIdLotsQueryKey(sessionId),
+        ])
+          void client.invalidateQueries({ queryKey });
       }
       setEditing(null);
     } catch {

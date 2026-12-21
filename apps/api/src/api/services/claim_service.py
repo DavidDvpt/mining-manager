@@ -16,6 +16,8 @@ from api.services.session_line_service import (
     get_session_line_service,
 )
 
+CLEARABLE_FIELDS = {"depth", "latitude", "longitude"}
+
 
 class ClaimCreateValues(TypedDict):
     """Validated values required to persist a newly created claim."""
@@ -111,20 +113,28 @@ class ClaimService:
         user_id: UUID,
         values: dict[str, object],
     ) -> Claim:
-        """Update an owned claim and return its recalculated representation."""
+        """Update an owned claim and add it to the loot only when it becomes depleted."""
 
         async with transaction_scope(self._repository.session):
             claim = await self._repository.get_for_user(
-                claim_id=claim_id, session_id=session_id, user_id=user_id
+                claim_id=claim_id,
+                session_id=session_id,
+                user_id=user_id,
+                for_update=True,
             )
             if claim is None:
                 raise AppError(404, "Claim not found")
-            values = {key: value for key, value in values.items() if value is not None}
+            was_depleted = claim.depleted
+            values = {
+                key: value
+                for key, value in values.items()
+                if value is not None or key in CLEARABLE_FIELDS
+            }
             is_depleted = values.pop("is_depleted", None)
             if is_depleted is not None:
                 values["depleted"] = is_depleted
             await self._repository.update(claim=claim, values=values)
-            if is_depleted is True:
+            if is_depleted is True and not was_depleted:
                 await self._session_line_service.increment_produced_line_for_item(
                     session_id=session_id,
                     item_id=claim.item_id,

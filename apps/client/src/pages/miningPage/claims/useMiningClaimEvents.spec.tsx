@@ -209,11 +209,8 @@ function mountClaims() {
       );
     }
     if (url === claimsKey[0] && method === 'GET') {
-      // The server can return a different order when claims share the same creation date.
-      return Promise.resolve({
-        claims: [...rows.values()].reverse(),
-        result: [],
-      });
+      // The server returns claims in creation order.
+      return Promise.resolve({ claims: [...rows.values()], result: [] });
     }
     if (method === 'PATCH' && url.startsWith(`${claimsKey[0]}/`)) {
       return patch(url.slice(claimsKey[0].length + 1), data);
@@ -252,6 +249,13 @@ function recoveryAction(): () => void {
   assert(action, 'The failure has a recovery action');
   return action.onClick;
 }
+
+class TestResizeObserver {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
+vi.stubGlobal('ResizeObserver', TestResizeObserver);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -516,4 +520,72 @@ it('keeps an ambiguous POST unbound and verifies a committed PATCH by its known 
   expect(loot.get('oil')).toBe(4);
   expect(await screen.findByLabelText('TT: 0.20')).toBeTruthy();
   expect(persistence.tracker.active).toMatchObject([{ resource: 'Stone' }]);
+});
+
+it('shows a claim found before the list is loaded above the older ones', async () => {
+  const { rows, session, rerender, client } = mountClaims();
+  await screen.findByText('No open claims.');
+  rerender(
+    <QueryClientProvider client={client}>
+      <MiningClaimEvents sessionId={sessionId} />
+    </QueryClientProvider>,
+  );
+  client.removeQueries({ queryKey: claimsKey });
+  for (const [id, item_id] of [
+    ['old-1', 'oil'],
+    ['old-2', 'gas'],
+  ])
+    rows.set(id, createdClaim(id, { item_id, qty: 0 }));
+
+  await emit(mineralDeed, found('Stone'));
+  await waitFor(() => expect(rows.size).toBe(3));
+  rerender(session());
+
+  await waitFor(() => expect(claimActions()).toHaveLength(3));
+  expect(
+    claimActions().map((button) => button.getAttribute('aria-label')),
+  ).toEqual(['Edit Stone claim', 'Edit Gas claim', 'Edit Oil claim']);
+});
+
+it('edits coordinates, closes a tracked claim by hand once, and stops following it', async () => {
+  const { patch, loot, persistence } = mountClaims();
+  await screen.findByText('No open claims.');
+  await emit(mineralDeed, found('Stone'));
+  const field = (name: string) => screen.getByRole('spinbutton', { name });
+  const edit = async (values: Record<string, string>, deplete = false) => {
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit Stone claim' }),
+    );
+    for (const [name, value] of Object.entries(values))
+      fireEvent.change(field(name), { target: { value } });
+    if (deplete)
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Depleted' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  };
+
+  await edit({ Quantity: '7', Latitude: '61500', Longitude: '75200' }, true);
+  expect(patch.mock.lastCall?.[1]).toEqual({
+    item_id: 'stone',
+    qty: 7,
+    depth: null,
+    latitude: 61500,
+    longitude: 75200,
+    isDepleted: true,
+  });
+  expect(await screen.findByLabelText('Quantity: 7')).toBeTruthy();
+  expect(persistence.tracker.active).toHaveLength(0);
+
+  await emit('You received Stone x (2) Value: 0.10 PED', depleted);
+  expect(patch).toHaveBeenCalledOnce();
+
+  await edit({ 'Depth (m)': '120.5' });
+  expect(patch.mock.lastCall?.[1]).not.toHaveProperty('isDepleted');
+  expect(loot.get('stone')).toBe(7);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Stone claim' }));
+  expect(
+    screen.getByRole<HTMLButtonElement>('checkbox', { name: 'Depleted' })
+      .disabled,
+  ).toBe(true);
 });

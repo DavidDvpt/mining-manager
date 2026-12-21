@@ -46,17 +46,23 @@ class ClaimRepository:
         return list(result.all())
 
     async def get_for_user(
-        self, *, claim_id: UUID, session_id: UUID, user_id: UUID
+        self,
+        *,
+        claim_id: UUID,
+        session_id: UUID,
+        user_id: UUID,
+        for_update: bool = False,
     ) -> Claim | None:
-        """Return one claim when both its session and user ownership match."""
+        """Return one owned claim, optionally locking its row until the transaction ends."""
 
-        return await self._session.scalar(
-            self._query().where(
-                Claim.id == claim_id,
-                Claim.session_id == session_id,
-                Session.user_id == user_id,
-            )
+        statement = self._query().where(
+            Claim.id == claim_id,
+            Claim.session_id == session_id,
+            Session.user_id == user_id,
         )
+        if for_update:
+            statement = statement.with_for_update(of=Claim)
+        return await self._session.scalar(statement)
 
     async def create(
         self,

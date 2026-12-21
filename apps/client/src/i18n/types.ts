@@ -200,6 +200,9 @@ export type TranslationSchema = {
     CLAIMS_RESOURCE: string;
     CLAIMS_QUANTITY: string;
     CLAIMS_DEPTH: string;
+    CLAIMS_LATITUDE: string;
+    CLAIMS_LONGITUDE: string;
+    CLAIMS_DEPLETED: string;
     CLAIMS_EDIT_DEPTH: string;
     CLAIMS_SET_DEPTH: string;
     CLAIMS_EDIT: string;

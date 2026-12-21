@@ -79,8 +79,11 @@ body {
   font-weight: 400;
 }
 
-/* Sonner defaults: bottom-right placement, semantic colors, and a short slide-in. */
-.toast-container [data-sonner-toast] {
+/*
+ * Sonner injects its own [data-sonner-toast][data-styled] rules after this file,
+ * so each toast rule needs a third class or attribute to win.
+ */
+.toast-container [data-sonner-toast][data-styled] {
   border: 1px solid transparent;
   border-radius: var(--radius);
   box-shadow: var(--shadow-surface);
@@ -101,17 +104,17 @@ body {
   height: 40px;
 }
 
-.toast-container .app-toast-success {
+.toast-container [data-sonner-toast].app-toast-success {
   background: var(--success);
   color: var(--text);
 }
 
-.toast-container .app-toast-error {
+.toast-container [data-sonner-toast].app-toast-error {
   background: var(--danger);
   color: var(--text);
 }
 
-.toast-container .app-toast-info {
+.toast-container [data-sonner-toast].app-toast-info {
   background: var(--blue-200);
   color: var(--blue-700);
 }

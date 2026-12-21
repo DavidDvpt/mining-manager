@@ -2,8 +2,8 @@
 
 ## 1. API : loot alimenté une seule fois
 
-- [ ] 1.1 Dans `ClaimService.update`, n'incrémenter la ligne produite que lors du passage de non épuisé à épuisé, avec verrou de la ligne `claims` dans `ClaimRepository`. Créer `apps/api/tests/services/test_claim_service.py` : première fermeture, fermeture répétée, profondeur seule sur claim ouvert puis épuisé. Vérifier avec `npx nx run api:test`.
-- [ ] 1.2 Ajouter un test d'intégration PostgreSQL : création, fermeture à 5, fermeture répétée, profondeur, puis second claim à 4. Le loot doit valoir 5, 5, 5 puis 9. Vérifier avec `docker/test/run-integration.sh`.
+- [x] 1.1 Dans `ClaimService.update`, n'incrémenter la ligne produite que lors du passage de non épuisé à épuisé, avec verrou de la ligne `claims` dans `ClaimRepository`. Créer `apps/api/tests/services/test_claim_service.py` : première fermeture, fermeture répétée, profondeur seule sur claim ouvert puis épuisé. Vérifier avec `npx nx run api:test`.
+- [x] 1.2 Ajouter un test d'intégration PostgreSQL : création, fermeture à 5, fermeture répétée, profondeur, puis second claim à 4. Le loot doit valoir 5, 5, 5 puis 9. Vérifier avec `docker/test/run-integration.sh`.
 
 ## 2. Format du chat et règles de comptage
 
