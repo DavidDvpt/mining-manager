@@ -151,7 +151,8 @@ function createdClaim(id: string, data: CreateClaimRequest): ClaimResponse {
     },
     isHof: data.is_hof ?? false,
     qty: data.qty,
-    depth: data.depth == null ? null : String(data.depth),
+    // The API always returns one decimal.
+    depth: data.depth == null ? null : Number(data.depth).toFixed(1),
     latitude: null,
     longitude: null,
     createdAt: '2026-01-01',
@@ -186,7 +187,8 @@ function mountClaims() {
       ...original,
       qty,
       value: (qty * 0.05).toFixed(2),
-      depth: data.depth == null ? original.depth : String(data.depth),
+      depth:
+        data.depth == null ? original.depth : Number(data.depth).toFixed(1),
       depleted: data.isDepleted ?? original.depleted,
     };
     if (data.isDepleted) {
@@ -425,7 +427,7 @@ it('creates a manual claim independently and edits only the depth of a tracked c
     target: { value: '123.4' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  await screen.findByText('123,4');
+  await screen.findByText('123');
 
   expect(patch.mock.calls).toEqual([['server-2', { depth: 123.4 }]]);
   expect(loot.size).toBe(0);
@@ -451,7 +453,7 @@ it('creates a manual claim independently and edits only the depth of a tracked c
     target: { value: '150' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  await screen.findByText('150,0');
+  await screen.findByText('150');
   expect(patch.mock.lastCall).toEqual(['server-2', { depth: 150 }]);
   expect(loot.get('stone')).toBe(4);
 });
@@ -505,6 +507,19 @@ it('retries rejected writes and keeps the frozen totals without duplicating eith
   expect(rows.get('server-1')).toMatchObject({ qty: 4, depleted: true });
   expect(loot.get('oil')).toBe(4);
   expect(persistence.tracker.active).toHaveLength(0);
+});
+
+it('names the resource when the server refuses a claim because the session was closed elsewhere', async () => {
+  const { create, rows } = mountClaims();
+  create.mockRejectedValueOnce(
+    new ApiError({ status: 409, kind: 'http', message: 'Closed' }),
+  );
+  await emit(found('Stone'));
+  await waitFor(() => expect(mocks.error).toHaveBeenCalledOnce());
+  expect(mocks.error.mock.calls[0][0]).toBe(
+    'The server rejected the creation of the Stone claim.',
+  );
+  expect(rows.size).toBe(0);
 });
 
 it('keeps an ambiguous POST unbound and verifies a committed PATCH by its known ID without adding Loot twice', async () => {

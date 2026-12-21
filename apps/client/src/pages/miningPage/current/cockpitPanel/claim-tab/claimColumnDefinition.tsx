@@ -51,7 +51,7 @@ export const claimColumns = (
       align: 'right',
       flex: '0 1 8rem',
       render: (claim) =>
-        claim.depth != null ? `${formatDecimalValue(claim.depth, 1)}` : '—',
+        claim.depth != null ? Math.round(Number(claim.depth)) : '—',
     },
     {
       key: 'set-depth',

@@ -425,6 +425,33 @@ async def test_bdd_depleted_claims_feed_the_loot_once(test_db_session):
     assert await loot() == 9
 
 
+async def test_bdd_claim_creation_requires_an_owned_open_session(test_db_session):
+    """Refuse a claim in a closed session or in another user's session."""
+
+    user, item, mining_session = await _mining_context(test_db_session)
+    service = get_claim_service(test_db_session)
+    values = {
+        "item_id": item.id, "qty": 0, "is_hof": False, "depth": None,
+        "latitude": None, "longitude": None, "is_depleted": False,
+    }
+
+    with pytest.raises(AppError) as unknown:
+        await service.create(
+            session_id=mining_session.id, user_id=uuid4(), values=values
+        )
+    assert unknown.value.status_code == 404
+
+    mining_session.ended_at = datetime.now(timezone.utc)
+    await test_db_session.flush()
+    with pytest.raises(UnprocessingError, match="closed"):
+        await service.create(
+            session_id=mining_session.id, user_id=user.id, values=values
+        )
+
+    claims, _ = await service.get_all(session_id=mining_session.id, user_id=user.id)
+    assert claims == []
+
+
 async def test_bdd_increment_produced_line_rejects_originating_lot(
     test_db_session,
 ):

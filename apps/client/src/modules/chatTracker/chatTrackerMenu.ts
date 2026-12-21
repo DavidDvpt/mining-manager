@@ -4,13 +4,15 @@ import type { ChatTrackerValue } from './chatTracker.types';
 
 type Translate = (key: TranslationKey) => string;
 
-/** Build the sidebar group for tracker settings, help and start/stop. */
+/**
+ * Build the sidebar group for tracker settings, help and start/stop.
+ * `disabled` blocks settings and start, never stopping a running tracker.
+ */
 export function chatTrackerMenu(
   t: Translate,
   tracker: ChatTrackerValue,
   disabled = false,
 ): SidebarButtonType {
-  const unavailable = disabled || tracker.availability !== 'available';
   const running = tracker.status === 'running' || tracker.status === 'starting';
   return {
     id: 'chat-tracker',
@@ -31,7 +33,9 @@ export function chatTrackerMenu(
         id: 'chat-tracker-toggle',
         label: t(running ? 'TRACKER.STOP' : 'TRACKER.START'),
         onClick: running ? tracker.stop : tracker.start,
-        disabled: unavailable || tracker.pending,
+        disabled:
+          tracker.pending ||
+          (!running && (disabled || tracker.availability !== 'available')),
       },
     ],
   };

@@ -1,11 +1,13 @@
 """Tests for claim updates and their effect on the session loot."""
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 
+from api.core.exceptions import UnprocessingError
 from api.services import claim_service
 from api.services.claim_service import ClaimService
 
@@ -38,12 +40,28 @@ def context(monkeypatch):
     repository = SimpleNamespace(
         session=None,
         get_for_user=AsyncMock(return_value=claim),
+        create=AsyncMock(return_value=claim),
         update=AsyncMock(side_effect=apply),
     )
     lines = SimpleNamespace(increment_produced_line_for_item=AsyncMock())
+    mining_session = SimpleNamespace(ended_at=None)
     service = ClaimService(
-        repository, SimpleNamespace(get_all=AsyncMock(return_value=[])), lines
+        repository,
+        SimpleNamespace(get_all=AsyncMock(return_value=[])),
+        lines,
+        SimpleNamespace(
+            get_mining_session_for_user=AsyncMock(return_value=mining_session)
+        ),
     )
+
+    async def create():
+        return await service.create(
+            session_id=uuid4(), user_id=uuid4(),
+            values={
+                "item_id": claim.item_id, "qty": 0, "is_hof": False, "depth": None,
+                "latitude": None, "longitude": None, "is_depleted": False,
+            },
+        )
 
     async def update(**values):
         return await service.update(
@@ -51,7 +69,8 @@ def context(monkeypatch):
         )
 
     return SimpleNamespace(
-        claim=claim, repository=repository, update=update,
+        claim=claim, repository=repository, create=create, update=update,
+        mining_session=mining_session,
         increment=lines.increment_produced_line_for_item,
     )
 
@@ -87,3 +106,15 @@ async def test_explicit_null_clears_only_optional_measurements(context):
 
     assert (context.claim.latitude, context.claim.longitude, context.claim.depth) == (None,) * 3
     assert context.claim.qty == 3
+
+
+async def test_creation_requires_an_open_session(context):
+    """Create a claim while the session is open and refuse it once closed."""
+
+    await context.create()
+    context.mining_session.ended_at = datetime.now(timezone.utc)
+    with pytest.raises(UnprocessingError, match="closed") as error:
+        await context.create()
+
+    assert error.value.status_code == 409
+    context.repository.create.assert_awaited_once()

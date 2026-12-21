@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.exceptions import AppError
+from api.core.exceptions import AppError, UnprocessingError
 from api.db import transaction_scope
 from api.db.models import Claim, DepositSize
 from api.db.repositories import ClaimRepository
@@ -15,6 +15,7 @@ from api.services.session_line_service import (
     SessionLineService,
     get_session_line_service,
 )
+from api.services.session_service import SessionService, get_session_service
 
 CLEARABLE_FIELDS = {"depth", "latitude", "longitude"}
 
@@ -39,12 +40,14 @@ class ClaimService:
         repository: ClaimRepository,
         deposit_size_service: DepositSizeService,
         session_line_service: SessionLineService,
+        session_service: SessionService,
     ) -> None:
-        """Initialize claim persistence and the deposit-size catalogue service."""
+        """Initialize claim persistence and the services it relies on."""
 
         self._repository = repository
         self._deposit_size_service = deposit_size_service
         self._session_line_service = session_line_service
+        self._session_service = session_service
 
     async def get_all(
         self, *, session_id: UUID, user_id: UUID
@@ -73,9 +76,14 @@ class ClaimService:
         user_id: UUID,
         values: ClaimCreateValues,
     ) -> Claim:
-        """Create a claim for an owned session and return its enriched entity."""
+        """Create a claim for an owned open session and return its enriched entity."""
 
         async with transaction_scope(self._repository.session):
+            mining_session = await self._session_service.get_mining_session_for_user(
+                session_id=session_id, user_id=user_id
+            )
+            if mining_session.ended_at is not None:
+                raise UnprocessingError("The mining session is closed")
             is_depleted = values["is_depleted"]
             claim = await self._repository.create(
                 session_id=session_id,
@@ -187,4 +195,5 @@ def get_claim_service(session: AsyncSession) -> ClaimService:
         ClaimRepository(session),
         DepositSizeService(DepositSizeRepository(session)),
         get_session_line_service(session),
+        get_session_service(session),
     )
