@@ -4,13 +4,28 @@ FROM node:24-bookworm-slim AS build
 
 WORKDIR /workspace
 
+ENV NX_DAEMON=false
+
+# Vite inlines VITE_* variables at build time. Without this, the production
+# build has no VITE_IMAGE_BASE_URL (only .env.dev defines it) and item images
+# are requested as /<id>?size=... instead of /images/<id>?size=...
+ARG VITE_IMAGE_BASE_URL=/images
+ENV VITE_IMAGE_BASE_URL=${VITE_IMAGE_BASE_URL}
+
+# Workspace manifests first so npm ci can link the @em-app/* packages
 COPY package.json package-lock.json ./
+COPY apps/client/package.json ./apps/client/package.json
+COPY packages/form-rhf/package.json ./packages/form-rhf/package.json
+COPY packages/ui/package.json ./packages/ui/package.json
+COPY packages/utils/package.json ./packages/utils/package.json
+COPY packages/workers/package.json ./packages/workers/package.json
 RUN npm ci
 
-COPY apps/client ./apps/client
 COPY nx.json tsconfig.base.json tsconfig.json eslint.config.mjs ./
+COPY packages ./packages
+COPY apps/client ./apps/client
 
-RUN npm exec nx build client --configuration=production
+RUN npx nx build client --configuration=production
 
 FROM node:24-bookworm-slim AS runtime
 

@@ -4,3 +4,6 @@ dist
 .nx
 apps/api/.venv
 apps/api/__pycache__
+**/node_modules
+**/dist
+**/out-tsc
