@@ -1,0 +1,36 @@
+# Tasks
+
+## 1. API : loot alimenté une seule fois
+
+- [ ] 1.1 Dans `ClaimService.update`, n'incrémenter la ligne produite que lors du passage de non épuisé à épuisé, avec verrou de la ligne `claims` dans `ClaimRepository`. Créer `apps/api/tests/services/test_claim_service.py` : première fermeture, fermeture répétée, profondeur seule sur claim ouvert puis épuisé. Vérifier avec `npx nx run api:test`.
+- [ ] 1.2 Ajouter un test d'intégration PostgreSQL : création, fermeture à 5, fermeture répétée, profondeur, puis second claim à 4. Le loot doit valoir 5, 5, 5 puis 9. Vérifier avec `docker/test/run-integration.sh`.
+
+## 2. Format du chat et règles de comptage
+
+- [x] 2.0 Dans `packages/workers/src/chat/received-item.parser.ts`, retirer les crochets qui entourent le nom de l'objet. Tester `[Mineral Resource Deed]` avec TT à 0, `[Lysterium Stone]` et un nom sans crochets. Vérifier avec `npx nx run workers:test`.
+
+- [ ] 2.1 Créer `modules/miningClaims/miningClaims.types.ts` et `claimLedger.ts` à partir de `claim-tracker.ts`, sans deed ni type. Écrire `claimLedger.spec.ts` : découverte seule, FIFO sur la même ressource, deux ressources, épuisement répété, objet sans claim, sommes décimales exactes. Vérifier avec `npx nx run client:test`.
+- [ ] 2.2 Créer `claimDraftStorage.ts` et ses tests : lecture, écriture, suppression d'un claim, nettoyage des autres sessions, contenu invalide, stockage indisponible. Vérifier avec `npx nx run client:test`.
+
+## 3. Écritures et branchement React
+
+- [ ] 3.1 Déplacer `useClaimMutations.ts` et `MiningClaimToastImage.tsx` (renommé `ClaimToastImage.tsx`) avec leurs tests dans le module, et adapter `ClaimsTab`. Vérifier avec `npx nx run client:typecheck`.
+- [ ] 3.2 Créer `claimSync.ts` à partir de `claim-persistence.ts`, avec identification par nom dans le catalogue, sauvegarde du comptage après la réponse du POST et reprise au démarrage. Conserver les tests d'échec et de reprise, et ajouter ceux du rechargement. Vérifier avec `npx nx run client:test`.
+- [ ] 3.3 Créer `useMiningClaims.tsx` : file d'événements, attente de la session, message unique sans session, toasts et rafraîchissement du loot. Ajouter les traductions FR et EN. Tester l'absence de session, la session en chargement et l'erreur réseau. Vérifier avec `npx nx run client:test`.
+- [ ] 3.4 Brancher `MiningPage` sur le module, puis supprimer `pages/miningPage/claims/` et `shared/types/claim.ts`. Vérifier par grep que `modules/miningClaims` n'importe rien de `@/pages` et que `modules/chatTracker` n'importe rien du mining.
+- [ ] 3.5 Retirer les `console.log` et `console.error` marqués « DEBUG TEMPORAIRE » de `ChatTrackerProvider`, ainsi que le log de démarrage. Vérifier par grep qu'il ne reste aucun `[chat-tracker]`.
+
+## 4. Chaîne complète simulée
+
+- [ ] 4.1 Déplacer `miningClaimsFromChatLog.spec.tsx` dans le module et couvrir chaque scénario du spec depuis `fakeChatLog`, avec les noms entre crochets comme en production un cas sans crochets et la séquence Lysterium relevée en production (neuf extractions, total attendu 313 et 3.13 PED ; la répartition des 107 unités des trois premières est libre), en une et plusieurs lectures. Vérifier que le claim est envoyé à l'API dès la découverte, avant toute extraction, puis qu'aucune requête ne part et que rien ne change à l'écran entre la découverte et l'épuisement. Vérifier avec `npx nx run client:test`.
+- [ ] 4.2 Compléter `scripts/fake-chat-log.mjs` : écrire les noms entre crochets, remplacer `Oil` par `Crude Oil`, ajouter `same-resource`, `no-deed`, `deed-after`, `grouped-deeds`, `item-between`, `extract-only` et `deplete-only`, avec `apps/client/chat-log/chat.log` comme fichier par défaut. Vérifier que chaque scénario ajoute les lignes attendues.
+
+## 5. Contrôle final
+
+- [ ] 5.1 Lancer `npx nx run-many -t typecheck lint test -p client workers` et `npx nx run api:test`. Tout doit passer.
+- [ ] 5.2 Construire les images de production en local et, dans Chrome, sur une base de test avec session ouverte, rejouer avec le script tous les cas du tableau de design.md, dont le rechargement et la saisie de profondeur. Contrôler toasts, liste, loot et base. Refaire sans session et voir le message unique.
+
+## Workflow follow-up
+
+- Valider avec `openspec validate isolate-mining-claim-tracking --strict`.
+- Archiver `extract-generic-chat-tracker` avant ce changement ; sa tâche 5.4 peut être faite avec la tâche 5.2.

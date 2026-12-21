@@ -41,6 +41,7 @@ const claimsUrl = `/api/v1/mining/${sessionId}/claims`;
 const catalogue = [
   { id: 'iron', name: 'Iron Stone', type: 'O' },
   { id: 'oil', name: 'Oil', type: 'E' },
+  { id: 'lysterium', name: 'Lysterium Stone', type: 'O' },
 ];
 const line = {
   oreDeed: systemLine('You received Mineral Resource Deed x (1) Value:'),
@@ -216,6 +217,54 @@ describe.each<Delivery>(['one read', 'several reads'])(
       expect(depletedToasts()[0]).toContain('5');
       expect(depletedToasts()[0]).toContain('0.30');
       expect(mocks.toast).toHaveBeenCalledOnce();
+      expect(mocks.error).not.toHaveBeenCalled();
+    });
+
+    it('tracks a claim whose item names are bracketed, as the game writes them', async () => {
+      const api = claimsApi();
+      const log = await startTracking();
+
+      await write(
+        log,
+        delivery,
+        systemLine('You received [Mineral Resource Deed] x (1) Value: 0 PED'),
+        line.claim('Lysterium Stone'),
+      );
+      await until(() => expect(api.create).toHaveBeenCalledOnce());
+      expect(api.rows.get('server-1')).toMatchObject({
+        itemId: 'lysterium',
+        depleted: false,
+        qty: 0,
+      });
+
+      const extractions = [
+        [36, '0.36'],
+        [36, '0.36'],
+        [35, '0.35'],
+        [36, '0.36'],
+        [30, '0.3'],
+        [45, '0.45'],
+        [39, '0.39'],
+        [36, '0.36'],
+        [20, '0.2'],
+      ] as const;
+      await write(
+        log,
+        delivery,
+        ...extractions.map(([quantity, tt]) =>
+          line.item('[Lysterium Stone]', quantity, tt),
+        ),
+      );
+      expect(api.patch).not.toHaveBeenCalled();
+
+      await write(log, delivery, line.depleted);
+      await until(() => expect(mocks.success).toHaveBeenCalledOnce());
+      expect(api.create).toHaveBeenCalledOnce();
+      expect(api.patch.mock.calls).toEqual([
+        ['server-1', { qty: 313, isDepleted: true }],
+      ]);
+      expect(depletedToasts()[0]).toContain('313');
+      expect(depletedToasts()[0]).toContain('3.13');
       expect(mocks.error).not.toHaveBeenCalled();
     });
 
