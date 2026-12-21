@@ -18,8 +18,19 @@ import styles from '../mining-session-cockpit.module.scss';
 import { cn } from '@/lib/utils/styles';
 import { createDataListRows } from '@/shared/utils';
 
-/** Display the session's claims, newest first, and allow manual creation or editing. */
-export function ClaimsTab({ sessionId }: { sessionId: string }) {
+/**
+ * Display the session's claims, newest first, and allow editing them.
+ *
+ * `openOnly` hides the depleted claims and the manual creation, and shows a
+ * title over a borderless list, with nothing below it when no claim is open.
+ */
+export function ClaimList({
+  sessionId,
+  openOnly = false,
+}: {
+  sessionId: string;
+  openOnly?: boolean;
+}) {
   const { t } = useTranslations();
   const client = useQueryClient();
   const claims = useGetApiV1MiningSessionIdClaims(sessionId);
@@ -36,8 +47,11 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
   const sourceClaims = claims.data?.claims;
 
   const claimRows = useMemo(
-    () => [...(sourceClaims ?? [])].reverse(),
-    [sourceClaims],
+    () =>
+      (sourceClaims ?? [])
+        .filter((claim) => !openOnly || !claim.depleted)
+        .reverse(),
+    [sourceClaims, openOnly],
   );
   const resources = (catalogue.data ?? []).filter((item) =>
     item.type.split('/').some((type) => type === 'O' || type === 'E'),
@@ -117,22 +131,29 @@ export function ClaimsTab({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-      <Button
-        type="button"
-        disabled={!resources.length}
-        onClick={() => edit('new')}
-      >
-        {t('MINING.CLAIMS_ADD')}
-      </Button>
+      {openOnly ? (
+        <h3 className={styles.openClaimsTitle}>{t('MINING.CLAIMS_OPEN')}</h3>
+      ) : (
+        <Button
+          type="button"
+          className={styles.addClaim}
+          disabled={!resources.length}
+          onClick={() => edit('new')}
+        >
+          {t('MINING.CLAIMS_ADD')}
+        </Button>
+      )}
       {(claims.isError || catalogue.isError) && (
         <p role="alert">{t('MINING.CLAIMS_LOAD_ERROR')}</p>
       )}
       {claims.isPending && <p role="status">{t('MINING.CLAIMS_LOADING')}</p>}
-      {claims.isSuccess && (
+      {claims.isSuccess && (!openOnly || rows.length > 0) && (
         <DataList
-          listClassName={styles.claimList}
+          listClassName={cn(styles.claimList, openOnly && styles.openClaims)}
           rows={rows}
-          ariaLabel={t('MINING.COCKPIT_CLAIMS')}
+          ariaLabel={t(
+            openOnly ? 'MINING.CLAIMS_OPEN' : 'MINING.COCKPIT_CLAIMS',
+          )}
           emptyMessage={t('MINING.CLAIMS_EMPTY')}
           loadingMessage={t('MINING.CLAIMS_LOADING')}
           errorMessage={t('MINING.CLAIMS_LOAD_ERROR')}

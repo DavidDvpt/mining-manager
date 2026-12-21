@@ -10,6 +10,7 @@ import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { CurrentMiningLoot } from './current/CurrentMiningLoot';
 import { ChatTrackerStatus } from '@/modules/chatTracker';
 import { MiningCockpit } from './current/cockpitPanel/MiningCockpit';
+import { cn } from '@/lib/utils/styles';
 import styles from './sessionsList/mining-sessions-list.module.scss';
 
 /** Display the matching open session and, on the current route, the chat tracker status. */
@@ -38,7 +39,7 @@ export function MiningSessionCurrent({
     current.data && current.data.id === sessionId ? current.data : null;
 
   return (
-    <Panel className={styles.page}>
+    <Panel className={cn(styles.page, styles.current)}>
       <Section className={styles.loots} aria-labelledby="mining-title">
         <h1 id="mining-title">{t('MINING.LOOTS')}</h1>
         {session && !close && <ChatTrackerStatus />}

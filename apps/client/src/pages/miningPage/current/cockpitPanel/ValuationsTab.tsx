@@ -9,6 +9,7 @@ import {
   formatRoundedDecimalValue,
 } from '@/shared/utils/numbers';
 import { classify, types } from '../lootPanel/classifyMaterial';
+import { sumEarningsByType } from './sessionEarnings';
 import styles from './mining-session-cockpit.module.scss';
 import { useCallback, useMemo } from 'react';
 
@@ -29,25 +30,17 @@ export function ValuationsTab({
     others: t('MINING.LOOT_OTHERS'),
   };
   const groups = useMemo(() => {
+    const produced = lines.data ?? [];
+    const byType = sumEarningsByType(produced, valuations.data?.lots ?? []);
+
     return types
-      .map((type) => {
-        const selected = (lines.data ?? []).filter(
+      .map((type) => ({
+        type,
+        present: produced.some(
           (line) => classify(line.materialType).type === type,
-        );
-        const tt = selected.reduce(
-          (sum, line) => sum + Number(line.unitTt ?? 0) * (line.qty ?? 0),
-          0,
-        );
-        const profit = (valuations.data?.lots ?? []).reduce(
-          (sum, lot) =>
-            sum +
-            (selected.some((line) => line.id === lot.originLineId)
-              ? Number(lot.generatedSellProfit)
-              : 0),
-          0,
-        );
-        return { type, present: selected.length > 0, tt, ttc: tt + profit };
-      })
+        ),
+        ...byType[type],
+      }))
       .filter((group) => group.present);
   }, [lines.data, valuations.data?.lots]);
 

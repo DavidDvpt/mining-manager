@@ -27,7 +27,7 @@ import type {
 import { ApiError } from '@/lib/axios/types';
 import type { ClaimPersistence } from '@/modules/miningClaims/claim-persistence';
 import { useMiningClaimEvents } from '@/modules/miningClaims/useMiningClaimEvents';
-import { ClaimsTab } from './current/cockpitPanel/claim-tab/ClaimsTab';
+import { ClaimList } from './current/cockpitPanel/claim-tab/ClaimList';
 import { MiningLootPanel } from './current/lootPanel/MiningLootPanel';
 
 const mocks = vi.hoisted(() => ({
@@ -230,7 +230,7 @@ function mountClaims() {
     return (
       <QueryClientProvider client={client}>
         {tracking && <MiningClaimEvents sessionId={sessionId} />}
-        <ClaimsTab sessionId={sessionId} />
+        <ClaimList sessionId={sessionId} />
         <MiningLootPanel sessionId={sessionId} searchType="OE" />
       </QueryClientProvider>
     );

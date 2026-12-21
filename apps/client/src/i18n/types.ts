@@ -188,6 +188,9 @@ export type TranslationSchema = {
     REFINAGE_CHOOSE_REFINER: string;
     REFINAGE_QUANTITY: string;
     REFINAGE_ERROR: string;
+    COCKPIT_SUMMARY: string;
+    SUMMARY_RESULT: string;
+    SUMMARY_RETURN: string;
     COCKPIT_TOOLS: string;
     COCKPIT_VALUATIONS: string;
     VALUATION_COST: string;
@@ -197,6 +200,7 @@ export type TranslationSchema = {
     VALUATION_TTC_RESULT: string;
     VALUATION_RETURN: string;
     COCKPIT_CLAIMS: string;
+    CLAIMS_OPEN: string;
     CLAIMS_ADD: string;
     CLAIMS_RESOURCE: string;
     CLAIMS_QUANTITY: string;

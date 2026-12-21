@@ -7,6 +7,19 @@
   min-height: 100%;
 }
 
+// The current session fits the available height; its sections scroll on their own.
+.current {
+  height: 100%;
+
+  .loots {
+    overflow-y: auto;
+  }
+
+  .cockpit {
+    overflow: hidden;
+  }
+}
+
 .page p {
   margin: 0;
   color: var(--text-muted);

@@ -105,6 +105,8 @@ function renderCockpit() {
 it('shows stock and usage, records one use, and switches to Claims', () => {
   renderCockpit();
 
+  expect(screen.getAllByRole('tab')[0].textContent).toBe('Summary');
+  fireEvent.click(screen.getByRole('tab', { name: 'Tools' }));
   const session = screen.getByRole('tabpanel', { name: 'Tools' });
   expect(within(session).getByText('150 clicks')).toBeTruthy();
   expect(within(session).getByText('Finder F-105 T2')).toBeTruthy();

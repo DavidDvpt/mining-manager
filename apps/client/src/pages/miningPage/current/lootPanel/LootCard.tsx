@@ -62,6 +62,7 @@ function LootCard({
         url={getItemImageUrl(line.item?.imgId ?? null)}
         alt={line.item?.name ?? ''}
         size="small"
+        className={styles.lootImage}
       />
       <div className={styles.lootDetails}>
         <strong>{line.item?.name}</strong>

@@ -1,17 +1,12 @@
 import { ClaimResponse } from '@/api/generated/model';
 import { TranslationKey } from '@/i18n/types';
-import {
-  AppIcon,
-  AppIconName,
-  EntropiaImage,
-  formatDecimalValue,
-} from '@/shared';
+import { AppIcon, AppIconName, EntropiaImage } from '@/shared';
 import type { DataListColumnDefinition } from '@/shared/types';
 
 import styles from '../mining-session-cockpit.module.scss';
 import { cn } from '@/lib/utils/styles';
 
-/** Build claim columns with the Roman deposit size, or a dash when unavailable, and edit actions. */
+/** Build claim columns with the resource name, the Roman deposit size, or a dash when unavailable, and edit actions. */
 export const claimColumns = (
   t: (value: TranslationKey) => string,
   edit: (claim: ClaimResponse | 'new', depthOnly: boolean) => void,
@@ -32,24 +27,23 @@ export const claimColumns = (
       ),
     },
     {
+      key: 'name',
+      label: '',
+      flex: '1 1 0',
+      render: (claim) => <span title={claim.item.name}>{claim.item.name}</span>,
+    },
+    {
       key: 'size',
       label: '',
       align: 'right',
-      flex: '0 1 6rem',
+      flex: '0 0 4rem',
       render: (claim) => claim.depositSize?.romanSize ?? '-',
-    },
-    {
-      key: 'value',
-      label: 'TT',
-      align: 'right',
-      flex: '0 1 6rem',
-      render: (claim) => formatDecimalValue(claim.value),
     },
     {
       key: 'depth',
       label: t('MINING.CLAIMS_DEPTH'),
       align: 'right',
-      flex: '0 1 8rem',
+      flex: '0 0 4.5rem',
       render: (claim) =>
         claim.depth != null ? Math.round(Number(claim.depth)) : '—',
     },
@@ -57,8 +51,8 @@ export const claimColumns = (
       key: 'set-depth',
       label: '',
       kind: 'icon',
-      flex: '0 0 2.75rem',
-      align: 'center',
+      // The button width plus a 2px gap before the edit button.
+      flex: '0 0 calc(2.25rem + 2px)',
       icon: <AppIcon name={AppIconName.Target} />,
       iconVariant: 'primary',
       iconAriaLabel: t('MINING.CLAIMS_SET_DEPTH'),
@@ -70,8 +64,7 @@ export const claimColumns = (
       key: 'edit',
       label: '',
       kind: 'icon',
-      flex: '0 0 2.75rem',
-      align: 'center',
+      flex: '0 0 2.25rem',
       icon: <AppIcon name={AppIconName.Pencil} />,
       iconVariant: 'ternary',
       cellClassName: `${styles.iconCell}`,
