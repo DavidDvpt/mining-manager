@@ -34,7 +34,7 @@ export function MiningSessionCreateModal(): import('react').JSX.Element {
   const [zoneError, setZoneError] = useState(false);
   /** Close the route-controlled modal when no request is being persisted. */
   const close = (): void => {
-    if (!isSaving) navigate('/mining/list');
+    if (!isSaving) navigate('/mining/sessions');
   };
 
   /** Resolve the optional zone for the submitted planet, creating it only when its name is new. */

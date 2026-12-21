@@ -677,7 +677,7 @@ describe('mining creation route', () => {
   it('cancels to mining and refuses direct creation when a session is already open', () => {
     const view = renderCreation();
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(screen.getByTestId('location').textContent).toBe('/mining/list');
+    expect(screen.getByTestId('location').textContent).toBe('/mining/sessions');
     view.unmount();
     mocks.current.data = { id: 'open' };
     renderCreation();

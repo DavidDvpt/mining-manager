@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useTranslations } from '@/i18n/useTranslations';
 import {
   getGetApiV1MiningCurrentQueryKey,
+  getGetApiV1MiningSessionsQueryKey,
   useGetApiV1MiningSessionIdLines,
   usePatchApiV1MiningSessionIdClose,
 } from '@/api/generated/miningManagerAPI';
@@ -61,11 +62,14 @@ export function CloseSessionModal({
             .map(([itemId, quantity]) => ({ itemId, quantity })),
         },
       });
-      await client.invalidateQueries({
-        queryKey: getGetApiV1MiningCurrentQueryKey(),
-      });
+      await Promise.all(
+        [
+          getGetApiV1MiningCurrentQueryKey(),
+          getGetApiV1MiningSessionsQueryKey(),
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
+      );
       toast.success(t('MINING.CLOSE_SUCCESS'));
-      navigate('/mining/list');
+      navigate('/mining/sessions');
     } catch {
       toast.error(t('MINING.CLOSE_ERROR'));
     }

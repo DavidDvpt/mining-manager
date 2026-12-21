@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Outlet, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -20,6 +20,13 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
   useGetApiV1MaterialTypes: vi.fn(() => ({ data: [] })),
   usePostApiV1Signin: vi.fn(),
   usePostApiV1Logout: vi.fn(),
+}));
+
+vi.mock('@/pages/miningPage/MiningPage', () => ({
+  default: () => <Outlet />,
+}));
+vi.mock('@/pages/miningPage/sessionsList', () => ({
+  default: () => <h1>Sessions</h1>,
 }));
 
 const mockedGetApiV1MeQueryKey = vi.mocked(getGetApiV1MeQueryKey);
@@ -74,6 +81,20 @@ describe('navigation', () => {
     await waitFor(() => {
       expect(screen.getByTestId('location').textContent).toBe('/signin');
     });
+  });
+
+  it('lands on the sessions list when entering Mining', async () => {
+    mockedUseGetApiV1Me.mockReturnValue({
+      data: { pseudo: 'Test user' },
+      isPending: false,
+    } as ReturnType<typeof useGetApiV1Me>);
+
+    renderWithProviders(<AppRouter />, '/mining');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Sessions' }),
+    ).toBeTruthy();
+    expect(screen.getByTestId('location').textContent).toBe('/mining/sessions');
   });
 
   it('exposes the topbar navigation links', () => {
