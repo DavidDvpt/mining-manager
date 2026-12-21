@@ -8,7 +8,8 @@ export class ClaimTracker {
   readonly active: TrackedClaim[] = [];
   /** Catalogue type of each mining resource, by name. */
   readonly types = new Map<string, TrackedClaim['type']>();
-  private lastExtracted?: string;
+  /** Local ID of the claim that received the last extraction. */
+  lastExtracted?: string;
 
   /** Apply one parsed event and freeze depleted totals until the caller confirms finalization. */
   process(event: ChatEvent): ClaimResult | undefined {

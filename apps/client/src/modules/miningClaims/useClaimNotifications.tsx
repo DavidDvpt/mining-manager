@@ -16,6 +16,8 @@ export function useClaimNotifications(
   /** Apply each event once and notify the user of claim transitions. */
   return (event) => {
     const result = tracker.process(event);
+    if (import.meta.env.DEV && result?.kind === 'diagnostic')
+      console.debug('Ignored claim event', result.reason);
     if (!result || result.kind === 'diagnostic' || result.kind === 'extracted')
       return;
 

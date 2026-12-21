@@ -88,6 +88,7 @@ export type TranslationSchema = {
     STARTING: string;
     ACTIVE: string;
     CLAIM_FOUND: string;
+    NO_SESSION: string;
     CLAIM_DEPLETED: string;
     CLAIM_SYNC_CATALOGUE: string;
     CLAIM_SYNC_CREATE: string;

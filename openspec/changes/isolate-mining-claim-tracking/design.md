@@ -73,17 +73,18 @@ modules/miningClaims/
   index.ts                  # MiningClaimTracking, useClaimMutations
   MiningClaimTracking.tsx   # monte ChatTrackerProvider et branche les claims
   miningClaims.types.ts     # remplace shared/types/claim.ts
-  claimLedger.ts            # règles pures : FIFO, accumulation, dernière extraction
-  claimSync.ts              # écritures ordonnées, reprise après échec
+  claim-tracker.ts          # règles pures : FIFO, accumulation, dernière extraction
+  claim-persistence.ts      # écritures ordonnées, reprise après échec
   claimDraftStorage.ts      # sauvegarde locale du comptage
-  useMiningClaims.tsx       # branchement React, session, toasts
-  useClaimMutations.ts      # déplacé depuis pages/miningPage/current
-  ClaimToastImage.tsx       # déplacé depuis pages/miningPage/current
+  useMiningClaimEvents.ts   # branchement React : session, file d'événements
+  useClaimNotifications.tsx # toasts
+  useClaimMutations.ts      # écritures partagées avec l'onglet Claims
+  ClaimToastImage.tsx
 ```
 
-`MiningPage` entoure seulement son contenu avec `<MiningClaimTracking sessionId={...}>`. Ce composant choisit les catégories du chat, monte `ChatTrackerProvider` et lui transmet les événements : la gestion de session ne connaît plus que l'identifiant à fournir. `claimLedger` vient de `claim-tracker.ts` et `claimSync` de `claim-persistence.ts` : leurs règles déjà testées (FIFO, reprises sans doublon) sont conservées.
+`MiningPage` entoure seulement son contenu avec `<MiningClaimTracking sessionId={...}>`. Ce composant choisit les catégories du chat, monte `ChatTrackerProvider` et lui transmet les événements : la gestion de session ne connaît plus que l'identifiant à fournir. Les règles déjà testées (FIFO, reprises sans doublon) sont conservées.
 
-**Déplacement d'abord.** Le code est déplacé tel quel, sans changer de comportement, avant les sections 2 à 4 : `claim-tracker.ts`, `claim-persistence.ts`, `useClaimNotifications.tsx` et `useMiningClaimEvents.ts` gardent leur nom jusqu'à leur réécriture en `claimLedger`, `claimSync` et `useMiningClaims`. Le test d'intégration qui monte `ClaimsTab` et `MiningLootPanel` reste dans `pages/miningPage`, pour que le module n'importe rien de `pages/`.
+**Déplacement d'abord.** Le code est déplacé tel quel, puis complété sur place. Une réécriture en `claimLedger` et `claimSync` était prévue ; elle est abandonnée, car depuis le correctif 0.2 elle ne ferait que renommer des fichiers. Le type reste dans `ClaimTracker`, qui le reçoit du catalogue pour le toast. Le test d'intégration qui monte `ClaimsTab` et `MiningLootPanel` reste dans `pages/miningPage`, pour que le module n'importe rien de `pages/`.
 
 **Fermeture manuelle.** `retireDepleted` est conservé : un claim fermé depuis l'onglet Claims n'est plus suivi. Son comptage sauvegardé (décision 4) est supprimé en même temps.
 
@@ -113,6 +114,8 @@ Tous les événements passent par une file ordonnée. Le premier attend la sessi
 - pas de session : un toast à identifiant fixe s'affiche, ce qui évite les répétitions ;
 - erreur réseau : un message d'erreur s'affiche et la découverte suivante refait la vérification.
 
+Le message d'absence de session reste affiché jusqu'à l'ouverture d'une session ou sa fermeture par l'utilisateur, qui regarde le jeu et non l'application. Sans session, une extraction ou un épuisement ne déclenche aucune requête.
+
 Les diagnostics restants (épuisement sans extraction, par exemple) sont écrits avec `console.debug` en développement uniquement. Les `console.log` temporaires de `ChatTrackerProvider` sont retirés.
 
 ### 4. Sauvegarder le comptage dans `localStorage`
@@ -131,13 +134,13 @@ Alternatives écartées : envoyer chaque tic à l'API, car la quantité s'affich
 
 `parseReceivedItem` retire une paire de crochets qui entoure le nom complet : `[Lysterium Stone]` devient `Lysterium Stone`. Les noms sans crochets restent acceptés. Le parser connaît le format du chat ; tous les consommateurs reçoivent ainsi un nom identique à celui du catalogue.
 
-Alternative écartée : nettoyer dans `claimLedger`. Chaque futur consommateur (craft, hunt) devrait refaire la même correction.
+Alternative écartée : nettoyer dans `ClaimTracker`. Chaque futur consommateur (craft, hunt) devrait refaire la même correction.
 
 Les fixtures et le script reprennent le format réel, avec un test pour chaque variante.
 
 ### 7. Quatre niveaux de tests
 
-- **Règles** : `claimLedger.spec.ts`, sans React ni API.
+- **Règles** : `claim-tracker.spec.ts`, sans React ni API.
 - **Chaîne front** : `miningClaimsFromChatLog.spec.tsx`, avec `fakeChatLog`, le vrai lecteur et une API simulée.
 - **API** : tests unitaires du service et test d'intégration PostgreSQL.
 - **Navigateur** : `scripts/fake-chat-log.mjs` écrit dans `apps/client/chat-log/chat.log`, déjà ignoré par git, pendant que l'application est ouverte. Le script reçoit les scénarios du tableau ci-dessus.
@@ -146,6 +149,7 @@ Les fixtures et le script reprennent le format réel, avec un test pour chaque v
 
 - **Lignes écrites pendant un rechargement ou hors du mining** : elles ne sont pas relues, le total peut donc être trop bas. → Limite conservée ; la quantité reste modifiable à la main.
 - **Deux onglets mining ouverts** : chacun crée ses claims. → Limite existante, hors périmètre.
+- **Rechargement après l'échec d'une fermeture** : le total est conservé, mais l'épuisement est oublié et le claim redevient ouvert. → L'utilisateur peut le fermer à la main.
 - **Quantité modifiée à la main sur un claim ouvert** : la fermeture la remplace par le total compté. → Comportement actuel conservé.
 - **Nom du chat différent de celui du catalogue** : le claim ne peut pas être créé. → Une erreur nomme la ressource.
 - **Tests existants fondés sur les deeds** : ceux qui vérifient les ambiguïtés deviennent sans objet. → Ils sont remplacés par les cas sans deed et deed après la découverte.

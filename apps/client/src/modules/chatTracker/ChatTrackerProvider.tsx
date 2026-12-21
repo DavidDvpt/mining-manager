@@ -85,22 +85,13 @@ export function ChatTrackerProvider({
         parsing: {
           categories: { ...chatParserConfig, ...consumer.current.categories },
         },
-        onEvent: (event) => {
-          // DEBUG TEMPORAIRE : retirer après diagnostic
-          console.log('[chat-tracker] event', event);
-          consumer.current.onEvent(event);
-        },
+        onEvent: (event) => consumer.current.onEvent(event),
         onError: (failure) => {
-          // DEBUG TEMPORAIRE : retirer après diagnostic
-          console.error('[chat-tracker] error', failure);
           if (reader.current === next) stopReader(readerFailure(failure));
         },
       });
       reader.current = next;
-      console.log('[chat-tracker] start', handle);
       const result = await next.start();
-      // DEBUG TEMPORAIRE : retirer après diagnostic
-      console.log('[chat-tracker] start result', result);
       if (reader.current !== next) return false;
       if (result.status === 'running') {
         setState(running);

@@ -48,8 +48,8 @@ vi.mock('@/modules/miningClaims/claim-persistence', async (importOriginal) => {
       typeof import('@/modules/miningClaims/claim-persistence')
     >();
   class RecordedPersistence extends actual.ClaimPersistence {
-    constructor() {
-      super();
+    constructor(sessionId: string) {
+      super(sessionId);
       mocks.persistences.push(this);
     }
   }
@@ -59,6 +59,7 @@ vi.mock('sonner', () => ({
   toast: Object.assign(mocks.toast, {
     success: mocks.success,
     error: mocks.error,
+    dismiss: vi.fn(),
   }),
 }));
 
@@ -263,6 +264,7 @@ vi.stubGlobal('ResizeObserver', TestResizeObserver);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   mocks.onEvent = undefined;
   mocks.persistences.length = 0;
 });
@@ -581,6 +583,8 @@ it('edits coordinates, closes a tracked claim by hand once, and stops following 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   };
 
+  await emit('You received Stone x (1) Value: 0.05 PED');
+  expect(localStorage).toHaveLength(1);
   await edit({ Quantity: '7', Latitude: '61500', Longitude: '75200' }, true);
   expect(patch.mock.lastCall?.[1]).toEqual({
     item_id: 'stone',
@@ -592,6 +596,7 @@ it('edits coordinates, closes a tracked claim by hand once, and stops following 
   });
   expect(await screen.findByLabelText('Quantity: 7')).toBeTruthy();
   expect(persistence.tracker.active).toHaveLength(0);
+  expect(localStorage).toHaveLength(0);
 
   await emit('You received Stone x (2) Value: 0.10 PED', depleted);
   expect(patch).toHaveBeenCalledOnce();

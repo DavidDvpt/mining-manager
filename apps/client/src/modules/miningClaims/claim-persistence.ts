@@ -2,6 +2,13 @@ import type { ClaimResponse, SessionLootResponse } from '@/api/generated/model';
 import { ApiError } from '@/lib/axios/types';
 import type { ClaimTransition, TrackedClaim } from './miningClaims.types';
 import { ClaimTracker } from './claim-tracker';
+import {
+  clearOtherDrafts,
+  loadClaimDraft,
+  removeClaimTotal,
+  saveClaimTotal,
+  type ClaimTotal,
+} from './claimDraftStorage';
 
 export type ClaimSyncFailure = {
   claim: TrackedClaim;
@@ -54,7 +61,9 @@ export class ClaimPersistence {
   private writes = Promise.resolve();
   private initialization?: Promise<void>;
 
-  /** Load resource types and restore open server claims once before chat delivery; retain live claims and retry failed reads. */
+  constructor(private readonly sessionId: string) {}
+
+  /** Load resource types and restore open server claims, with their saved totals, once before chat delivery; retain live claims and retry failed reads. */
   initialize(
     load: () => Promise<{
       claims: ClaimResponse[];
@@ -65,6 +74,8 @@ export class ClaimPersistence {
 
     this.initialization = load()
       .then(({ claims, catalogue }) => {
+        clearOtherDrafts(this.sessionId);
+        const draft = loadClaimDraft(this.sessionId);
         for (const item of catalogue) {
           const type = miningType(item);
           if (type) this.tracker.types.set(item.name, type);
@@ -73,8 +84,12 @@ export class ClaimPersistence {
         for (const claim of [...claims].sort((a, b) =>
           a.createdAt.localeCompare(b.createdAt),
         )) {
+          if (claim.depleted) {
+            if (draft.totals[claim.id])
+              removeClaimTotal(this.sessionId, claim.id);
+            continue;
+          }
           if (
-            claim.depleted ||
             this.tracker.active.some((entry) => entry.persistedId === claim.id)
           )
             continue;
@@ -84,17 +99,20 @@ export class ClaimPersistence {
           );
           if (!type) continue;
 
+          const saved = draft.totals[claim.id] as ClaimTotal | undefined;
           const discovery: TrackedClaim = {
             id: claim.id,
             persistedId: claim.id,
             resource: claim.item.name,
             type,
             status: 'active',
-            quantity: String(claim.qty),
-            tt: claim.value ?? '0',
+            quantity: saved?.quantity ?? String(claim.qty),
+            tt: saved?.tt ?? claim.value ?? '0',
           };
           this.tracker.active.push(discovery);
           this.pending.set(discovery.id, { discovery, persistedId: claim.id });
+          if (draft.lastClaimId === claim.id)
+            this.tracker.lastExtracted = discovery.id;
         }
       })
       .catch((error: unknown) => {
@@ -103,6 +121,14 @@ export class ClaimPersistence {
       });
 
     return this.initialization;
+  }
+
+  /** Save the claim of the last extraction so that a reload resumes its count. */
+  saveCount(): void {
+    const { active, lastExtracted } = this.tracker;
+    const claim = active.find((entry) => entry.id === lastExtracted);
+    if (claim?.persistedId)
+      saveClaimTotal(this.sessionId, claim.persistedId, claim, true);
   }
 
   /** Stop following open claims that the user closed by hand. */
@@ -115,6 +141,7 @@ export class ClaimPersistence {
       if (!depleted.has(claim.persistedId)) continue;
       this.tracker.active.splice(this.tracker.active.indexOf(claim), 1);
       this.pending.delete(claim.id);
+      removeClaimTotal(this.sessionId, claim.persistedId);
     }
   }
 
@@ -172,6 +199,18 @@ export class ClaimPersistence {
 
     job.persistedId = response.id;
     this.tracker.bindPersistedId(discovery.id, response.id);
+
+    // Extractions received before the server ID was known are only saved now.
+    const claim = this.tracker.active.find(
+      (entry) => entry.id === discovery.id,
+    );
+    if (claim && claim.quantity !== '0')
+      saveClaimTotal(
+        this.sessionId,
+        response.id,
+        claim,
+        this.tracker.lastExtracted === claim.id,
+      );
   }
 
   /** Set the absolute extracted quantity on the known ID and retain totals on failure. */
@@ -227,6 +266,7 @@ export class ClaimPersistence {
   private complete(job: PendingClaim): void {
     this.tracker.confirmDepletion(job.discovery.id);
     this.pending.delete(job.discovery.id);
+    if (job.persistedId) removeClaimTotal(this.sessionId, job.persistedId);
     job.depletion?.notify();
   }
 

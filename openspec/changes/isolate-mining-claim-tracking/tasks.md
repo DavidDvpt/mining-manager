@@ -23,24 +23,24 @@
 
 - [x] 2.0 Dans `packages/workers/src/chat/received-item.parser.ts`, retirer les crochets qui entourent le nom de l'objet. Tester `[Mineral Resource Deed]` avec TT à 0, `[Lysterium Stone]` et un nom sans crochets. Vérifier avec `npx nx run workers:test`.
 
-- [ ] 2.1 Créer `claimLedger.ts` à partir de `claim-tracker.ts`, déjà sans deed depuis 0.2, et en retirer le type. Écrire `claimLedger.spec.ts` : découverte seule, FIFO sur la même ressource, deux ressources, épuisement répété, objet sans claim, sommes décimales exactes. Vérifier avec `npx nx run client:test`.
-- [ ] 2.2 Créer `claimDraftStorage.ts` et ses tests : lecture, écriture, suppression d'un claim, nettoyage des autres sessions, contenu invalide, stockage indisponible. Vérifier avec `npx nx run client:test`.
+- [x] 2.1 Garder `claim-tracker.ts` comme règles pures, sans le renommer. Vérifier que ses tests couvrent : découverte seule, FIFO sur la même ressource, deux ressources, épuisement répété, objet sans claim, sommes décimales exactes. Vérifier avec `npx nx run client:test`.
+- [x] 2.2 Créer `claimDraftStorage.ts` et ses tests : lecture, écriture, suppression d'un claim, nettoyage des autres sessions, contenu invalide, stockage indisponible. Vérifier avec `npx nx run client:test`.
 
 ## 3. Écritures et branchement React
 
-- [ ] 3.2 Créer `claimSync.ts` à partir de `claim-persistence.ts`, avec identification par nom dans le catalogue, sauvegarde du comptage après la réponse du POST et reprise au démarrage. Conserver `retireDepleted` et supprimer la sauvegarde d'un claim fermé à la main. Conserver les tests d'échec et de reprise, et ajouter ceux du rechargement. Vérifier avec `npx nx run client:test`.
-- [ ] 3.3 Créer `useMiningClaims.tsx` : file d'événements, attente de la session, message unique sans session, toasts et rafraîchissement du loot. Ajouter les traductions FR et EN. Tester l'absence de session, la session en chargement et l'erreur réseau. Vérifier avec `npx nx run client:test`.
-- [ ] 3.4 Brancher `MiningClaimTracking` sur `useMiningClaims` et supprimer les anciens fichiers du module. Vérifier de nouveau par grep que `modules/miningClaims` n'importe rien de `@/pages` et que `modules/chatTracker` n'importe rien du mining.
-- [ ] 3.5 Retirer les `console.log` et `console.error` marqués « DEBUG TEMPORAIRE » de `ChatTrackerProvider`, ainsi que le log de démarrage. Vérifier par grep qu'il ne reste aucun `[chat-tracker]`.
+- [x] 3.2 Dans `claim-persistence.ts`, sauvegarder le comptage après la réponse du POST et le reprendre au démarrage. Supprimer la sauvegarde d'un claim fermé par le suivi ou à la main (`retireDepleted`). Conserver les tests d'échec et de reprise, et ajouter ceux du rechargement. Vérifier avec `npx nx run client:test`.
+- [x] 3.3 Dans `useMiningClaimEvents.ts` : file d'événements, attente de la session, message unique sans session. Ajouter les traductions FR et EN. Tester l'absence de session, la session en chargement et l'erreur réseau. Vérifier avec `npx nx run client:test`.
+- [x] 3.4 Vérifier de nouveau par grep que `modules/miningClaims` n'importe rien de `@/pages` et que `modules/chatTracker` n'importe rien du mining.
+- [x] 3.5 Retirer les `console.log` et `console.error` marqués « DEBUG TEMPORAIRE » de `ChatTrackerProvider`, ainsi que le log de démarrage. Vérifier par grep qu'il ne reste aucun `[chat-tracker]`.
 
 ## 4. Chaîne complète simulée
 
-- [ ] 4.1 Dans `miningClaimsFromChatLog.spec.tsx`, couvrir chaque scénario du spec depuis `fakeChatLog`, avec les noms entre crochets comme en production un cas sans crochets et la séquence Lysterium relevée en production (neuf extractions, total attendu 313 et 3.13 PED ; la répartition des 107 unités des trois premières est libre), en une et plusieurs lectures. Vérifier que le claim est envoyé à l'API dès la découverte, avant toute extraction, puis qu'aucune requête ne part et que rien ne change à l'écran entre la découverte et l'épuisement. Vérifier avec `npx nx run client:test`.
-- [ ] 4.2 Compléter `scripts/fake-chat-log.mjs` : écrire les noms entre crochets, remplacer `Oil` par `Crude Oil`, ajouter `same-resource`, `no-deed`, `deed-after`, `item-between`, `extract-only` et `deplete-only`, avec `apps/client/chat-log/chat.log` comme fichier par défaut. Vérifier que chaque scénario ajoute les lignes attendues.
+- [x] 4.1 Dans `miningClaimsFromChatLog.spec.tsx`, couvrir chaque scénario du spec depuis `fakeChatLog`, avec les noms entre crochets comme en production un cas sans crochets et la séquence Lysterium relevée en production (neuf extractions, total attendu 313 et 3.13 PED ; la répartition des 107 unités des trois premières est libre), en une et plusieurs lectures. Vérifier que le claim est envoyé à l'API dès la découverte, avant toute extraction, puis qu'aucune requête ne part et que rien ne change à l'écran entre la découverte et l'épuisement. Vérifier avec `npx nx run client:test`.
+- [x] 4.2 Compléter `scripts/fake-chat-log.mjs` : écrire les noms entre crochets, remplacer `Oil` par `Crude Oil`, ajouter `same-resource`, `no-deed`, `deed-after`, `item-between`, `extract-only` et `deplete-only`, avec `apps/client/chat-log/chat.log` comme fichier par défaut. Vérifier que chaque scénario ajoute les lignes attendues.
 
 ## 5. Contrôle final
 
-- [ ] 5.1 Lancer `npx nx run-many -t typecheck lint test -p client workers` et `npx nx run api:test`. Tout doit passer.
+- [x] 5.1 Lancer `npx nx run-many -t typecheck lint test -p client workers` et `npx nx run api:test`. Tout doit passer.
 - [ ] 5.2 Construire les images de production en local et, dans Chrome, sur une base de test avec session ouverte, rejouer avec le script tous les cas du tableau de design.md, dont le rechargement et la saisie de profondeur. Contrôler toasts, liste, loot et base. Refaire sans session et voir le message unique.
 
 ## Workflow follow-up

@@ -6,19 +6,23 @@ import type {
   ClaimResponse,
   CreateClaimRequest,
 } from '@/api/generated/model';
-import { ChatTrackerProvider, ChatTrackerStatus } from '@/modules/chatTracker';
+import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
+import { ChatTrackerStatus } from '@/modules/chatTracker';
 import { saveTrackerPreferences } from '@/modules/chatTracker/chatTrackerStorage';
 import {
   fakeChatLog,
   systemLine,
 } from '@/modules/chatTracker/testing/fakeChatLog';
-import { useMiningClaimEvents } from './useMiningClaimEvents';
+import { MiningClaimTracking } from './MiningClaimTracking';
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   toast: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  dismiss: vi.fn(),
+  /** Answer of GET /mining/current. */
+  current: vi.fn(),
 }));
 vi.mock('@/api/mutator/customInstance', () => ({
   customInstance: mocks.request,
@@ -27,6 +31,7 @@ vi.mock('sonner', () => ({
   toast: Object.assign(mocks.toast, {
     success: mocks.success,
     error: mocks.error,
+    dismiss: mocks.dismiss,
   }),
 }));
 
@@ -88,6 +93,7 @@ function claimsApi() {
 
   mocks.request.mockImplementation(async ({ url, method, data }) => {
     if (url === '/api/v1/me') return { id: 'miner' };
+    if (url === '/api/v1/mining/current') return mocks.current();
     if (url === '/api/v1/loot/mining') return catalogue;
     if (url === claimsUrl && method === 'POST') return create(data);
     if (url === claimsUrl && method === 'GET')
@@ -105,14 +111,11 @@ function claimsApi() {
 
 /** Mount the mining consumer the way MiningPage does. */
 function MiningTracker() {
-  const onEvent = useMiningClaimEvents(sessionId);
+  const current = useGetApiV1MiningCurrent();
   return (
-    <ChatTrackerProvider
-      categories={{ claims: true, receivedItems: true }}
-      onEvent={onEvent}
-    >
+    <MiningClaimTracking sessionId={current.data?.id}>
       <ChatTrackerStatus />
-    </ChatTrackerProvider>
+    </MiningClaimTracking>
   );
 }
 
@@ -154,13 +157,14 @@ async function write(
 }
 
 /** Start the tracker on a remembered chat.log, as after a reconnection. */
-async function startTracking() {
-  const log = fakeChatLog(`${line.claim('Old history')}\n`);
+async function startTracking(
+  log = fakeChatLog(`${line.claim('Old history')}\n`),
+) {
   await saveTrackerPreferences('miner', { file: log.handle, enabled: true });
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
   });
-  render(
+  const view = render(
     <QueryClientProvider client={client}>
       <MiningTracker />
     </QueryClientProvider>,
@@ -168,7 +172,7 @@ async function startTracking() {
   await until(() =>
     expect(screen.getByRole('status').textContent).toBe('Tracker active'),
   );
-  return log;
+  return Object.assign(log, { leave: view.unmount });
 }
 
 const depletedToasts = () =>
@@ -180,6 +184,8 @@ beforeEach(() => {
   vi.stubGlobal('isSecureContext', true);
   vi.stubGlobal('showOpenFilePicker', vi.fn());
   vi.clearAllMocks();
+  localStorage.clear();
+  mocks.current.mockReset().mockResolvedValue({ id: sessionId });
 });
 
 afterEach(() => {
@@ -403,4 +409,194 @@ it('never sends the lines already in chat.log when tracking starts', async () =>
   await settle(1000);
   expect(api.create).not.toHaveBeenCalled();
   expect(mocks.toast).not.toHaveBeenCalled();
+});
+
+describe('claims opened without relying on the deed', () => {
+  it.each([
+    ['without a deed', [line.claim('Iron Stone')]],
+    ['before its deed', [line.claim('Iron Stone'), line.oreDeed]],
+    [
+      'with another item after its deed',
+      [line.oreDeed, line.item('[Oil]', 1, '0.10'), line.claim('Iron Stone')],
+    ],
+  ])('creates the claim %s', async (_, lines) => {
+    const api = claimsApi();
+    const log = await startTracking();
+    await write(log, 'one read', ...lines);
+    await until(() => expect(api.create).toHaveBeenCalledOnce());
+    expect(api.create.mock.calls[0][0].item_id).toBe('iron');
+    expect(mocks.toast).toHaveBeenCalledOnce();
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+});
+
+it('gives extractions of one resource to its oldest open claim first', async () => {
+  const api = claimsApi();
+  const log = await startTracking();
+  await write(
+    log,
+    'one read',
+    line.claim('Iron Stone'),
+    line.claim('Iron Stone'),
+    line.item('[Iron Stone]', 5, '0.65'),
+    line.depleted,
+    line.item('[Iron Stone]', 4, '0.52'),
+    line.depleted,
+  );
+  await until(() => expect(mocks.success).toHaveBeenCalledTimes(2));
+  expect(api.patch.mock.calls).toEqual([
+    ['server-1', { qty: 5, isDepleted: true }],
+    ['server-2', { qty: 4, isDepleted: true }],
+  ]);
+});
+
+it('sends nothing between the discovery and the depletion', async () => {
+  const api = claimsApi();
+  const log = await startTracking();
+  await write(log, 'one read', line.claim('Iron Stone'));
+  await until(() => expect(api.create).toHaveBeenCalledOnce());
+  await settle(1000);
+  const requests = mocks.request.mock.calls.length;
+  await write(
+    log,
+    'several reads',
+    line.item('[Iron Stone]', 2, '0.26'),
+    line.item('[Iron Stone]', 3, '0.39'),
+  );
+  expect(mocks.request).toHaveBeenCalledTimes(requests);
+  expect(mocks.toast).toHaveBeenCalledOnce();
+});
+
+describe('count kept across a reload', () => {
+  /** Extract 2 units of an open claim, leave the page and come back with an empty cache. */
+  async function reloadAfterTwoUnits() {
+    const api = claimsApi();
+    const log = await startTracking();
+    await write(
+      log,
+      'one read',
+      line.claim('Iron Stone'),
+      line.item('[Iron Stone]', 2, '0.26'),
+    );
+    await until(() => expect(localStorage).toHaveLength(1));
+    log.leave();
+    return { api, log: await startTracking(log) };
+  }
+
+  it('adds the next extractions to the saved total', async () => {
+    const { api, log } = await reloadAfterTwoUnits();
+    await write(
+      log,
+      'one read',
+      line.item('[Iron Stone]', 3, '0.39'),
+      line.depleted,
+    );
+    await until(() => expect(mocks.success).toHaveBeenCalledOnce());
+    expect(api.create).toHaveBeenCalledOnce();
+    expect(api.patch.mock.calls).toEqual([
+      ['server-1', { qty: 5, isDepleted: true }],
+    ]);
+    expect(depletedToasts()[0]).toContain('0.65');
+    expect(localStorage).toHaveLength(0);
+  });
+
+  it('closes the claim when the depletion comes first', async () => {
+    const { api, log } = await reloadAfterTwoUnits();
+    await write(log, 'one read', line.depleted);
+    await until(() => expect(mocks.success).toHaveBeenCalledOnce());
+    expect(api.patch.mock.calls).toEqual([
+      ['server-1', { qty: 2, isDepleted: true }],
+    ]);
+  });
+
+  it('ignores a claim closed on the server meanwhile', async () => {
+    const { api, log } = await reloadAfterTwoUnits();
+    api.rows.set('server-1', { ...api.rows.get('server-1')!, depleted: true });
+    await write(
+      log,
+      'one read',
+      line.item('[Iron Stone]', 3, '0.39'),
+      line.depleted,
+    );
+    await settle(1000);
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(localStorage).toHaveLength(0);
+  });
+});
+
+describe('without a known session', () => {
+  it('shows one message, then records claims once a session is open', async () => {
+    const api = claimsApi();
+    mocks.current.mockResolvedValue(null);
+    const log = await startTracking();
+    await write(
+      log,
+      'one read',
+      line.claim('Iron Stone'),
+      line.item('[Iron Stone]', 2, '0.26'),
+      line.depleted,
+      line.claim('Oil'),
+    );
+    await until(() => expect(mocks.error).toHaveBeenCalledTimes(2));
+    // The shared id makes Sonner update a single toast.
+    expect(new Set(mocks.error.mock.calls.map(([, { id }]) => id)).size).toBe(
+      1,
+    );
+    expect(mocks.error.mock.calls[0][0]).toContain('No open mining session');
+    expect(api.create).not.toHaveBeenCalled();
+
+    mocks.current.mockResolvedValue({ id: sessionId });
+    await write(
+      log,
+      'one read',
+      line.claim('Oil'),
+      line.item('[Oil]', 4, '0.40'),
+      line.depleted,
+    );
+    await until(() => expect(mocks.success).toHaveBeenCalledOnce());
+    expect(api.patch.mock.calls).toEqual([
+      ['server-1', { qty: 4, isDepleted: true }],
+    ]);
+    expect(mocks.dismiss).toHaveBeenCalled();
+  });
+
+  it('keeps the events received while the session is loading', async () => {
+    const api = claimsApi();
+    let open!: (session: { id: string }) => void;
+    mocks.current.mockReturnValue(
+      new Promise((resolve) => {
+        open = resolve;
+      }),
+    );
+    const log = await startTracking();
+    await write(
+      log,
+      'one read',
+      line.claim('Iron Stone'),
+      line.item('[Iron Stone]', 2, '0.26'),
+      line.depleted,
+    );
+    expect(api.create).not.toHaveBeenCalled();
+    open({ id: sessionId });
+    await until(() => expect(mocks.success).toHaveBeenCalledOnce());
+    expect(mocks.current).toHaveBeenCalledOnce();
+    expect(api.patch.mock.calls).toEqual([
+      ['server-1', { qty: 2, isDepleted: true }],
+    ]);
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed check and tries again on the next discovery', async () => {
+    const api = claimsApi();
+    mocks.current.mockRejectedValue(new Error('Network'));
+    const log = await startTracking();
+    await write(log, 'one read', line.claim('Iron Stone'));
+    await until(() => expect(mocks.error).toHaveBeenCalledOnce());
+    expect(mocks.error.mock.calls[0][0]).toContain('Unable to load');
+
+    mocks.current.mockResolvedValue({ id: sessionId });
+    await write(log, 'one read', line.claim('Oil'));
+    await until(() => expect(api.create).toHaveBeenCalledOnce());
+    expect(api.create.mock.calls[0][0].item_id).toBe('oil');
+  });
 });

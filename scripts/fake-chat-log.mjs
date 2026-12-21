@@ -2,61 +2,92 @@
 // Append Entropia Universe chat lines to a file, one at a time, to try the
 // chat tracker in the browser without the game.
 //
-// Usage: node scripts/fake-chat-log.mjs <file> [one-claim|two-claims|grouped-deeds] [interval-ms]
-// Example: node scripts/fake-chat-log.mjs /tmp/chat.log two-claims 500
+// Usage: node scripts/fake-chat-log.mjs [scenario] [interval-ms] [file]
+// Example: node scripts/fake-chat-log.mjs same-resource 500
+// The file defaults to apps/client/chat-log/chat.log, ignored by git.
+// To test a reload, run extract-only, reload the page, then run deplete-only.
 //
 // The lines match the mining integration tests
 // (apps/client/src/modules/miningClaims/miningClaimsFromChatLog.spec.tsx).
 
 import { appendFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
-const oreDeed = 'You received Mineral Resource Deed x (1) Value:';
-const enmatterDeed = 'You received Energy Matter Resource Deed x (1) Value:';
+const defaultFile = fileURLToPath(
+  new URL('../apps/client/chat-log/chat.log', import.meta.url),
+);
+
 const claim = (resource) => `You have claimed a resource! (${resource})`;
 const item = (resource, quantity, tt) =>
-  `You received ${resource} x (${quantity}) Value: ${tt} PED`;
+  `You received [${resource}] x (${quantity}) Value: ${tt} PED`;
+const oreDeed = item('Mineral Resource Deed', 1, '0');
+const enmatterDeed = item('Energy Matter Resource Deed', 1, '0');
+const iron = 'Iron Stone';
+const oil = 'Crude Oil';
 const depleted = 'This resource is depleted';
 
 const scenarios = {
   'one-claim': [
     oreDeed,
-    claim('Iron Stone'),
-    item('Iron Stone', 2, '0.10'),
-    item('Iron Stone', 3, '0.20'),
+    claim(iron),
+    item(iron, 2, '0.26'),
+    item(iron, 3, '0.39'),
     depleted,
   ],
   'two-claims': [
     oreDeed,
-    claim('Iron Stone'),
+    claim(iron),
     enmatterDeed,
-    claim('Oil'),
-    item('Iron Stone', 2, '0.10'),
-    item('Oil', 4, '0.40'),
-    item('Iron Stone', 1, '0.05'),
+    claim(oil),
+    item(iron, 2, '0.26'),
+    item(oil, 4, '0.04'),
+    item(iron, 1, '0.13'),
     depleted,
-    item('Oil', 1, '0.10'),
+    item(oil, 1, '0.01'),
+    depleted,
+  ],
+  'same-resource': [
+    oreDeed,
+    claim(iron),
+    oreDeed,
+    claim(iron),
+    item(iron, 5, '0.65'),
+    depleted,
+    item(iron, 4, '0.52'),
     depleted,
   ],
   'grouped-deeds': [
-    item('[Mineral Resource Deed]', 1, '0'),
-    item('[Energy Matter Resource Deed]', 1, '0'),
-    claim('Iron Stone'),
-    claim('Crude Oil'),
-    item('[Iron Stone]', 2, '0.26'),
+    oreDeed,
+    enmatterDeed,
+    claim(iron),
+    claim(oil),
+    item(iron, 2, '0.26'),
     depleted,
-    item('[Crude Oil]', 4, '0.04'),
+    item(oil, 4, '0.04'),
     depleted,
   ],
+  'no-deed': [claim(iron), item(iron, 2, '0.26'), depleted],
+  'deed-after': [claim(iron), oreDeed, item(iron, 2, '0.26'), depleted],
+  'item-between': [
+    oreDeed,
+    item('Shrapnel', 10, '0.001'),
+    claim(iron),
+    item(iron, 2, '0.26'),
+    depleted,
+  ],
+  'extract-only': [oreDeed, claim(iron), item(iron, 2, '0.26')],
+  'deplete-only': [depleted],
 };
 
-const [file, scenario = 'two-claims', interval = '1000'] = process.argv.slice(2);
+const [scenario = 'two-claims', interval = '1000', file = defaultFile] =
+  process.argv.slice(2);
 const lines = scenarios[scenario];
 const delay = Number(interval);
 
-if (!file || !lines || !Number.isFinite(delay) || delay < 0) {
+if (!lines || !Number.isFinite(delay) || delay < 0) {
   console.error(
-    `Usage: node scripts/fake-chat-log.mjs <file> [${Object.keys(scenarios).join('|')}] [interval-ms]`,
+    `Usage: node scripts/fake-chat-log.mjs [${Object.keys(scenarios).join('|')}] [interval-ms] [file]`,
   );
   process.exit(1);
 }

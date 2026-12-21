@@ -5,6 +5,8 @@ import type { ChatEvent } from '@em-app/workers';
 import {
   getApiV1MiningSessionIdClaims,
   getGetApiV1LootMiningQueryOptions,
+  getGetApiV1MiningCurrentQueryKey,
+  getGetApiV1MiningCurrentQueryOptions,
   getGetApiV1MiningSessionIdClaimsQueryKey,
   getGetApiV1MiningSessionIdLinesQueryKey,
   useGetApiV1LootMining,
@@ -27,14 +29,15 @@ const errorMessages = {
   quantity: 'TRACKER.CLAIM_SYNC_QUANTITY',
 } as const;
 
-const ignore = (): void => undefined;
+const noSessionToast = 'claim-no-session';
 /** Keeps hook calls unconditional while no session is open; never receives events. */
 const noTracker = new ClaimTracker();
 
 /**
  * Turn chat events into claim notifications and ordered API writes for the
- * open mining session. Returns the `onEvent` to give to `ChatTrackerProvider`;
- * it does nothing while there is no open session.
+ * open mining session. Returns the `onEvent` to give to `ChatTrackerProvider`.
+ * Events wait for a session that is still loading; a discovery without any
+ * open session warns the user once.
  */
 export function useMiningClaimEvents(
   sessionId: string | undefined,
@@ -52,7 +55,7 @@ export function useMiningClaimEvents(
   );
   if (!sessionId) owner.current = undefined;
   else if (owner.current?.sessionId !== sessionId) {
-    owner.current = { sessionId, persistence: new ClaimPersistence() };
+    owner.current = { sessionId, persistence: new ClaimPersistence(sessionId) };
   }
   const persistence = owner.current?.persistence;
 
@@ -132,23 +135,77 @@ export function useMiningClaimEvents(
     );
   }
 
-  if (!sessionId || !persistence) return ignore;
-
-  /** Buffer chat delivery until existing open claims and their catalogue types have loaded. */
-  return (event) => {
-    void persistence
-      .initialize(async () => {
+  /** Apply one event once existing open claims and their catalogue types have loaded. */
+  async function deliver(event: ChatEvent): Promise<void> {
+    if (!sessionId || !persistence) return;
+    try {
+      await persistence.initialize(async () => {
         const [collection, catalogue] = await Promise.all([
           getApiV1MiningSessionIdClaims(sessionId),
           client.fetchQuery(getGetApiV1LootMiningQueryOptions(catalogueParams)),
         ]);
         return { claims: collection.claims, catalogue };
-      })
-      .then(() => onEvent(event))
-      .catch(() => {
-        toast.error(t('MINING.CLAIMS_LOAD_ERROR'), {
-          id: `claim-resume:${sessionId}`,
-        });
       });
+      onEvent(event);
+      persistence.saveCount();
+    } catch {
+      toast.error(t('MINING.CLAIMS_LOAD_ERROR'), {
+        id: `claim-resume:${sessionId}`,
+      });
+    }
+  }
+
+  // Queued events outlive the render that received them: always use the latest one.
+  const latest = useRef({ sessionId, deliver });
+  latest.current = { sessionId, deliver };
+  const queue = useRef(Promise.resolve());
+  const onSession = useRef<() => void>(undefined);
+
+  /** Release the queue once the session it was waiting for is rendered. */
+  useEffect(() => {
+    if (!sessionId) return;
+    toast.dismiss(noSessionToast);
+    onSession.current?.();
+    onSession.current = undefined;
+  }, [sessionId]);
+
+  /** Wait for a loading session, and check the server again on a discovery; false without session. */
+  async function hasSession(event: ChatEvent): Promise<boolean> {
+    if (latest.current.sessionId) return true;
+    const current = client.getQueryState(getGetApiV1MiningCurrentQueryKey());
+    const loading =
+      current?.status === 'pending' && current.fetchStatus !== 'idle';
+    const found = event.type === 'claim-found';
+    if (!loading && !found) return false;
+    try {
+      const session = await client.fetchQuery({
+        ...getGetApiV1MiningCurrentQueryOptions(),
+        staleTime: 0,
+      });
+      if (!session) {
+        if (found)
+          toast.error(t('TRACKER.NO_SESSION'), {
+            id: noSessionToast,
+            duration: Infinity,
+          });
+        return false;
+      }
+    } catch {
+      if (found)
+        toast.error(t('MINING.CURRENT_LOAD_ERROR'), { id: noSessionToast });
+      return false;
+    }
+    if (!latest.current.sessionId)
+      await new Promise<void>((resolve) => {
+        onSession.current = resolve;
+      });
+    return true;
+  }
+
+  /** Handle events one at a time, in file order. */
+  return (event) => {
+    queue.current = queue.current.then(async () => {
+      if (await hasSession(event)) await latest.current.deliver(event);
+    });
   };
 }

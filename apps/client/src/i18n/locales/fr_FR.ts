@@ -111,6 +111,8 @@ export const fr_FR: TranslationSchema = {
       'Démarrage du tracker et vérification de l’autorisation de lecture locale…',
     ACTIVE: 'Tracker actif',
     CLAIM_FOUND: 'Claim trouvé : {resource} ({type})',
+    NO_SESSION:
+      'Aucune session mining ouverte : les claims ne sont pas enregistrés. Ouvrez une session pour les suivre.',
     CLAIM_DEPLETED:
       'Claim épuisé : {resource} · {quantity} extraits · {tt} PED',
     CLAIM_SYNC_CATALOGUE:

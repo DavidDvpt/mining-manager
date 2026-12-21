@@ -5,7 +5,7 @@ import { ClaimPersistence } from './claim-persistence';
 import type { ClaimResponse, SessionLootResponse } from '@/api/generated/model';
 
 it('resumes persisted claims before extraction without creating them again', async () => {
-  const persistence = new ClaimPersistence();
+  const persistence = new ClaimPersistence('open');
   const claim = {
     id: 'existing',
     itemId: 'stone',
