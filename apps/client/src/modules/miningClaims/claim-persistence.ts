@@ -1,6 +1,6 @@
 import type { ClaimResponse, SessionLootResponse } from '@/api/generated/model';
 import { ApiError } from '@/lib/axios/types';
-import type { ClaimTransition, TrackedClaim } from '@/shared/types/claim';
+import type { ClaimTransition, TrackedClaim } from './miningClaims.types';
 import { ClaimTracker } from './claim-tracker';
 
 export type ClaimSyncFailure = {

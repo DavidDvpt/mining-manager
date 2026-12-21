@@ -1,19 +1,15 @@
 import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
-import { ChatTrackerProvider } from '@/modules/chatTracker';
-import { useMiningClaimEvents } from './claims/useMiningClaimEvents';
+import { MiningClaimTracking } from '@/modules/miningClaims';
 import { MiningLayout } from './MiningLayout';
 
-const miningCategories = { claims: true, receivedItems: true };
-
-/** Follow the chat log for the open session's claims on every mining route. */
+/** Render the mining routes, with claim tracking for the open session. */
 export function MiningPage(): import('react').JSX.Element {
   const current = useGetApiV1MiningCurrent();
-  const onEvent = useMiningClaimEvents(current.data?.id);
 
   return (
-    <ChatTrackerProvider categories={miningCategories} onEvent={onEvent}>
+    <MiningClaimTracking sessionId={current.data?.id}>
       <MiningLayout current={current} />
-    </ChatTrackerProvider>
+    </MiningClaimTracking>
   );
 }
 export default MiningPage;

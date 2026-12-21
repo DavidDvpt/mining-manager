@@ -1,4 +1,5 @@
 import asyncio
+from datetime import timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -358,6 +359,9 @@ async def test_bdd_stock_adjustment_consumes_fifo_without_gain(test_db_session):
     second_line = await test_db_session.scalar(select(SessionLine).where(SessionLine.session_id == second.id))
     first_lot = await test_db_session.scalar(select(Lot).where(Lot.origin_id == first_line.id))
     second_lot = await test_db_session.scalar(select(Lot).where(Lot.origin_id == second_line.id))
+    # Both lots share the transaction timestamp: age the first so FIFO order is defined.
+    first_lot.created_at -= timedelta(seconds=1)
+    await test_db_session.flush()
     valuations = (first_lot.final_valuation, second_lot.final_valuation)
 
     sale = await service.adjust_stackable_stock(

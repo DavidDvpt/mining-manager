@@ -462,7 +462,7 @@ async def test_stock_refinement_still_withdraws_lots_and_creates_result_lot(
     produced_lot = await db.scalar(
         select(Lot).where(Lot.origin_id == result["session_line_id"])
     )
-    produced_line = await db.get(SessionLine, UUID(produced_lot.origin_id))
+    produced_line = await db.get(SessionLine, produced_lot.origin_id)
     assert produced_line.item_id == ingot.id
     assert produced_lot.type == LotType.REFINING
     assert produced_lot.qty == 1

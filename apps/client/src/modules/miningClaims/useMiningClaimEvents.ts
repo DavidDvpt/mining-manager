@@ -11,8 +11,8 @@ import {
 } from '@/api/generated/miningManagerAPI';
 import type { ClaimCollectionResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
-import { MiningClaimToastImage } from '../current/MiningClaimToastImage';
-import { useClaimMutations } from '../current/useClaimMutations';
+import { ClaimToastImage } from './ClaimToastImage';
+import { useClaimMutations } from './useClaimMutations';
 import { ClaimPersistence, type ClaimSyncFailure } from './claim-persistence';
 import { ClaimTracker } from './claim-tracker';
 import { useClaimNotifications } from './useClaimNotifications';
@@ -71,7 +71,7 @@ export function useMiningClaimEvents(
 
   const onEvent = useClaimNotifications(
     persistence?.tracker ?? noTracker,
-    MiningClaimToastImage,
+    ClaimToastImage,
     /** Queue only claim transitions, passing parsed catalogue IDs and quantities to the API. */
     (transition, onDepleted) => {
       if (!sessionId || !persistence) return;

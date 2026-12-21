@@ -25,10 +25,10 @@ import type {
   CreateClaimRequest,
 } from '@/api/generated/model';
 import { ApiError } from '@/lib/axios/types';
-import type { ClaimPersistence } from './claim-persistence';
-import { useMiningClaimEvents } from './useMiningClaimEvents';
-import { ClaimsTab } from '../current/cockpitPanel/claim-tab/ClaimsTab';
-import { MiningLootPanel } from '../current/lootPanel/MiningLootPanel';
+import type { ClaimPersistence } from '@/modules/miningClaims/claim-persistence';
+import { useMiningClaimEvents } from '@/modules/miningClaims/useMiningClaimEvents';
+import { ClaimsTab } from './current/cockpitPanel/claim-tab/ClaimsTab';
+import { MiningLootPanel } from './current/lootPanel/MiningLootPanel';
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
@@ -42,8 +42,11 @@ vi.mock('@/api/mutator/customInstance', () => ({
   customInstance: mocks.request,
 }));
 /** Record each session's persistence so tests can inspect its claims. */
-vi.mock('./claim-persistence', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./claim-persistence')>();
+vi.mock('@/modules/miningClaims/claim-persistence', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('@/modules/miningClaims/claim-persistence')
+    >();
   class RecordedPersistence extends actual.ClaimPersistence {
     constructor() {
       super();

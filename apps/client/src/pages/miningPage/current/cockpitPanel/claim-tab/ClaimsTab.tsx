@@ -9,7 +9,7 @@ import {
 } from '@/api/generated/miningManagerAPI';
 import type { ClaimResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
-import { useClaimMutations } from '../../useClaimMutations';
+import { useClaimMutations } from '@/modules/miningClaims';
 import { ClaimEditForm } from './ClaimEditModalForm';
 import type { ClaimFormValues } from './claimFormSchema';
 import { claimColumns } from './claimColumnDefinition';

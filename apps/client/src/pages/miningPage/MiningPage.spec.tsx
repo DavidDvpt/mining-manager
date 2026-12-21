@@ -23,7 +23,7 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
   }),
   useGetApiV1Me: () => ({ data: undefined }),
 }));
-vi.mock('./claims/useMiningClaimEvents', () => ({
+vi.mock('@/modules/miningClaims/useMiningClaimEvents', () => ({
   useMiningClaimEvents: () => () => undefined,
 }));
 

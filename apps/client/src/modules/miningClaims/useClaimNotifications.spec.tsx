@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatEvent } from '@em-app/workers';
 import { useClaimNotifications } from './useClaimNotifications';
 import { ClaimTracker } from './claim-tracker';
-import type { ClaimTransition } from '@/shared/types/claim';
+import type { ClaimTransition } from './miningClaims.types';
 
 const mocked = vi.hoisted(() => ({ notify: vi.fn(), success: vi.fn() }));
 vi.mock('sonner', () => ({

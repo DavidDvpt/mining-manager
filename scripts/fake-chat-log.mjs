@@ -6,7 +6,7 @@
 // Example: node scripts/fake-chat-log.mjs /tmp/chat.log two-claims 500
 //
 // The lines match the mining integration tests
-// (apps/client/src/pages/miningPage/claims/miningClaimsFromChatLog.spec.tsx).
+// (apps/client/src/modules/miningClaims/miningClaimsFromChatLog.spec.tsx).
 
 import { appendFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';

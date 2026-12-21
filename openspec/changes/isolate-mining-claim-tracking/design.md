@@ -67,10 +67,11 @@ Dans le catalogue, chaque nom de ressource désigne un seul article. Trois artic
 ```
 chatTracker --ChatEvent--> miningClaims --API--> claims, loot
                                ^
-                     MiningPage (sessionId)
+              MiningClaimTracking (sessionId)
 
 modules/miningClaims/
-  index.ts                  # useMiningClaims, useClaimMutations, preserveClaimOrder
+  index.ts                  # MiningClaimTracking, useClaimMutations
+  MiningClaimTracking.tsx   # monte ChatTrackerProvider et branche les claims
   miningClaims.types.ts     # remplace shared/types/claim.ts
   claimLedger.ts            # règles pures : FIFO, accumulation, dernière extraction
   claimSync.ts              # écritures ordonnées, reprise après échec
@@ -80,7 +81,11 @@ modules/miningClaims/
   ClaimToastImage.tsx       # déplacé depuis pages/miningPage/current
 ```
 
-`MiningPage` garde le même branchement : `onEvent = useMiningClaims(session)`, transmis à `ChatTrackerProvider`. `claimLedger` vient de `claim-tracker.ts` et `claimSync` de `claim-persistence.ts` : leurs règles déjà testées (FIFO, reprises sans doublon) sont conservées.
+`MiningPage` entoure seulement son contenu avec `<MiningClaimTracking sessionId={...}>`. Ce composant choisit les catégories du chat, monte `ChatTrackerProvider` et lui transmet les événements : la gestion de session ne connaît plus que l'identifiant à fournir. `claimLedger` vient de `claim-tracker.ts` et `claimSync` de `claim-persistence.ts` : leurs règles déjà testées (FIFO, reprises sans doublon) sont conservées.
+
+**Déplacement d'abord.** Le code est déplacé tel quel, sans changer de comportement, avant les sections 2 à 4 : `claim-tracker.ts`, `claim-persistence.ts`, `useClaimNotifications.tsx` et `useMiningClaimEvents.ts` gardent leur nom jusqu'à leur réécriture en `claimLedger`, `claimSync` et `useMiningClaims`. Le test d'intégration qui monte `ClaimsTab` et `MiningLootPanel` reste dans `pages/miningPage`, pour que le module n'importe rien de `pages/`.
+
+**Fermeture manuelle.** `retireDepleted` est conservé : un claim fermé depuis l'onglet Claims n'est plus suivi. Son comptage sauvegardé (décision 4) est supprimé en même temps.
 
 Alternatives écartées : laisser le code dans `pages/miningPage`, car l'onglet Claims et le suivi partagent les mêmes écritures et la frontière reste floue ; le mettre dans `chatTracker`, qui doit rester générique ; ou dans `packages/workers`, qui ne doit connaître ni l'API ni React.
 

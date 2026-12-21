@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import type { ChatEvent } from '@em-app/workers';
 import { useTranslations } from '@/i18n/useTranslations';
 import type { ClaimTracker } from './claim-tracker';
-import type { ClaimTransition } from '@/shared/types/claim';
+import type { ClaimTransition } from './miningClaims.types';
 
 /** Return an event handler that updates claims and shows notifications with consumer-provided icons. */
 export function useClaimNotifications(

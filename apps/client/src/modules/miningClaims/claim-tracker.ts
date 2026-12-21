@@ -1,6 +1,6 @@
 import type { ChatEvent, ClaimEvent, ReceivedItemEvent } from '@em-app/workers';
 
-import type { ClaimResult, TrackedClaim } from '@/shared/types/claim';
+import type { ClaimResult, TrackedClaim } from './miningClaims.types';
 import { addDecimal } from '@/shared/utils/numbers';
 
 /** Track ordered chat events and return claim transitions without UI or persistence effects. */
