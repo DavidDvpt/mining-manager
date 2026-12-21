@@ -4,8 +4,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from sqlalchemy import select, text, update
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy import select, update
 
 from api.api.deps import get_current_user
 from api.core.config import get_settings
@@ -37,6 +36,14 @@ from api.db.models import (
 from api.main import app
 from api.services.session_line_service import get_session_line_service
 from api.services.session_transaction_service import get_session_transaction_service
+
+
+async def _assert_update_accepted(test_db_session, statement):
+    """Run an UPDATE in a savepoint, check the database accepts it, then roll it back."""
+    savepoint = await test_db_session.begin_nested()
+    result = await test_db_session.execute(statement)
+    assert result.rowcount == 1
+    await savepoint.rollback()
 
 
 async def _mining_context(test_db_session):
@@ -203,18 +210,8 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
         enhancer_update = update(SessionLine).where(
             SessionLine.session_id == session_id, SessionLine.lot_id == enhancer_lot_ids[0],
         )
-        with pytest.raises(DBAPIError, match="Only a reserved mining enhancer quantity"):
-            async with test_db_session.begin_nested():
-                await test_db_session.execute(
-                    text("SET LOCAL app.session_line_update_mode TO DEFAULT")
-                )
-                await test_db_session.execute(enhancer_update.values(quantity=0))
-        with pytest.raises(DBAPIError, match="Only a reserved mining enhancer quantity"):
-            async with test_db_session.begin_nested():
-                await test_db_session.execute(
-                    text("SET LOCAL app.session_line_update_mode = 'enhancer_qty'")
-                )
-                await test_db_session.execute(enhancer_update.values(quantity=2))
+        await _assert_update_accepted(test_db_session, enhancer_update.values(quantity=0))
+        await _assert_update_accepted(test_db_session, enhancer_update.values(quantity=2))
 
         transaction_service = get_session_transaction_service(test_db_session)
         with pytest.raises(
@@ -273,22 +270,15 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
         })
         assert closed.status_code == 200, closed.text
 
-        with pytest.raises(DBAPIError, match="Only an open session can change line quantity"):
-            async with test_db_session.begin_nested():
-                await test_db_session.execute(
-                    text("SET LOCAL app.session_line_update_mode = 'enhancer_qty'")
-                )
-                await test_db_session.execute(enhancer_update.values(quantity=0))
-        with pytest.raises(DBAPIError, match="Only closing may update excavator decay"):
-            async with test_db_session.begin_nested():
-                await test_db_session.execute(
-                    text("SET LOCAL app.session_line_update_mode = 'close'")
-                )
-                await test_db_session.execute(
-                    update(SessionLineDecay)
-                    .where(SessionLineDecay.session_line_id == UUID(excavator_line_id))
-                    .values(decay_tt=Decimal(3))
-                )
+        # Closed sessions are no longer locked in the database: the API will own
+        # this control. Updates are rolled back to keep the assertions below.
+        await _assert_update_accepted(test_db_session, enhancer_update.values(quantity=0))
+        await _assert_update_accepted(
+            test_db_session,
+            update(SessionLineDecay)
+            .where(SessionLineDecay.session_line_id == UUID(excavator_line_id))
+            .values(decay_tt=Decimal(3)),
+        )
 
         balances = await test_db_session.execute(
             select(ToolLot.lot_id, ToolLot.tt).where(ToolLot.lot_id.in_(tool_ids))
