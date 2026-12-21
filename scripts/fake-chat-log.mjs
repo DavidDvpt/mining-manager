@@ -2,7 +2,7 @@
 // Append Entropia Universe chat lines to a file, one at a time, to try the
 // chat tracker in the browser without the game.
 //
-// Usage: node scripts/fake-chat-log.mjs <file> [one-claim|two-claims] [interval-ms]
+// Usage: node scripts/fake-chat-log.mjs <file> [one-claim|two-claims|grouped-deeds] [interval-ms]
 // Example: node scripts/fake-chat-log.mjs /tmp/chat.log two-claims 500
 //
 // The lines match the mining integration tests
@@ -36,6 +36,16 @@ const scenarios = {
     item('Iron Stone', 1, '0.05'),
     depleted,
     item('Oil', 1, '0.10'),
+    depleted,
+  ],
+  'grouped-deeds': [
+    item('[Mineral Resource Deed]', 1, '0'),
+    item('[Energy Matter Resource Deed]', 1, '0'),
+    claim('Iron Stone'),
+    claim('Crude Oil'),
+    item('[Iron Stone]', 2, '0.26'),
+    depleted,
+    item('[Crude Oil]', 4, '0.04'),
     depleted,
   ],
 };

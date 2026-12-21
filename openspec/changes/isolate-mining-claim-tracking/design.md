@@ -58,6 +58,7 @@ Dans le catalogue, chaque nom de ressource désigne un seul article. Trois artic
 - Modifier `ChatLogReader` ou le cycle de vie du provider. Le suivi s'arrête toujours hors des pages mining, et les lignes écrites pendant ce temps ne sont pas relues.
 - Changer le traitement des claims ajoutés à la main : ils restent indépendants du suivi tant que la page n'est pas rechargée.
 - Coordonner plusieurs onglets.
+- Enregistrer les bonus rares, comme Angel Scales, qui peuvent tomber en plus d'un claim. Le format exact des lignes n'est pas connu : à traiter dans un changement séparé, à partir d'un extrait réel de `chat.log`. D'ici là, un bonus reçu comme simple objet, sans claim ouvert à son nom, est ignoré et ne modifie pas le claim en cours.
 
 ## Decisions
 
@@ -88,6 +89,16 @@ Alternatives écartées : laisser le code dans `pages/miningPage`, car l'onglet 
 La découverte contient déjà le nom exact, et ce nom désigne un seul article du catalogue. Le type affiché dans le toast vient aussi du catalogue. Les règles sur les deeds et leurs ambiguïtés sont supprimées. Un deed reçu est un objet sans claim correspondant, donc ignoré.
 
 Alternative écartée : accepter le deed avant ou après. Cela demande une fenêtre d'attente et n'apporte aucune information utile.
+
+**Correctif prioritaire.** Cette décision est appliquée d'abord dans les fichiers actuels, avant la création du module, pour livrer seule la correction des deeds groupés :
+
+- `ClaimPersistence.initialize` charge déjà le catalogue avant de laisser passer le premier événement. Il transmet au `ClaimTracker` le type de chaque ressource Ore ou Enmatter, y compris lorsqu'aucun claim n'est ouvert.
+- `ClaimTracker` ouvre un claim à chaque découverte et prend le type dans ces données. `pendingDeed` et les diagnostics `ambiguous-deeds`, `unmatched-claim` et `ambiguous-extraction` disparaissent.
+- `ClaimPersistence.create` cherche l'article par son nom parmi les types `O` et `E`, sans filtrer sur un seul type.
+- Une ressource absente du catalogue n'a pas de type : aucun toast de découverte ne s'affiche, et l'erreur de catalogue existante nomme la ressource.
+- Un article à la fois Ore et Enmatter dans le catalogue est affiché en Enmatter, y compris à la reprise des claims ouverts. C'est confirmé pour Angel Scales ; pour Hansidian Rock et Mining Strongbox, c'est une hypothèse, sans effet au-delà du type affiché dans le toast.
+
+Alternative écartée : garder les deeds dans une file et les associer aux découvertes dans l'ordre. Rien ne garantit que les deux ordres soient identiques ; s'ils sont inversés, le type serait faux et la création échouerait.
 
 ### 3. Traiter les événements dans une file, session comprise
 

@@ -20,7 +20,8 @@ export function useClaimNotifications(
       return;
 
     const { claim } = result;
-    if (result.kind === 'found') {
+    // Without a catalogue type the claim cannot be created: persistence reports the error.
+    if (result.kind === 'found' && claim.type) {
       toast(
         t('TRACKER.CLAIM_FOUND')
           .replace('{resource}', claim.resource)

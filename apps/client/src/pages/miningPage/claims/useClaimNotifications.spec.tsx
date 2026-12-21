@@ -48,11 +48,11 @@ describe('session claim notifications', () => {
   it('stacks discoveries and notifies once on a successful depletion across renders', () => {
     mocked.notify.mockClear();
     mocked.success.mockClear();
-    const view = mountNotifications(new ClaimTracker());
+    const tracker = new ClaimTracker();
+    tracker.types.set('Stone', 'Ore').set('Oil', 'Enmatter');
+    const view = mountNotifications(tracker);
     act(() => {
-      view.result.current(item('Mineral Resource Deed'));
       view.result.current(found('Stone'));
-      view.result.current(item('Energy Matter Resource Deed'));
       view.result.current(found('Oil'));
     });
     expect(mocked.notify).toHaveBeenCalledTimes(2);

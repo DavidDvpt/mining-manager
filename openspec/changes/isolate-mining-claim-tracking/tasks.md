@@ -1,5 +1,14 @@
 # Tasks
 
+## 0. Correctif prioritaire : deeds groupés
+
+À livrer seul, dans `apps/client/src/pages/miningPage/claims/`, avant les sections 2 à 5.
+
+- [x] 0.1 Reproduire le bug dans `miningClaimsFromChatLog.spec.tsx`, en une et plusieurs lectures : `[Mineral Resource Deed]`, `[Energy Matter Resource Deed]`, puis les découvertes « Iron Stone » et « Oil ». Attendre deux créations, deux toasts avec le bon type, puis la fermeture de chaque claim avec son total. Ajouter l'ordre inverse des découvertes. Vérifier que ces tests échouent avec `npx nx run client:test`.
+- [x] 0.2 Dans `claim-tracker.ts`, ouvrir un claim à chaque découverte, sans deed, avec le type fourni par le catalogue ; rendre `type` facultatif dans `shared/types/claim.ts`. Dans `claim-persistence.ts`, transmettre les types au tracker pendant `initialize` (Enmatter si l'article a les deux types) et chercher l'article par nom parmi `O` et `E`. Dans `useClaimNotifications.tsx`, ne pas afficher de toast de découverte sans type. Vérifier que les tests de 0.1 passent.
+- [x] 0.3 Adapter `claim-tracker.spec.ts`, `useClaimNotifications.spec.tsx` et `useMiningClaimEvents.spec.tsx` : remplacer les cas d'ambiguïté par les cas découverte sans deed, objet reçu entre le deed et la découverte, ressource absente du catalogue, article aux deux types affiché en Enmatter, et bonus « Angel Scales » reçu pendant une extraction sans effet sur le claim en cours. Vérifier avec `npx nx run-many -t typecheck lint test -p client`.
+- [ ] 0.4 Ajouter le scénario `grouped-deeds` à `scripts/fake-chat-log.mjs`, avec noms entre crochets, « Iron Stone » et « Crude Oil ». Le rejouer dans le navigateur avec une session de test ouverte : deux toasts et deux claims dans la liste.
+
 ## 1. API : loot alimenté une seule fois
 
 - [x] 1.1 Dans `ClaimService.update`, n'incrémenter la ligne produite que lors du passage de non épuisé à épuisé, avec verrou de la ligne `claims` dans `ClaimRepository`. Créer `apps/api/tests/services/test_claim_service.py` : première fermeture, fermeture répétée, profondeur seule sur claim ouvert puis épuisé. Vérifier avec `npx nx run api:test`.
@@ -9,7 +18,7 @@
 
 - [x] 2.0 Dans `packages/workers/src/chat/received-item.parser.ts`, retirer les crochets qui entourent le nom de l'objet. Tester `[Mineral Resource Deed]` avec TT à 0, `[Lysterium Stone]` et un nom sans crochets. Vérifier avec `npx nx run workers:test`.
 
-- [ ] 2.1 Créer `modules/miningClaims/miningClaims.types.ts` et `claimLedger.ts` à partir de `claim-tracker.ts`, sans deed ni type. Écrire `claimLedger.spec.ts` : découverte seule, FIFO sur la même ressource, deux ressources, épuisement répété, objet sans claim, sommes décimales exactes. Vérifier avec `npx nx run client:test`.
+- [ ] 2.1 Créer `modules/miningClaims/miningClaims.types.ts` et `claimLedger.ts` à partir de `claim-tracker.ts`, déjà sans deed depuis 0.2, et en retirer le type. Écrire `claimLedger.spec.ts` : découverte seule, FIFO sur la même ressource, deux ressources, épuisement répété, objet sans claim, sommes décimales exactes. Vérifier avec `npx nx run client:test`.
 - [ ] 2.2 Créer `claimDraftStorage.ts` et ses tests : lecture, écriture, suppression d'un claim, nettoyage des autres sessions, contenu invalide, stockage indisponible. Vérifier avec `npx nx run client:test`.
 
 ## 3. Écritures et branchement React
@@ -23,7 +32,7 @@
 ## 4. Chaîne complète simulée
 
 - [ ] 4.1 Déplacer `miningClaimsFromChatLog.spec.tsx` dans le module et couvrir chaque scénario du spec depuis `fakeChatLog`, avec les noms entre crochets comme en production un cas sans crochets et la séquence Lysterium relevée en production (neuf extractions, total attendu 313 et 3.13 PED ; la répartition des 107 unités des trois premières est libre), en une et plusieurs lectures. Vérifier que le claim est envoyé à l'API dès la découverte, avant toute extraction, puis qu'aucune requête ne part et que rien ne change à l'écran entre la découverte et l'épuisement. Vérifier avec `npx nx run client:test`.
-- [ ] 4.2 Compléter `scripts/fake-chat-log.mjs` : écrire les noms entre crochets, remplacer `Oil` par `Crude Oil`, ajouter `same-resource`, `no-deed`, `deed-after`, `grouped-deeds`, `item-between`, `extract-only` et `deplete-only`, avec `apps/client/chat-log/chat.log` comme fichier par défaut. Vérifier que chaque scénario ajoute les lignes attendues.
+- [ ] 4.2 Compléter `scripts/fake-chat-log.mjs` : écrire les noms entre crochets, remplacer `Oil` par `Crude Oil`, ajouter `same-resource`, `no-deed`, `deed-after`, `item-between`, `extract-only` et `deplete-only`, avec `apps/client/chat-log/chat.log` comme fichier par défaut. Vérifier que chaque scénario ajoute les lignes attendues.
 
 ## 5. Contrôle final
 

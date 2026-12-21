@@ -6,33 +6,17 @@ import { addDecimal } from '@/shared/utils/numbers';
 /** Track ordered chat events and return claim transitions without UI or persistence effects. */
 export class ClaimTracker {
   readonly active: TrackedClaim[] = [];
-  private pendingDeed?: TrackedClaim['type'] | 'ambiguous';
+  /** Catalogue type of each mining resource, by name. */
+  readonly types = new Map<string, TrackedClaim['type']>();
   private lastExtracted?: string;
 
   /** Apply one parsed event and freeze depleted totals until the caller confirms finalization. */
   process(event: ChatEvent): ClaimResult | undefined {
     if (event.category === 'receivedItems' && event.type === 'item-received') {
       const payload = (event as ReceivedItemEvent).payload;
-      const deed =
-        payload.item === 'Mineral Resource Deed'
-          ? 'Ore'
-          : payload.item === 'Energy Matter Resource Deed'
-            ? 'Enmatter'
-            : undefined;
-      if (deed) {
-        const ambiguous = this.pendingDeed !== undefined;
-        this.pendingDeed = ambiguous ? 'ambiguous' : deed;
-        if (ambiguous) return this.diagnostic('ambiguous-deeds');
-        return;
-      }
-      this.pendingDeed = undefined;
-      const matches = this.active.filter(
+      const claim = this.active.find(
         (claim) => claim.status === 'active' && claim.resource === payload.item,
       );
-      if (new Set(matches.map((claim) => claim.type)).size > 1) {
-        return this.diagnostic('ambiguous-extraction');
-      }
-      const claim = matches[0];
       if (!claim) return;
       claim.quantity = addDecimal(claim.quantity, payload.quantity);
       if (payload.ttValue !== undefined)
@@ -44,14 +28,10 @@ export class ClaimTracker {
     if (event.category === 'claims' && event.type === 'claim-found') {
       const payload = (event as Extract<ClaimEvent, { type: 'claim-found' }>)
         .payload;
-      const type = this.pendingDeed;
-      this.pendingDeed = undefined;
-      if (!type || type === 'ambiguous')
-        return this.diagnostic('unmatched-claim');
       const claim: TrackedClaim = {
         id: crypto.randomUUID(),
         resource: payload.resource,
-        type,
+        type: this.types.get(payload.resource),
         timestamp: payload.timestamp,
         status: 'active',
         quantity: '0',
@@ -61,7 +41,6 @@ export class ClaimTracker {
       return { kind: 'found', claim: { ...claim } };
     }
 
-    this.pendingDeed = undefined;
     if (event.category === 'claims' && event.type === 'claim-depleted') {
       const claim = this.active.find(
         (claim) => claim.id === this.lastExtracted,

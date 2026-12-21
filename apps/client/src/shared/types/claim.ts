@@ -2,7 +2,8 @@ export type TrackedClaim = {
   id: string;
   persistedId?: string;
   resource: string;
-  type: 'Ore' | 'Enmatter';
+  /** Catalogue type; absent when the catalogue does not know the resource. */
+  type?: 'Ore' | 'Enmatter';
   timestamp?: string;
   status: 'active' | 'finalizing' | 'depleted';
   quantity: string;

@@ -66,6 +66,7 @@ const items = [
   { id: 'stone', name: 'Stone', type: 'O' },
   { id: 'oil', name: 'Oil', type: 'E' },
   { id: 'gas', name: 'Gas', type: 'E' },
+  { id: 'scales', name: 'Angel Scales', type: 'E/O' },
   { id: 'ignored', name: 'Stone', type: 'PICK_UP' },
 ];
 const mineralDeed = 'You received Mineral Resource Deed x (1) Value:';
@@ -313,6 +314,19 @@ it('creates every Ore and Enmatter claim in order and binds each returned ID thr
     ),
   );
   expect(create).toHaveBeenCalledTimes(5);
+});
+
+it('reports a resource missing from the catalogue and still tracks the next claim', async () => {
+  const { create } = mountClaims();
+  await emit(found('Unknown'), found('Angel Scales'));
+
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  expect(create.mock.calls[0][0]).toMatchObject({ item_id: 'scales' });
+  expect(mocks.error).toHaveBeenCalledOnce();
+  expect(mocks.error.mock.calls[0][0]).toContain('Unknown');
+  expect(mocks.toast.mock.calls.map(([message]) => message)).toEqual([
+    'Claim found: Angel Scales (Enmatter)',
+  ]);
 });
 
 it('retains FIFO extractions during POST, retires only successful depletions, and does not replay after a remount', async () => {

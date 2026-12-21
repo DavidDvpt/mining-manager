@@ -310,6 +310,53 @@ describe.each<Delivery>(['one read', 'several reads'])(
       expect(mocks.error).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['in deed order', ['Iron Stone', 'Oil']],
+      ['in reverse order', ['Oil', 'Iron Stone']],
+    ])(
+      'tracks two claims found %s after two consecutive deeds',
+      async (_, resources) => {
+        const api = claimsApi();
+        const log = await startTracking();
+
+        await write(
+          log,
+          delivery,
+          line.item('[Mineral Resource Deed]', 1, '0'),
+          line.item('[Energy Matter Resource Deed]', 1, '0'),
+          ...resources.map(line.claim),
+        );
+        await until(() => expect(api.create).toHaveBeenCalledTimes(2));
+        const types = { 'Iron Stone': 'Ore', Oil: 'Enmatter' };
+        expect(mocks.toast.mock.calls.map(([message]) => message)).toEqual(
+          resources.map(
+            (resource) =>
+              `Claim found: ${resource} (${types[resource as keyof typeof types]})`,
+          ),
+        );
+
+        await write(
+          log,
+          delivery,
+          line.item('[Iron Stone]', 2, '0.10'),
+          line.depleted,
+          line.item('[Oil]', 4, '0.40'),
+          line.depleted,
+        );
+        await until(() => expect(mocks.success).toHaveBeenCalledTimes(2));
+        expect(
+          api.patch.mock.calls.map(([id, data]) => [
+            api.resourceOf(id),
+            data.qty,
+          ]),
+        ).toEqual([
+          ['Iron Stone', 2],
+          ['Oil', 4],
+        ]);
+        expect(mocks.error).not.toHaveBeenCalled();
+      },
+    );
+
     it('ignores a second depletion with no extraction in between', async () => {
       const api = claimsApi();
       const log = await startTracking();

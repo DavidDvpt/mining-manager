@@ -80,8 +80,10 @@ const depleted: ChatEvent = {
 };
 
 describe('ClaimTracker', () => {
-  it('correlates mixed deeds and maintains unlimited FIFO claims with exact totals', () => {
+  it('types claims from the catalogue and maintains unlimited FIFO claims with exact totals', () => {
     const tracker = new ClaimTracker();
+    tracker.types.set('Stone', 'Ore').set('Oil', 'Enmatter');
+    tracker.types.set('Gas', 'Enmatter');
     const pairs = [
       ['Mineral Resource Deed', 'Stone'],
       ['Energy Matter Resource Deed', 'Oil'],
@@ -125,25 +127,36 @@ describe('ClaimTracker', () => {
     expect(tracker.active[1].quantity).toBe('3');
   });
 
-  it('does not assign ambiguous deeds or depletion without an extraction', () => {
+  it('opens a claim without a deed or with another item received before it', () => {
     const tracker = new ClaimTracker();
+    tracker.types.set('Stone', 'Ore').set('Oil', 'Enmatter');
+    expect(tracker.process(found('Oil'))).toMatchObject({
+      kind: 'found',
+      claim: { type: 'Enmatter' },
+    });
     tracker.process(item('Mineral Resource Deed'));
-    tracker.process(item('Energy Matter Resource Deed'));
-    expect(tracker.process(found('Oil'))).toMatchObject({ kind: 'diagnostic' });
-    tracker.process(item('Mineral Resource Deed'));
-    tracker.process(found('Stone'));
-    expect(tracker.process(depleted)).toMatchObject({ kind: 'diagnostic' });
-    expect(tracker.active).toHaveLength(1);
-    expect(new ClaimTracker().active).toHaveLength(0);
+    tracker.process(item('Unrelated'));
+    expect(tracker.process(found('Stone'))).toMatchObject({
+      kind: 'found',
+      claim: { type: 'Ore' },
+    });
   });
 
-  it('does not choose between claims of different types with the same resource name', () => {
+  it('does not close a claim on a depletion without an extraction', () => {
     const tracker = new ClaimTracker();
-    tracker.process(item('Mineral Resource Deed'));
-    tracker.process(found('Same'));
-    tracker.process(item('Energy Matter Resource Deed'));
-    tracker.process(found('Same'));
-    expect(tracker.process(item('Same'))).toMatchObject({ kind: 'diagnostic' });
-    expect(tracker.active.map((claim) => claim.quantity)).toEqual(['0', '0']);
+    tracker.process(found('Stone'));
+    expect(tracker.process(depleted)).toMatchObject({ kind: 'diagnostic' });
+    expect(tracker.active).toMatchObject([{ status: 'active' }]);
+  });
+
+  it('ignores a bonus received during an extraction', () => {
+    const tracker = new ClaimTracker();
+    tracker.process(found('Stone'));
+    tracker.process(item('Stone', '2', '0.10'));
+    expect(tracker.process(item('Angel Scales', '1', '1'))).toBeUndefined();
+    expect(tracker.process(depleted)).toMatchObject({
+      kind: 'depleted',
+      claim: { resource: 'Stone', quantity: '2', tt: '0.10' },
+    });
   });
 });

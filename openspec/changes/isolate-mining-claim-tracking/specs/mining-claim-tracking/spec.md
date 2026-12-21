@@ -33,8 +33,13 @@ Dès qu'une découverte de ressource est lue dans le chat, le système SHALL enr
 
 #### Scenario: Deux deeds groupés
 
-- **WHEN** le chat contient deux deeds, puis les découvertes de « Iron Stone » et « Crude Oil »
-- **THEN** les deux claims sont créés et annoncés
+- **WHEN** le chat contient « [Mineral Resource Deed] » et « [Energy Matter Resource Deed] » à la suite, puis les découvertes de « Iron Stone » et « Crude Oil »
+- **THEN** les deux claims sont créés et annoncés, « Iron Stone » en Ore et « Crude Oil » en Enmatter
+
+#### Scenario: Découvertes dans l'ordre inverse des deeds
+
+- **WHEN** le chat contient un deed Ore puis un deed Enmatter, puis les découvertes de « Crude Oil » et « Iron Stone »
+- **THEN** les deux claims sont créés et annoncés avec leur propre type
 
 #### Scenario: Autre objet entre le deed et la découverte
 

@@ -31,6 +31,13 @@ type PendingClaim = {
   failure?: ClaimSyncFailure;
 };
 
+/** Mining type of a catalogue item; Enmatter wins when it has both, undefined when it has neither. */
+function miningType(item?: SessionLootResponse): TrackedClaim['type'] {
+  const types = item?.type.split('/') ?? [];
+  if (types.includes('E')) return 'Enmatter';
+  return types.includes('O') ? 'Ore' : undefined;
+}
+
 /** Identify API responses that definitively rejected a transactional claim write. */
 function wasRejected(error: unknown): boolean {
   return (
@@ -47,7 +54,7 @@ export class ClaimPersistence {
   private writes = Promise.resolve();
   private initialization?: Promise<void>;
 
-  /** Restore open server claims once before chat delivery; retain live claims and retry failed reads. */
+  /** Load resource types and restore open server claims once before chat delivery; retain live claims and retry failed reads. */
   initialize(
     load: () => Promise<{
       claims: ClaimResponse[];
@@ -58,6 +65,11 @@ export class ClaimPersistence {
 
     this.initialization = load()
       .then(({ claims, catalogue }) => {
+        for (const item of catalogue) {
+          const type = miningType(item);
+          if (type) this.tracker.types.set(item.name, type);
+        }
+
         for (const claim of [...claims].sort((a, b) =>
           a.createdAt.localeCompare(b.createdAt),
         )) {
@@ -67,15 +79,16 @@ export class ClaimPersistence {
           )
             continue;
 
-          const item = catalogue.find((entry) => entry.id === claim.itemId);
-          const types = item?.type.split('/') ?? [];
-          if (!types.includes('O') && !types.includes('E')) continue;
+          const type = miningType(
+            catalogue.find((entry) => entry.id === claim.itemId),
+          );
+          if (!type) continue;
 
           const discovery: TrackedClaim = {
             id: claim.id,
             persistedId: claim.id,
             resource: claim.item.name,
-            type: types.includes('O') ? 'Ore' : 'Enmatter',
+            type,
             status: 'active',
             quantity: String(claim.qty),
             tt: claim.value ?? '0',
@@ -132,11 +145,9 @@ export class ClaimPersistence {
   /** Resolve the exact catalogue item and bind the returned ID to this discovery. */
   private async create(job: PendingClaim, api: ClaimWrites): Promise<void> {
     const { discovery } = job;
-    const type = discovery.type === 'Ore' ? 'O' : 'E';
     const items = await api.catalogue().catch(() => undefined);
     const matches = items?.filter(
-      (item) =>
-        item.name === discovery.resource && item.type.split('/').includes(type),
+      (item) => item.name === discovery.resource && miningType(item),
     );
 
     /** Resume creation and any depletion already received for this same claim. */
