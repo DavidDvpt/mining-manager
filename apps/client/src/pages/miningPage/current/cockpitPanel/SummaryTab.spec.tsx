@@ -72,10 +72,6 @@ function renderSummary({
     if (url.endsWith('/lines')) return Promise.resolve(lines);
     if (url.endsWith('/claims'))
       return Promise.resolve({ claims: sessionClaims, result: [] });
-    if (url.endsWith('/lots'))
-      return Promise.resolve({
-        lots: [{ originLineId: 'ore', generatedSellProfit: '4' }],
-      });
     return Promise.resolve([]);
   });
   const session = {
@@ -101,27 +97,30 @@ function values(label: string) {
 it('shows cost, earnings, result and return in TT and TTC, with the split of a double search', async () => {
   renderSummary();
 
-  expect(await screen.findAllByText('200.00%')).toHaveLength(2);
+  await screen.findByText('200.00%');
   expect(values('Search type')).toEqual(['Enmatter / Ore']);
   expect(values('Enmatter / Ore')).toEqual(['25.00% / 75.00%']);
   expect(values('Cost')).toEqual(['10', '12']);
-  expect(values('Earned')).toEqual(['20', '24']);
-  expect(values('Result')).toEqual(['+10', '+12']);
-  expect(values('Earned / cost')).toEqual(['200.00%', '200.00%']);
+  expect(values('Earned')).toEqual(['20', '20']);
+  expect(values('Result')).toEqual(['+10', '+8']);
+  expect(values('Earned / cost')).toEqual(['200.00%', '166.67%']);
+  expect(
+    mocks.request.mock.calls.some(([{ url }]) => url.includes('valuations')),
+  ).toBe(false);
 });
 
 it('shows a loss as a negative result', async () => {
   renderSummary({ cost: { tt: '30', ttc: '40' } });
 
   await screen.findByText('-10');
-  expect(values('Result')).toEqual(['-10', '-16']);
-  expect(values('Earned / cost')).toEqual(['66.67%', '60.00%']);
+  expect(values('Result')).toEqual(['-10', '-20']);
+  expect(values('Earned / cost')).toEqual(['66.67%', '50.00%']);
 });
 
 it('hides the split for a single search and dashes the return without a cost', async () => {
   renderSummary({ searchType: 'O', cost: { tt: '0', ttc: '0' } });
 
-  await screen.findByText('20');
+  await screen.findAllByText('20');
   expect(values('Earned / cost')).toEqual(['—', '—']);
   expect(
     screen.queryByRole('rowheader', { name: 'Enmatter / Ore' }),

@@ -1,7 +1,4 @@
-import {
-  useGetApiV1MiningSessionIdLines,
-  useGetApiV1ValuationsMiningSessionIdLots,
-} from '@/api/generated/miningManagerAPI';
+import { useGetApiV1MiningSessionIdLines } from '@/api/generated/miningManagerAPI';
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import {
@@ -21,7 +18,6 @@ export function ValuationsTab({
 }) {
   const { t } = useTranslations();
   const lines = useGetApiV1MiningSessionIdLines(session.id);
-  const valuations = useGetApiV1ValuationsMiningSessionIdLots(session.id);
 
   const labels = {
     ore: t('MINING.LOOT_ORE'),
@@ -31,7 +27,7 @@ export function ValuationsTab({
   };
   const groups = useMemo(() => {
     const produced = lines.data ?? [];
-    const byType = sumEarningsByType(produced, valuations.data?.lots ?? []);
+    const byType = sumEarningsByType(produced);
 
     return types
       .map((type) => ({
@@ -42,7 +38,7 @@ export function ValuationsTab({
         ...byType[type],
       }))
       .filter((group) => group.present);
-  }, [lines.data, valuations.data?.lots]);
+  }, [lines.data]);
 
   const earnedTt = groups.reduce((sum, group) => sum + group.tt, 0);
   const earnedTtc = groups.reduce((sum, group) => sum + group.ttc, 0);
@@ -59,9 +55,9 @@ export function ValuationsTab({
         : undefined;
   }, []);
 
-  if (lines.isError || valuations.isError)
+  if (lines.isError)
     return <p role="alert">{t('MINING.LOOT_ERROR')}</p>;
-  if (lines.isPending || valuations.isPending)
+  if (lines.isPending)
     return <p role="status">{t('MINING.LOOT_LOADING')}</p>;
 
   return (

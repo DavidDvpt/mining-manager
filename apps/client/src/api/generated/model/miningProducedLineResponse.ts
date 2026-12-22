@@ -7,7 +7,7 @@ import type { SessionLineType } from './sessionLineType.js';
 import type { SessionResponse } from './sessionResponse.js';
 
 /**
- * Include resource classification and unit TT on a produced session line.
+ * Include resource classification, unit TT and recipe availability on a produced line.
  */
 export interface MiningProducedLineResponse {
   id: string;
@@ -20,4 +20,6 @@ export interface MiningProducedLineResponse {
   item: ItemSummaryResponse | null;
   materialType?: string | null;
   unitTt?: string | null;
+  /** Whether at least one recipe uses this resource. */
+  refinable: boolean;
 }

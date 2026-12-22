@@ -21,6 +21,7 @@ vi.mock('sonner', () => ({
 const session = {
   id: 'open',
   cost: { tt: '10', ttc: '12' },
+  consumedLines: [],
   finder: [],
   finderAmplifiers: [],
   excavators: [],

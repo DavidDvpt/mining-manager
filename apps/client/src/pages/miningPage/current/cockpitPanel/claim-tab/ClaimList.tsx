@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button, DataList } from '@em-app/ui';
 import {
   getGetApiV1MiningSessionIdLinesQueryKey,
-  getGetApiV1ValuationsMiningSessionIdLotsQueryKey,
   useGetApiV1LootMining,
   useGetApiV1MiningSessionIdClaims,
 } from '@/api/generated/miningManagerAPI';
@@ -94,11 +93,9 @@ export function ClaimList({
         });
       }
       if (depletes) {
-        for (const queryKey of [
-          getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
-          getGetApiV1ValuationsMiningSessionIdLotsQueryKey(sessionId),
-        ])
-          void client.invalidateQueries({ queryKey });
+        void client.invalidateQueries({
+          queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
+        });
       }
       setEditing(null);
     } catch {

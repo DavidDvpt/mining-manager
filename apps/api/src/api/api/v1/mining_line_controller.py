@@ -25,7 +25,7 @@ async def list_produced_session_lines(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> list[MiningProducedLineResponse]:
-    """List owned produced lines with resource types and unit TT."""
+    """List owned produced lines with resource types, unit TT and recipe availability."""
     lines = await get_session_line_service(session).list_produced_lines(
         session_id=session_id, user_id=current_user["id"]
     )
@@ -40,8 +40,9 @@ async def list_produced_session_lines(
             unit_tt=(
                 line.item.economy.tt if line.item and line.item.economy else None
             ),
+            refinable=refinable,
         )
-        for line in lines
+        for line, refinable in lines
     ]
 
 

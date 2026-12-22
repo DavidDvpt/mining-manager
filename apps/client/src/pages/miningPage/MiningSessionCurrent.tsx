@@ -1,12 +1,8 @@
 import { CloseSessionModal } from './closeSession/CloseSessionModal';
 import { Panel, Section } from '@/shared/components';
 import { useTranslations } from '@/i18n/useTranslations';
-import { useLocation, useNavigate, Outlet, useParams } from 'react-router-dom';
-import {
-  getGetApiV1MiningCurrentQueryKey,
-  useGetApiV1MiningCurrent,
-} from '@/api/generated/miningManagerAPI';
-import type { CurrentMiningSessionResponse } from '@/api/generated/model';
+import { useNavigate, Outlet, useParams } from 'react-router-dom';
+import { useGetApiV1MiningCurrent } from '@/api/generated/miningManagerAPI';
 import { CurrentMiningLoot } from './current/CurrentMiningLoot';
 import { ChatTrackerStatus } from '@/modules/chatTracker';
 import { MiningCockpit } from './current/cockpitPanel/MiningCockpit';
@@ -20,21 +16,7 @@ export function MiningSessionCurrent({
   const { t } = useTranslations();
   const navigate = useNavigate();
   const { sessionId } = useParams();
-  const location = useLocation();
-  const state = location.state as {
-    session?: CurrentMiningSessionResponse;
-  } | null;
-  const initialSession =
-    state?.session && state.session.id === sessionId
-      ? state.session
-      : undefined;
-  const current = useGetApiV1MiningCurrent({
-    query: {
-      queryKey: getGetApiV1MiningCurrentQueryKey(),
-      initialData: initialSession,
-      refetchOnMount: initialSession ? false : true,
-    },
-  });
+  const current = useGetApiV1MiningCurrent();
   const session =
     current.data && current.data.id === sessionId ? current.data : null;
 

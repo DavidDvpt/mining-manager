@@ -15,14 +15,15 @@ class SessionRepository:
         self._session = session
 
     async def get_mining_session_for_user(
-        self, *, session_id: UUID, user_id: UUID
+        self, *, session_id: UUID, user_id: UUID, for_update: bool = True
     ) -> Session | None:
-        """Return an owned mining session by id, regardless of open state."""
+        """Return an owned mining session by id, locking it unless told otherwise."""
 
         statement = (
             select(Session)
             .join(SessionMining, SessionMining.session_id == Session.id)
             .where(Session.id == session_id, Session.user_id == user_id)
-            .with_for_update()
         )
+        if for_update:
+            statement = statement.with_for_update()
         return await self._session.scalar(statement)

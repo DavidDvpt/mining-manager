@@ -1,17 +1,39 @@
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
+import { useTranslations } from '@/i18n/useTranslations';
 import { Section } from '@/shared/components';
 import { CloseSessionList } from './CloseSessionList';
 import styles from './close-session.module.scss';
 
-/** Render editable excavator decay and enhancer consumption within the costs section. */
+/** Render planned tool decay, then editable excavator decay and enhancer consumption. */
 export function CostSection({
   session,
 }: {
   session: CurrentMiningSessionResponse;
 }) {
+  const { t } = useTranslations();
+
+  const plannedLines = session.consumedLines.filter(
+    ({ category }) => category === 'FINDER' || category === 'AMPLIFIER',
+  );
+
   return (
     <Section className={styles.section} aria-labelledby="close-cost-title">
       <h2 id="close-cost-title">Coûts</h2>
+      {plannedLines.length > 0 && (
+        <div className={styles.group}>
+          <h3>{t('MINING.CLOSE_PLANNED_DECAY')}</h3>
+          <CloseSessionList
+            ariaLabel={t('MINING.CLOSE_PLANNED_DECAY')}
+            lines={plannedLines.map(({ id, item, decayTt }) => ({
+              id,
+              name: item.name,
+              label: item.name,
+              imageId: item.imgId,
+              plannedTt: Number(decayTt),
+            }))}
+          />
+        </div>
+      )}
       {session.excavators.length > 0 && (
         <CloseSessionList
           ariaLabel="Excavator"

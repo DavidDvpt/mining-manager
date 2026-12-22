@@ -194,7 +194,7 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
             origin=SimpleNamespace(item=entry.item, item_id=entry.item.id),
         )
         lines.append(SimpleNamespace(
-            type=SessionLineType.CONSUMED, lot=lot, lot_id=lot.id, quantity=entry.used,
+            id=uuid4(), type=SessionLineType.CONSUMED, lot=lot, lot_id=lot.id, quantity=entry.used,
         ))
     repository = AsyncMock()
     repository.get_open_session.return_value = SimpleNamespace(
@@ -233,6 +233,64 @@ async def test_current_session_totals_include_each_socket_and_stored_decay():
     assert current.excavator_enhancers == priced[2:]
     assert current.total_tt == Decimal(31)
     assert current.total_ttc == Decimal("33.6375")
+    consumed = {line.lot_id: line for line in current.consumed_lines}
+    assert [line.category.value for line in current.consumed_lines] == [
+        "FINDER", "FINDER", "AMPLIFIER", "EXCAVATOR", "ENHANCER", "ENHANCER", "ENHANCER",
+    ]
+    assert consumed[finder.id].id == lines[0].id
+    assert consumed[finder.id].decay_tt == consumed[finder.id].cost_tt == Decimal(7)
+    assert consumed[finder.id].cost_ttc == Decimal("8.1375")
+    assert consumed[finder.id].quantity is None
+    assert consumed[amplifier.id].cost_ttc == Decimal(4)
+    assert consumed[excavator.id].decay_tt == consumed[excavator.id].cost_tt == Decimal(0)
+    used, unused = (consumed[line.lot_id] for line in lines[4:6])
+    assert (used.quantity, used.decay_tt, used.cost_tt) == (5, None, Decimal("2.5"))
+    assert (unused.quantity, unused.cost_tt) == (0, Decimal(0))
+    assert current.total_ttc == Decimal(14) + sum(line.cost_ttc for line in consumed.values())
+
+
+async def test_enhancer_used_from_two_lots_keeps_one_priced_line_per_lot():
+    """Price each lot of the same enhancer at its own purchase ratio."""
+
+    item = SimpleNamespace(
+        id=uuid4(), name="Depth", enhancer=SimpleNamespace(tool=Tool.FINDER, socket=1),
+        economy=SimpleNamespace(tt=Decimal("0.5")),
+    )
+    lots = [
+        SimpleNamespace(
+            id=uuid4(), tool_lot=None, origin=SimpleNamespace(item=item, item_id=item.id)
+        )
+        for _ in range(2)
+    ]
+    lines = [
+        SimpleNamespace(
+            id=uuid4(), type=SessionLineType.CONSUMED, lot=lot, lot_id=lot.id, quantity=quantity,
+        )
+        for lot, quantity in zip(lots, (2, 4), strict=True)
+    ]
+    repository, enhancer_service = AsyncMock(), AsyncMock()
+    repository.get_open_session.return_value = SimpleNamespace(
+        id=uuid4(), lines=lines, mining=SimpleNamespace(clic=1, probe_cost_tt=Decimal(1)),
+    )
+    enhancer_service.describe.return_value = [MiningEnhancerUsage(item=item, stock=9, used=6)]
+    service = SessionMiningService(
+        MagicMock(), repository, SimpleNamespace(get_purchase_valuations=AsyncMock(
+            return_value={lots[1].id: LotValuation(Decimal(1), Decimal(2))},
+        )), SessionLineService(MagicMock(), MagicMock(), MagicMock()),
+        MagicMock(), MagicMock(), MagicMock(), enhancer_service,
+    )
+
+    current = await service.get_open_session(user_id=uuid4())
+
+    assert current is not None
+    assert {
+        line.lot_id: (line.quantity, line.cost_tt, line.cost_ttc)
+        for line in current.consumed_lines
+    } == {
+        lots[0].id: (2, Decimal(1), Decimal(1)),
+        lots[1].id: (4, Decimal(2), Decimal(4)),
+    }
+    assert (current.total_tt, current.total_ttc) == (Decimal(4), Decimal(6))
 
 
 def test_multiple_amplifier_models_are_rejected():

@@ -1,7 +1,4 @@
-import {
-  useGetApiV1MiningSessionIdLines,
-  useGetApiV1ValuationsMiningSessionIdLots,
-} from '@/api/generated/miningManagerAPI';
+import { useGetApiV1MiningSessionIdLines } from '@/api/generated/miningManagerAPI';
 import type { CurrentMiningSessionResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import {
@@ -28,8 +25,6 @@ export function SummaryTab({
 
   const lines = useGetApiV1MiningSessionIdLines(session.id);
 
-  const valuations = useGetApiV1ValuationsMiningSessionIdLots(session.id);
-
   const searchLabels: Record<string, string> = {
     E: t('MINING.LOOT_ENMATTER'),
     O: t('MINING.LOOT_ORE'),
@@ -38,10 +33,7 @@ export function SummaryTab({
   const searchesBoth =
     session.searchType.includes('E') && session.searchType.includes('O');
 
-  const byType =
-    lines.data && valuations.data
-      ? sumEarningsByType(lines.data, valuations.data.lots)
-      : null;
+  const byType = lines.data ? sumEarningsByType(lines.data) : null;
   const earned = byType && totalEarnings(byType);
   const columns = [
     { key: 'tt', cost: Number(session.cost.tt), earned: earned?.tt },
@@ -50,9 +42,7 @@ export function SummaryTab({
 
   return (
     <>
-      {(lines.isError || valuations.isError) && (
-        <p role="alert">{t('MINING.LOOT_ERROR')}</p>
-      )}
+      {lines.isError && <p role="alert">{t('MINING.LOOT_ERROR')}</p>}
       <table className={`${styles.valuationTable} ${styles.summaryTable}`}>
         <tbody>
           <tr>

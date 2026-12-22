@@ -1,5 +1,6 @@
 """HTTP endpoint for mining session creation."""
 
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.api.deps import CurrentUser
 from api.db import get_session
 from api.db.models import Lot, Tool
+from api.entities.lot_valuation import LotValuation
 from api.schemas import (
     CloseMiningSessionRequest,
     ConsumeEnhancerRequest,
@@ -23,18 +25,24 @@ from api.schemas import (
     SessionResponse,
     UnstackableLotResponse,
 )
-from api.schemas.mining_session_schema import MiningSessionListResponse
+from api.schemas.mining_session_schema import (
+    ConsumedMiningLineResponse,
+    MiningSessionListResponse,
+)
 from api.services import MiningSessionCreation, get_session_mining_service
 from api.services.mining_enhancer_service import MiningEnhancerUsage
 
 router = APIRouter(tags=["mining sessions"])
 
 
-def _serialize_tool_lot(lot: Lot) -> UnstackableLotResponse:
-    """Serialize an owned tool lot with its origin item summary."""
+def _serialize_tool_lot(
+    lot: Lot, price: LotValuation | None = None
+) -> UnstackableLotResponse:
+    """Serialize an owned tool lot, with its purchase markup when a price is given."""
 
     if lot.origin is None or lot.origin.item is None or lot.tool_lot is None:
         raise RuntimeError("Mining tool lot is missing its item details")
+    percent, ped = price.display_markup(lot.origin.item) if price is not None else (None, None)
     return UnstackableLotResponse(
         id=lot.id,
         user_id=lot.user_id,
@@ -45,6 +53,10 @@ def _serialize_tool_lot(lot: Lot) -> UnstackableLotResponse:
         reserved=lot.reserved,
         tier=lot.tool_lot.tier,
         tt=lot.tool_lot.tt,
+        purchase_tt=price.purchase_tt if price is not None else None,
+        purchase_ttc=price.purchase_ttc if price is not None else None,
+        purchase_markup_percent=percent,
+        purchase_markup_ped=ped,
         is_default=lot.tool_lot.is_default,
         created_at=lot.created_at,
         updated_at=lot.updated_at,
@@ -98,28 +110,40 @@ async def get_current_mining_session(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> CurrentMiningSessionResponse | None:
-    """Return open equipment, excavator line IDs and costs for the authenticated user."""
+    """Return open equipment, consumed lines and costs for the authenticated user."""
 
     current = await get_session_mining_service(session).get_open_session(
         user_id=current_user["id"]
     )
     if current is None:
         return None
+
+    def serialize_tools(lots: list[Lot]) -> list[UnstackableLotResponse]:
+        """Serialize tools with the purchase price already loaded with the session."""
+        no_price = LotValuation(Decimal(0), Decimal(0))
+        return [
+            _serialize_tool_lot(lot, current.purchase_prices.get(lot.id, no_price))
+            for lot in lots
+        ]
+
     return CurrentMiningSessionResponse(
         **SessionResponse.model_validate(current.session).model_dump(),
         clics=current.clics,
         probe_cost_tt=current.session.mining.probe_cost_tt,
         search_type=current.session.mining.search_type,
-        finder=[_serialize_tool_lot(lot) for lot in current.finders],
+        finder=serialize_tools(current.finders),
         finder_tier=current.finder_tier,
-        excavators=[_serialize_tool_lot(lot) for lot in current.excavators],
+        excavators=serialize_tools(current.excavators),
         excavator_line_ids=current.excavator_line_ids,
-        finder_amplifiers=[_serialize_tool_lot(lot) for lot in current.finder_amplifiers],
+        finder_amplifiers=serialize_tools(current.finder_amplifiers),
         finder_enhancers=[
             _serialize_enhancer_usage(entry) for entry in current.finder_enhancers
         ],
         excavator_enhancers=[
             _serialize_enhancer_usage(entry) for entry in current.excavator_enhancers
+        ],
+        consumed_lines=[
+            ConsumedMiningLineResponse.model_validate(line) for line in current.consumed_lines
         ],
         cost=MiningSessionCostResponse(tt=current.total_tt, ttc=current.total_ttc),
     )

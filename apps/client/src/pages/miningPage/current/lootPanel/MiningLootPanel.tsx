@@ -1,9 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetApiV1MiningSessionIdLinesQueryKey,
-  getGetApiV1RefinageRecipeOriginIdQueryOptions,
-  getGetApiV1ValuationsMiningSessionIdLotsQueryKey,
   useGetApiV1LootMining,
   useGetApiV1MiningSessionIdLines,
   usePostApiV1MiningSessionIdLines,
@@ -12,7 +10,6 @@ import {
 import type {
   SessionLootResponse,
   SessionLineResponse,
-  RefinageRecipeResponse,
   MiningProducedLineResponse,
 } from '@/api/generated/model';
 import { getItemImageUrl } from '@/config/images';
@@ -20,10 +17,6 @@ import { useTranslations } from '@/i18n/useTranslations';
 import { EntropiaImage } from '@/shared/components/entropiaImage';
 import { SubSection } from '@/shared/components/containers';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  getMiningLootQuantities,
-  getRefinageMaximum,
-} from '@/modules/refinage/refinageAvailability';
 import { Autocomplete } from '@em-app/ui';
 import { MiningLootQuantityModal } from './MiningLootQuantityModal';
 import type { MiningSearchType } from '@/shared/types/mining';
@@ -38,8 +31,14 @@ const groups = ['unrefined', 'refined'] as const;
 const types = ['ore', 'enmatter', 'treasure', 'others'] as const;
 const emptyLines: MiningProducedLineResponse[] = [];
 
-function combineRecipes(queries: { data?: RefinageRecipeResponse[] }[]) {
-  return queries.map((query) => query.data ?? null);
+/** Keep catalogue items found by the session's search, plus items that are picked up. */
+function matchesSearch(
+  item: SessionLootResponse,
+  searchType: MiningSearchType,
+): boolean {
+  return item.type
+    .split('/')
+    .some((type) => type === 'PICK_UP' || searchType.includes(type));
 }
 
 /** Display produced loot and open the quantity or refinement form for a selected line. */
@@ -57,17 +56,14 @@ export function MiningLootPanel({
 
   const [editing, setEditing] = useState<Editing | null>(null);
 
-  const catalogue = useGetApiV1LootMining({ search_type: searchType });
+  // Same catalogue as the claims, so that it is loaded only once.
+  const catalogue = useGetApiV1LootMining({ search_type: 'OE' });
   const lines = useGetApiV1MiningSessionIdLines(sessionId);
   const refresh = useCallback(
-    () => Promise.all([
+    () =>
       client.invalidateQueries({
         queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
       }),
-      client.invalidateQueries({
-        queryKey: getGetApiV1ValuationsMiningSessionIdLotsQueryKey(sessionId),
-      }),
-    ]),
     [client, sessionId],
   );
 
@@ -78,35 +74,15 @@ export function MiningLootPanel({
   const [deleteError, setDeleteError] = useState(false);
   const entries = lines.data ?? emptyLines;
 
-  const quantities = useMemo(
-    () => getMiningLootQuantities(entries, sessionId),
-    [entries, sessionId],
-  );
-
-  const lootItemIds = useMemo(() => [...quantities.keys()], [quantities]);
-
-  const recipeQueries = useQueries({
-    queries: lootItemIds.map((itemId) =>
-      getGetApiV1RefinageRecipeOriginIdQueryOptions(itemId),
-    ),
-    combine: combineRecipes,
-  });
-  const refinableItemIds = useMemo(
-    () => new Set(
-      lootItemIds.filter((_, index) =>
-        recipeQueries[index]?.some(
-          (recipe) => getRefinageMaximum(recipe, quantities) > 0,
-        ),
-      ),
-    ),
-    [lootItemIds, quantities, recipeQueries],
-  );
   const candidates = useMemo(() => {
     const existingItemIds = new Set(entries.map((line) => line.itemId));
     return (catalogue.data ?? [])
-      .filter((item) => !existingItemIds.has(item.id))
+      .filter(
+        (item) =>
+          matchesSearch(item, searchType) && !existingItemIds.has(item.id),
+      )
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [catalogue.data, entries]);
+  }, [catalogue.data, entries, searchType]);
 
   const groupedEntries = useMemo(() => {
     const result = new Map<string, typeof entries>();
@@ -231,9 +207,6 @@ export function MiningLootPanel({
                       sessionId={sessionId}
                       onEdit={editLine}
                       onError={showDeleteError}
-                      hasAvailableRecipe={
-                        !!line.itemId && refinableItemIds.has(line.itemId)
-                      }
                       onRefine={() => refineLine(line)}
                     />
                   ))}

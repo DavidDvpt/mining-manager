@@ -226,6 +226,8 @@ export const en_EN: TranslationSchema = {
     SUMMARY_RESULT: 'Result',
     SUMMARY_RETURN: 'Earned / cost',
     COCKPIT_TOOLS: 'Tools',
+    CONSUMED: 'Consumed',
+    PROBES: 'Probes',
     COCKPIT_VALUATIONS: 'Valuations',
     VALUATION_COST: 'Cost',
     VALUATION_EARNED: 'Earned',
@@ -290,6 +292,7 @@ export const en_EN: TranslationSchema = {
     CLOSE_TOOLS_ERROR: 'Unable to load the session tools.',
     CLOSE_DECAY_EXCEEDS_TT:
       'The decay exceeds the available TT for a limited tool.',
+    CLOSE_PLANNED_DECAY: 'Planned decay',
     CLOSE_COL_LABEL: 'Item',
     CLOSE_COL_QUANTITY: 'Quantity',
     CLOSE_COL_VALUE: 'TT value',

@@ -9,7 +9,11 @@ from api.api.deps import get_current_user
 from api.api.v1 import mining_session_controller
 from api.core.config import get_settings
 from api.db import get_session
+from api.db.models import LotType, SessionMiningSearchType
+from api.entities.consumed_line_category import ConsumedLineCategory
+from api.entities.lot_valuation import LotValuation
 from api.main import app
+from api.services.session_mining_service import ConsumedMiningLine, CurrentMiningSession
 
 
 def endpoint(path: str) -> str:
@@ -137,3 +141,78 @@ def test_current_mining_session_returns_null_without_an_open_session(monkeypatch
     assert response.status_code == 200
     assert response.json() is None
     assert calls == {"user_id": user_id}
+
+
+def _tool_lot(name: str) -> SimpleNamespace:
+    """Build an owned tool lot with every serialized field."""
+
+    summary_fields = (
+        "img_id", "nexus_id", "weight", "is_untradeable", "is_rare", "is_active",
+        "nexus_url", "description", "created_at", "updated_at",
+    )
+    item = SimpleNamespace(id=uuid4(), name=name, **dict.fromkeys(summary_fields))
+    return SimpleNamespace(
+        id=uuid4(), user_id=uuid4(), type=LotType.TRANSACTION, qty=1, reserved=0,
+        final_valuation=Decimal(0), is_active=True, updated_at=None,
+        created_at=datetime(2026, 11, 1, tzinfo=timezone.utc),
+        origin=SimpleNamespace(item=item),
+        tool_lot=SimpleNamespace(tier=1, tt=Decimal(5), is_default=False),
+    )
+
+
+def test_current_mining_session_exposes_consumed_lines_and_markup(monkeypatch):
+    """Serialize recorded decay per line and the markup of limited tools only."""
+
+    user_id = uuid4()
+    finder, limited, unlimited = map(_tool_lot, ("Finder (L)", "Extractor (L)", "Extractor"))
+    line = ConsumedMiningLine(
+        id=uuid4(), lot_id=finder.id, item=finder.origin.item,
+        category=ConsumedLineCategory.FINDER, quantity=None,
+        decay_tt=Decimal(10), cost_tt=Decimal(10), cost_ttc=Decimal("11.625"),
+    )
+    price = LotValuation(Decimal(100), Decimal(150))
+    current = CurrentMiningSession(
+        session=SimpleNamespace(
+            id=uuid4(), user_id=user_id, ended_at=None,
+            started_at=datetime(2026, 11, 1, tzinfo=timezone.utc),
+            mining=SimpleNamespace(
+                probe_cost_tt=Decimal(1), search_type=SessionMiningSearchType.E
+            ),
+        ),
+        clics=1, finders=[finder], finder_tier=1, excavators=[limited, unlimited],
+        excavator_line_ids={}, finder_amplifiers=[], finder_enhancers=[],
+        excavator_enhancers=[], consumed_lines=[line],
+        purchase_prices={limited.id: price, unlimited.id: price},
+        total_tt=Decimal(11), total_ttc=Decimal("12.625"),
+    )
+
+    async def fake_get_open_session(**_kwargs):
+        """Return the open session fixture."""
+
+        return current
+
+    monkeypatch.setattr(
+        mining_session_controller,
+        "get_session_mining_service",
+        lambda _: SimpleNamespace(get_open_session=fake_get_open_session),
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_session, lambda: object())
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: {"id": user_id})
+    with TestClient(app) as client:
+        response = client.get(endpoint("/mining/current"))
+
+    assert response.status_code == 200, response.text
+    data = response.json()
+    [consumed] = data["consumedLines"]
+    assert consumed["id"] == str(line.id)
+    assert consumed["lotId"] == str(finder.id)
+    assert consumed["item"]["name"] == "Finder (L)"
+    assert consumed["category"] == "FINDER"
+    assert consumed["quantity"] is None
+    assert [Decimal(consumed[key]) for key in ("decayTt", "costTt", "costTtc")] == [
+        Decimal(10), Decimal(10), Decimal("11.625"),
+    ]
+    first, second = data["excavators"]
+    assert Decimal(first["purchaseMarkupPercent"]) == 150
+    assert second["purchaseMarkupPercent"] is None
+    assert Decimal(second["purchaseMarkupPed"]) == 50

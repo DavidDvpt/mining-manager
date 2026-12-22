@@ -3049,7 +3049,7 @@ export function useGetApiV1MiningSessions<TData = Awaited<ReturnType<typeof getA
 
 
 /**
- * Return open equipment, excavator line IDs and costs for the authenticated user.
+ * Return open equipment, consumed lines and costs for the authenticated user.
  * @summary Get Current Mining Session
  */
 export const getApiV1MiningCurrent = (
@@ -3329,7 +3329,7 @@ export const usePostApiV1MiningSessionIdEnhancersItemIdConsume = <TError = Error
     }
 
 /**
- * List owned produced lines with resource types and unit TT.
+ * List owned produced lines with resource types, unit TT and recipe availability.
  * @summary List Produced Session Lines
  */
 export const getApiV1MiningSessionIdLines = (

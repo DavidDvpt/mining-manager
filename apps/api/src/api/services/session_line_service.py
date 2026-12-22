@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.core.exceptions import AppError, UnprocessingError
 from api.db import transaction_scope
 from api.db.models import Item, Session, SessionLine, SessionLineDecay, SessionLineType
-from api.db.repositories import SessionLineRepository
+from api.db.repositories import RefinageRecipeRepository, SessionLineRepository
+from api.services.refinage_recipe_service import RefinageRecipeService
 from api.services.session_loot_service import (
     SessionLootService,
     get_session_loot_service,
@@ -41,6 +42,7 @@ class SessionLineService:
         repository: SessionLineRepository,
         session_service: SessionService | None = None,
         session_loot_service: SessionLootService | None = None,
+        recipe_service: RefinageRecipeService | None = None,
     ) -> None:
         self._repository = repository
         self._session_service = session_service or get_session_service(
@@ -48,6 +50,9 @@ class SessionLineService:
         )
         self._session_loot_service = session_loot_service or get_session_loot_service(
             repository.session
+        )
+        self._recipe_service = recipe_service or RefinageRecipeService(
+            RefinageRecipeRepository(repository.session)
         )
 
     async def import_mining_lines(
@@ -85,16 +90,24 @@ class SessionLineService:
             )
         await self._repository.insert_lines(lines=lines)
 
-    async def list_produced_lines(self, *, session_id: UUID, user_id: UUID) -> list[SessionLine]:
-        """Return produced lines for an owned mining session, rejecting unknown sessions."""
+    async def list_produced_lines(
+        self, *, session_id: UUID, user_id: UUID
+    ) -> list[tuple[SessionLine, bool]]:
+        """Return an owned session's produced lines, each with whether a recipe uses its item.
+
+        The session is read without a lock so that a pending write never delays the page.
+        """
         await self._session_service.get_mining_session_for_user(
             session_id=session_id,
             user_id=user_id,
+            for_update=False,
         )
-        return await self._repository.list_produced_for_user(
+        lines = await self._repository.list_produced_for_user(
             session_id=session_id,
             user_id=user_id,
         )
+        origins = await self._recipe_service.list_origin_ids() if lines else set()
+        return [(line, line.item_id in origins) for line in lines]
 
     async def refine_mining_lines(
         self,

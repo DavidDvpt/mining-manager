@@ -18,7 +18,6 @@ import {
   getGetApiV1MiningCurrentQueryKey,
   getGetApiV1MiningSessionIdLinesQueryKey,
   getGetApiV1MiningSessionsQueryKey,
-  getGetApiV1ValuationsMiningSessionIdLotsQueryKey,
   useGetApiV1Refiners,
   usePostApiV1RefinageRefine,
 } from '@/api/generated/miningManagerAPI';
@@ -117,7 +116,6 @@ export function RefinageModal({
         await Promise.all(
           [
             getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
-            getGetApiV1ValuationsMiningSessionIdLotsQueryKey(sessionId),
             getGetApiV1MiningCurrentQueryKey(),
             getGetApiV1MiningSessionsQueryKey(),
             getGetApiV1RefinersStockQueryKey(),

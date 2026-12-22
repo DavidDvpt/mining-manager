@@ -8,7 +8,6 @@ const query = vi.hoisted(() => ({ useCurrent: vi.fn() }));
 const tracker = vi.hoisted(() => ({ render: vi.fn() }));
 vi.mock('@/api/generated/miningManagerAPI', () => ({
   useGetApiV1MiningCurrent: query.useCurrent,
-  getGetApiV1MiningCurrentQueryKey: () => ['mining-current'],
 }));
 vi.mock('@/modules/chatTracker', () => ({
   ChatTrackerStatus: tracker.render,
@@ -29,12 +28,12 @@ vi.mock('./current/cockpitPanel/MiningCockpit', () => ({
   ),
 }));
 
-/** Mount the session route with optional navigation state. */
-function renderSession(state?: object) {
+/** Mount the route of the open session. */
+function renderSession() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter
-        initialEntries={[{ pathname: '/mining/open/current', state }]}
+        initialEntries={['/mining/open/current']}
       >
         <Routes>
           <Route
@@ -52,41 +51,16 @@ beforeEach(() => {
   tracker.render.mockClear();
 });
 
-it('uses the matching navigation state without refetching on mount', () => {
-  const session = { id: 'open' };
-  query.useCurrent.mockImplementation(({ query: options }) => ({
-    data: options.initialData,
-    isPending: false,
-    isError: false,
-  }));
-  renderSession({ session });
-  expect(query.useCurrent).toHaveBeenCalledWith({
-    query: {
-      queryKey: ['mining-current'],
-      initialData: session,
-      refetchOnMount: false,
-    },
-  });
-  expect(screen.getByText('Loot open')).toBeTruthy();
-  expect(screen.getByText('Cockpit open')).toBeTruthy();
-  expect(tracker.render).toHaveBeenCalled();
-});
-
-it('loads the current session when state is absent or belongs to another URL', () => {
+it('displays the open session from the shared query', () => {
   query.useCurrent.mockReturnValue({
     data: { id: 'open' },
     isPending: false,
     isError: false,
   });
-  renderSession({ session: { id: 'other' } });
-  expect(query.useCurrent).toHaveBeenCalledWith({
-    query: {
-      queryKey: ['mining-current'],
-      initialData: undefined,
-      refetchOnMount: true,
-    },
-  });
+  renderSession();
   expect(screen.getByText('Loot open')).toBeTruthy();
+  expect(screen.getByText('Cockpit open')).toBeTruthy();
+  expect(tracker.render).toHaveBeenCalled();
 });
 
 it('does not display a different current session for the requested ID', () => {

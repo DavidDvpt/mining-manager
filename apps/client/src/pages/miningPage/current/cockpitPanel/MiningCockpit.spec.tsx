@@ -42,13 +42,49 @@ vi.mock('@/api/generated/miningManagerAPI', () => ({
   useGetApiV1MiningSessionIdLines: () => ({
     data: [{ id: 'line', materialType: 'Refined Ore', qty: 10, unitTt: '2' }],
   }),
-  useGetApiV1ValuationsMiningSessionIdLots: () => ({
-    data: { lots: [{ originLineId: 'line', generatedSellProfit: '3' }] },
-  }),
   useGetApiV1MiningCurrent: () => ({
     data: {
       id: 'open',
       cost: { tt: '10', ttc: '12' },
+      probeCostTt: '4',
+      consumedLines: [
+        {
+          id: 'finder-line',
+          category: 'FINDER',
+          item: { name: 'Finder F-105' },
+          quantity: null,
+          decayTt: '5.208',
+          costTt: '5.208',
+          costTtc: '7.208',
+        },
+        {
+          id: 'excavator-line',
+          category: 'EXCAVATOR',
+          item: { name: 'Excavator 1' },
+          quantity: null,
+          decayTt: '0.00000',
+          costTt: '0.00000',
+          costTtc: '0.00000',
+        },
+        {
+          id: 'unused-line',
+          category: 'ENHANCER',
+          item: { name: 'Depth Enhancer' },
+          quantity: 0,
+          decayTt: null,
+          costTt: '0',
+          costTtc: '0',
+        },
+        {
+          id: 'used-line',
+          category: 'ENHANCER',
+          item: { name: 'Speed Enhancer' },
+          quantity: 3,
+          decayTt: null,
+          costTt: '0.792',
+          costTtc: '0.792',
+        },
+      ],
       searchType: 'EO',
       clics: 150,
       finder: [{ item: { name: 'Finder F-105', imgId: 23 }, tier: 4 }],
@@ -172,15 +208,29 @@ it('shows stock and usage, records one use, and switches to Claims', () => {
   expect(within(session).queryByText('Finder', { exact: true })).toBeNull();
   expect(within(session).queryByText('Excavators', { exact: true })).toBeNull();
 
+  const consumed = within(session).getByRole('table', { name: 'Consumed' });
+  expect(
+    within(consumed)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [...row.children].map((cell) => cell.textContent)),
+  ).toEqual([
+    ['Probes', '4,00', '4,00'],
+    ['Finder F-105', '5,21', '7,21'],
+    ['Excavator 1', 'Enter decay at closing'],
+    ['Speed Enhancer × 3', '0,79', '0,79'],
+    ['Total', '10,00', '12,00'],
+  ]);
+
   fireEvent.click(screen.getByRole('tab', { name: 'Valuations' }));
   const valuations = screen.getByRole('tabpanel', { name: 'Valuations' });
-  expect(valuations.textContent).toMatch(/Cost.*10.*12.*Earned.*20.*23/);
-  expect(valuations.textContent).toMatch(/Ore.*100.00%.*20.*23/);
+  expect(valuations.textContent).toMatch(/Cost.*10.*12.*Earned.*20.*20/);
+  expect(valuations.textContent).toMatch(/Ore.*100.00%.*20.*20/);
   expect(within(valuations).queryByText('Enmatter')).toBeNull();
   expect(within(valuations).queryByText('Treasure')).toBeNull();
   expect(within(valuations).queryByText('Others')).toBeNull();
   expect(valuations.textContent).toMatch(
-    /TT result.*\+10.*200.00%.*TTC result.*11.*191.67%/,
+    /TT result.*\+10.*200.00%.*TTC result.*8.*166.67%/,
   );
   fireEvent.click(screen.getByRole('tab', { name: 'Claims' }));
   expect(screen.getByRole('tabpanel', { name: 'Claims' })).toBeTruthy();

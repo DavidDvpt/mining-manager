@@ -5,12 +5,13 @@ import {
   getGetApiV1MiningCurrentQueryKey,
   usePostApiV1MiningSessionIdEnhancersItemIdConsume,
 } from '@/api/generated/miningManagerAPI';
+import { ConsumedLines } from './ConsumedLines';
 import { EquipmentRow } from './EquipementRow';
 import { SocketGroup } from './SocketGroup';
 
 import styles from './mining-session-cockpit.module.scss';
 
-/** Render the API-provided clicks, equipment model and tool socket usage. */
+/** Render the API-provided clicks, equipment, socket usage and consumed lines. */
 export function SessionOverview({
   session,
 }: {
@@ -72,6 +73,7 @@ export function SessionOverview({
       {increment.isError && (
         <p role="alert">{t('MINING.ENHANCER_SAVE_ERROR')}</p>
       )}
+      <ConsumedLines session={session} />
     </div>
   );
 }

@@ -1,16 +1,15 @@
-import type {
-  MiningProducedLineResponse,
-  SessionLotsValuationResponse,
-} from '@/api/generated/model';
+import type { MiningProducedLineResponse } from '@/api/generated/model';
 import { classify, types } from '../lootPanel/classifyMaterial';
 
 export type ResourceType = (typeof types)[number];
 export type Earnings = { tt: number; ttc: number };
 
-/** Sum the TT and TTC value of the produced lines for each resource type. */
+/**
+ * Sum the value of an open session's produced lines for each resource type.
+ * Nothing is sold before the closing, so the TTC value is the TT value.
+ */
 export function sumEarningsByType(
   lines: MiningProducedLineResponse[],
-  lots: SessionLotsValuationResponse['lots'],
 ): Record<ResourceType, Earnings> {
   const totals: Record<ResourceType, Earnings> = {
     ore: { tt: 0, ttc: 0 },
@@ -22,12 +21,9 @@ export function sumEarningsByType(
   for (const line of lines) {
     const total = totals[classify(line.materialType).type];
     const tt = Number(line.unitTt ?? 0) * (line.qty ?? 0);
-    const profit = lots
-      .filter((lot) => lot.originLineId === line.id)
-      .reduce((sum, lot) => sum + Number(lot.generatedSellProfit), 0);
 
     total.tt += tt;
-    total.ttc += tt + profit;
+    total.ttc += tt;
   }
 
   return totals;

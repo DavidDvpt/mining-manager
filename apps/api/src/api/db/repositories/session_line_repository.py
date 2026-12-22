@@ -3,7 +3,7 @@
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -55,21 +55,15 @@ class SessionLineRepository:
     async def update_quantity(
         self, *, line: SessionLine, quantity: int
     ) -> SessionLine:
-        """Update only a produced line quantity under the database guard."""
+        """Update only a produced line quantity."""
 
-        await self._session.execute(
-            text("SET LOCAL app.session_line_update_mode = 'produced_qty'")
-        )
         line.quantity = quantity
         await self._session.flush()
         return line
 
     async def update_enhancer_quantity(self, *, line: SessionLine, quantity: int) -> None:
-        """Persist a reserved enhancer quantity under the database guard."""
+        """Persist a reserved enhancer quantity."""
 
-        await self._session.execute(
-            text("SET LOCAL app.session_line_update_mode = 'enhancer_qty'")
-        )
         line.quantity = quantity
         await self._session.flush()
 
@@ -92,7 +86,6 @@ class SessionLineRepository:
     async def update_session_line_decay(self, *, line: SessionLine, decay: Decimal) -> None:
         """Persist an excavator's closing decay, including lines created without decay."""
 
-        await self._session.execute(text("SET LOCAL app.session_line_update_mode = 'close'"))
         if line.decay is None:
             line.decay = SessionLineDecay(decay_tt=decay)
         else:

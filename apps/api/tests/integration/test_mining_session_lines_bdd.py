@@ -1,10 +1,12 @@
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from api.api.deps import get_current_user
 from api.core.config import get_settings
@@ -241,6 +243,21 @@ async def test_bdd_mining_reserves_enhancers_fifo_and_consumes_them_at_close(
         assert current.json()["finderEnhancers"][0]["quantity"] == 2
         assert Decimal(current.json()["finderEnhancers"][0]["unitTt"]) > 0
         assert Decimal(current.json()["finderEnhancers"][0]["unitTtc"]) > 0
+
+        consumed = current.json()["consumedLines"]
+        by_lot = {UUID(line["lotId"]): line for line in consumed}
+        assert [line["category"] for line in consumed] == [
+            "FINDER", "FINDER", "AMPLIFIER", "AMPLIFIER", "EXCAVATOR",
+            "ENHANCER", "ENHANCER", "ENHANCER",
+        ]
+        assert Decimal(by_lot[tool_ids[0]]["decayTt"]) == Decimal("1.2")
+        assert Decimal(by_lot[tool_ids[2]]["decayTt"]) == 0
+        assert [by_lot[lot_id]["quantity"] for lot_id in enhancer_lot_ids] == [1, 1, 0]
+        cost = current.json()["cost"]
+        probes = Decimal(current.json()["probeCostTt"])
+        for total, field in (("tt", "costTt"), ("ttc", "costTtc")):
+            assert Decimal(cost[total]) == probes + sum(Decimal(e[field]) for e in consumed)
+        assert current.json()["excavators"][0]["purchaseMarkupPercent"] is not None
 
         excavator_line_id = current.json()["excavatorLineIds"][str(tool_ids[2])]
         close_url = f"{prefix}/mining/{session_id}/close"
@@ -529,3 +546,48 @@ async def test_bdd_mining_produced_line_with_lot_cannot_be_deleted(
         )
 
     assert error.value.status_code == 409
+
+
+async def test_bdd_reading_lines_ignores_locks_and_writes_stay_serialized(test_engine):
+    """List loot during an open write, and keep both quantities of two parallel claims."""
+
+    factory = async_sessionmaker(test_engine, expire_on_commit=False)
+    async with factory() as setup:
+        user, item, mining_session = await _mining_context(setup)
+        await setup.commit()
+    scope = {"session_id": mining_session.id, "user_id": user.id}
+
+    async def increment(quantity: int) -> None:
+        """Add loot in its own transaction."""
+        async with factory() as session:
+            await get_session_line_service(session).increment_produced_line_for_item(
+                **scope, item_id=item.id, quantity=quantity
+            )
+            await session.commit()
+
+    async def read() -> list[int | None]:
+        """Read the committed loot quantities in a separate transaction."""
+        async with factory() as session:
+            lines = await get_session_line_service(session).list_produced_lines(**scope)
+            return [line.quantity for line, _ in lines]
+
+    try:
+        await increment(1)
+        async with factory() as writer:
+            # An outer transaction keeps the service write uncommitted.
+            await writer.begin()
+            await get_session_line_service(writer).increment_produced_line_for_item(
+                **scope, item_id=item.id, quantity=10
+            )
+            assert await asyncio.wait_for(read(), timeout=5) == [1]
+            await writer.rollback()
+
+        await asyncio.gather(increment(2), increment(4))
+        assert await read() == [7]
+    finally:
+        async with factory() as cleanup:
+            await cleanup.execute(delete(Session).where(Session.id == mining_session.id))
+            await cleanup.execute(delete(SessionLoot).where(SessionLoot.resource_id == item.id))
+            await cleanup.execute(delete(Item).where(Item.id == item.id))
+            await cleanup.execute(delete(User).where(User.id == user.id))
+            await cleanup.commit()

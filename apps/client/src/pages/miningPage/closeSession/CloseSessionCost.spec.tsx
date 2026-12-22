@@ -10,6 +10,26 @@ import { CostTotals } from './CostTotals';
 function renderCosts(purchaseMarkupPercent: string | null) {
   const session = {
     cost: { tt: '10', ttc: '12' },
+    consumedLines: [
+      {
+        id: 'finder-line',
+        category: 'FINDER',
+        item: { id: 'finder', name: 'Finder F-105', imgId: 3 },
+        decayTt: '18.20800',
+      },
+      {
+        id: 'amplifier-line',
+        category: 'AMPLIFIER',
+        item: { id: 'amplifier', name: 'Level 2 Amplifier', imgId: 4 },
+        decayTt: '4',
+      },
+      {
+        id: 'line',
+        category: 'EXCAVATOR',
+        item: { id: 'exc', name: 'Extractor', imgId: 1 },
+        decayTt: '0',
+      },
+    ],
     excavators: [
       {
         id: 'lot',
@@ -89,4 +109,103 @@ it('corrects the enhancer consumption up to the available stock', () => {
   expect(input.getAttribute('max')).toBe('5');
   type('Depth', '1');
   expect(totals()).toEqual([9, 10]);
+});
+
+it('lists the planned finder and amplifier decay read-only, outside the entered total', () => {
+  renderCosts(null);
+  const planned = screen.getByRole('table', { name: 'Planned decay' });
+  expect(
+    within(planned)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .slice(1)
+          .map((cell) => cell.textContent),
+      ),
+  ).toEqual([
+    ['Finder F-105', '', '18,21'],
+    ['Level 2 Amplifier', '', '4,00'],
+  ]);
+  expect(within(planned).queryByRole('spinbutton')).toBeNull();
+  expect(totals()).toEqual([10, 12]);
+});
+
+it('totals a complete current session with a limited excavator', () => {
+  const summary = {
+    imgId: 1,
+    nexusId: null,
+    weight: null,
+    isUntradeable: null,
+    isRare: null,
+    isActive: true,
+    nexusUrl: null,
+    description: null,
+    createdAt: null,
+    updatedAt: null,
+  };
+  const item = { ...summary, id: 'exc', name: 'Extractor (L)' };
+  const session: CurrentMiningSessionResponse = {
+    id: 'open',
+    userId: 'owner',
+    startedAt: '2026-12-21T15:29:45Z',
+    endedAt: null,
+    clics: 200,
+    probeCostTt: '300.00000',
+    searchType: 'EO',
+    finder: [],
+    finderTier: null,
+    excavators: [
+      {
+        id: 'lot',
+        userId: 'owner',
+        type: 'TRANSACTION',
+        item,
+        qty: 1,
+        finalValuation: '0',
+        reserved: 0,
+        tier: 1,
+        tt: '50',
+        purchaseTt: '100',
+        purchaseTtc: '150',
+        purchaseMarkupPercent: '150',
+        purchaseMarkupPed: null,
+        isDefault: false,
+        createdAt: '2026-11-01T00:00:00Z',
+        updatedAt: null,
+        isActive: true,
+      },
+    ],
+    excavatorLineIds: { lot: 'line' },
+    finderAmplifiers: [],
+    finderEnhancers: [],
+    excavatorEnhancers: [],
+    consumedLines: [
+      {
+        id: 'line',
+        lotId: 'lot',
+        item,
+        category: 'EXCAVATOR',
+        quantity: null,
+        decayTt: '0.00000',
+        costTt: '0.00000',
+        costTtc: '0.00000',
+      },
+    ],
+    cost: { tt: '300.00000', ttc: '300.00000' },
+  };
+  render(
+    <GenericForm
+      schema={closeSessionSchema}
+      defaultValues={{ decays: { line: 0 }, enhancers: {}, produced: {} }}
+      onSubmit={() => undefined}
+    >
+      <CostSection session={session} />
+      <CostTotals session={session} />
+    </GenericForm>,
+  );
+  expect(totals()).toEqual([300, 300]);
+  type('Extractor (L)', '10');
+  expect(totals()).toEqual([310, 315]);
 });

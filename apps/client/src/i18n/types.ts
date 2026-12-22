@@ -192,6 +192,8 @@ export type TranslationSchema = {
     SUMMARY_RESULT: string;
     SUMMARY_RETURN: string;
     COCKPIT_TOOLS: string;
+    CONSUMED: string;
+    PROBES: string;
     COCKPIT_VALUATIONS: string;
     VALUATION_COST: string;
     VALUATION_EARNED: string;
@@ -256,6 +258,7 @@ export type TranslationSchema = {
     CLOSE_TOOLS_ERROR: string;
     CLOSE_DECAY_EXCEEDS_TT: string;
     CLOSE_ENHANCER_INSUFFICIENT: string;
+    CLOSE_PLANNED_DECAY: string;
     CLOSE_COL_LABEL: string;
     CLOSE_COL_QUANTITY: string;
     CLOSE_COL_VALUE: string;

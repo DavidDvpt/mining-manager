@@ -41,9 +41,14 @@ export function MiningLayout({
     }
   }, [current.isError, t]);
 
-  /** Fetch the open session and navigate with its data if the user has not navigated away. */
+  /** Open the loaded session, or fetch it first and navigate if the user has not moved away. */
   async function openCurrentSession() {
     setNavigationError(false);
+    if (current.data && !current.isError) {
+      navigate(`/mining/${current.data.id}/current`);
+      return;
+    }
+
     const origin = locationRef.current;
     manualRequest.current = true;
     const result = await current.refetch();
@@ -54,9 +59,7 @@ export function MiningLayout({
     } else {
       manualRequest.current = false;
       if (!result.data) return;
-      navigate(`/mining/${result.data.id}/current`, {
-        state: { session: result.data },
-      });
+      navigate(`/mining/${result.data.id}/current`);
     }
   }
 

@@ -12,7 +12,6 @@ import { MiningProducedLineResponse } from '@/api/generated/model';
 import { useTranslations } from '@/i18n/useTranslations';
 import {
   getGetApiV1MiningSessionIdLinesQueryKey,
-  getGetApiV1ValuationsMiningSessionIdLotsQueryKey,
   useDeleteApiV1MiningSessionIdLinesSessionLineId,
 } from '@/api/generated/miningManagerAPI';
 import { useQueryClient } from '@tanstack/react-query';
@@ -23,38 +22,31 @@ interface LootCardProps {
   onEdit: (line: MiningProducedLineResponse) => void;
   onError: () => void;
   onRefine: () => void;
-  hasAvailableRecipe: boolean;
 }
-/** Enable refinement for positive loot in the open session when a recipe can run. */
+/** Enable refinement for positive loot in the open session when a recipe uses it. */
 function LootCard({
   line,
   sessionId,
   onEdit,
   onError,
   onRefine,
-  hasAvailableRecipe,
 }: LootCardProps) {
   const { t } = useTranslations();
   const client = useQueryClient();
 
   const remove = useDeleteApiV1MiningSessionIdLinesSessionLineId();
   const canRefine =
-    hasAvailableRecipe &&
+    line.refinable &&
     line.sessionId === sessionId &&
     line.session?.endedAt === null &&
     !!line.itemId &&
     (line.qty ?? 0) > 0;
 
-  /** Refresh the loot and valuation queries after a deletion. */
+  /** Refresh the loot after a deletion. */
   const refresh = () =>
-    Promise.all([
-      client.invalidateQueries({
-        queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
-      }),
-      client.invalidateQueries({
-        queryKey: getGetApiV1ValuationsMiningSessionIdLotsQueryKey(sessionId),
-      }),
-    ]);
+    client.invalidateQueries({
+      queryKey: getGetApiV1MiningSessionIdLinesQueryKey(sessionId),
+    });
 
   return (
     <div className={styles.lootCard} key={line.id}>

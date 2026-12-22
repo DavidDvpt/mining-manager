@@ -23,6 +23,7 @@ from api.db.models import (
 )
 from api.db.repositories import SessionMiningRepository
 from api.entities import is_limited_item
+from api.entities.consumed_line_category import ConsumedLineCategory
 from api.entities.lot_valuation import LotValuation
 
 from .excavator_service import ExcavatorService, get_excavator_service
@@ -58,8 +59,22 @@ class MiningSessionCreation:
 
 
 @dataclass(frozen=True)
+class ConsumedMiningLine:
+    """Recorded usage and cost of one inventory lot in an open session."""
+
+    id: UUID
+    lot_id: UUID
+    item: Item
+    category: ConsumedLineCategory
+    quantity: int | None
+    decay_tt: Decimal | None
+    cost_tt: Decimal
+    cost_ttc: Decimal
+
+
+@dataclass(frozen=True)
 class CurrentMiningSession:
-    """Equipment, consumed enhancer quantities and current costs for an open session."""
+    """Equipment, consumed lines and current costs for an open session."""
 
     session: Session
     clics: int
@@ -70,6 +85,8 @@ class CurrentMiningSession:
     finder_amplifiers: list[Lot]
     finder_enhancers: list[MiningEnhancerUsage]
     excavator_enhancers: list[MiningEnhancerUsage]
+    consumed_lines: list[ConsumedMiningLine]
+    purchase_prices: Mapping[UUID, LotValuation]
     total_tt: Decimal
     total_ttc: Decimal
 
@@ -100,7 +117,7 @@ class SessionMiningService:
         self._enhancer_service = enhancer_service
 
     async def get_open_session(self, *, user_id: UUID) -> CurrentMiningSession | None:
-        """Load open equipment, excavator line IDs, enhancer usage and costs for the owner."""
+        """Load open equipment, consumed lines, enhancer usage and costs for the owner."""
 
         session = await self._repository.get_open_session(
             user_id=user_id, include_equipment=True
@@ -115,7 +132,7 @@ class SessionMiningService:
         prices = await self._lot_service.get_purchase_valuations(
             user_id=user_id, lot_ids=[line.lot.id for line in session.lines if line.lot is not None]
         )
-        total_tt = total_ttc = session.mining.probe_cost_tt
+        consumed_lines: list[ConsumedMiningLine] = []
         for line in session.lines:
             if line.type is not SessionLineType.CONSUMED:
                 continue
@@ -126,17 +143,30 @@ class SessionMiningService:
 
             decay = line.decay.decay_tt if line.decay is not None else Decimal(0)
             if item.finder is not None:
+                category = ConsumedLineCategory.FINDER
                 finders.append(lot)
             elif item.excavator is not None:
+                category = ConsumedLineCategory.EXCAVATOR
                 excavators.append(lot)
                 excavator_line_ids[lot.id] = line.id
             elif item.finder_amplifier is not None:
+                category = ConsumedLineCategory.AMPLIFIER
                 amplifiers.append(lot)
             else:
                 continue
 
-            total_tt += decay
-            total_ttc += LotValuation.tool_decay_ttc(decay, item, prices.get(lot.id))
+            consumed_lines.append(
+                ConsumedMiningLine(
+                    id=line.id,
+                    lot_id=lot.id,
+                    item=item,
+                    category=category,
+                    quantity=None,
+                    decay_tt=decay,
+                    cost_tt=decay,
+                    cost_ttc=LotValuation.tool_decay_ttc(decay, item, prices.get(lot.id)),
+                )
+            )
 
         clics = session.mining.clic
         finder_tier = None
@@ -151,21 +181,29 @@ class SessionMiningService:
         unit_prices: dict[UUID, tuple[Decimal, Decimal]] = {}
         for line in enhancer_lines:
             item = line.lot.origin.item
+            cost_tt = cost_ttc = Decimal(0)
             if item.economy is not None and item.economy.tt is not None:
                 unit_tt = item.economy.tt
                 price = prices.get(line.lot_id)
                 unit_ttc = price.consumption_ttc(unit_tt) if price is not None else unit_tt
                 unit_prices.setdefault(item.id, (unit_tt, unit_ttc))
                 if line.quantity:
+                    cost_tt = unit_tt * line.quantity
+                    cost_ttc = unit_ttc * line.quantity
                     quantity, ttc = recorded.get(item.id, (0, Decimal(0)))
-                    recorded[item.id] = (
-                        quantity + line.quantity, ttc + unit_ttc * line.quantity
-                    )
-            if line.quantity and item.economy is not None and item.economy.tt is not None:
-                tt = line.quantity * item.economy.tt
-                price = prices.get(line.lot_id)
-                total_tt += tt
-                total_ttc += price.consumption_ttc(tt) if price is not None else tt
+                    recorded[item.id] = (quantity + line.quantity, ttc + cost_ttc)
+            consumed_lines.append(
+                ConsumedMiningLine(
+                    id=line.id,
+                    lot_id=line.lot_id,
+                    item=item,
+                    category=ConsumedLineCategory.ENHANCER,
+                    quantity=line.quantity or 0,
+                    decay_tt=None,
+                    cost_tt=cost_tt,
+                    cost_ttc=cost_ttc,
+                )
+            )
 
         enhancers: dict[Tool, list[MiningEnhancerUsage]] = {
             Tool.FINDER: [], Tool.EXCAVATOR: []
@@ -179,6 +217,12 @@ class SessionMiningService:
                 replace(entry, unit_tt=unit_tt, unit_ttc=unit_ttc)
             )
 
+        categories = list(ConsumedLineCategory)
+        consumed_lines.sort(
+            key=lambda line: (categories.index(line.category), line.item.name, line.lot_id)
+        )
+        probe_cost = session.mining.probe_cost_tt
+
         return CurrentMiningSession(
             session=session,
             finders=finders,
@@ -187,8 +231,10 @@ class SessionMiningService:
             finder_amplifiers=amplifiers,
             finder_enhancers=enhancers[Tool.FINDER],
             excavator_enhancers=enhancers[Tool.EXCAVATOR],
-            total_tt=total_tt,
-            total_ttc=total_ttc,
+            consumed_lines=consumed_lines,
+            purchase_prices=prices,
+            total_tt=probe_cost + sum((line.cost_tt for line in consumed_lines), Decimal(0)),
+            total_ttc=probe_cost + sum((line.cost_ttc for line in consumed_lines), Decimal(0)),
             clics=clics,
             finder_tier=finder_tier,
         )

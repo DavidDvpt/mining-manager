@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from api.db.models import SessionMiningSearchType
+from api.entities.consumed_line_category import ConsumedLineCategory
 
 from .base import ApiResponseModel
 from .enhancer_schema import EnhancerDetailsResponse
@@ -131,8 +132,21 @@ class MiningEnhancerUsageResponse(ApiResponseModel):
     unit_ttc: Decimal | None = None
 
 
+class ConsumedMiningLineResponse(ApiResponseModel):
+    """Serialize the recorded usage and cost of one consumed inventory lot."""
+
+    id: UUID
+    lot_id: UUID
+    item: ItemSummaryResponse
+    category: ConsumedLineCategory
+    quantity: int | None = Field(description="Units consumed; null for a tool.")
+    decay_tt: Decimal | None = Field(description="Recorded tool decay; null for an enhancer.")
+    cost_tt: Decimal
+    cost_ttc: Decimal
+
+
 class CurrentMiningSessionResponse(SessionResponse):
-    """Serialize the open mining session's equipment, click count and current cost."""
+    """Serialize the open mining session's equipment, consumed lines and current cost."""
 
     clics: int
     probe_cost_tt: Decimal
@@ -146,6 +160,7 @@ class CurrentMiningSessionResponse(SessionResponse):
     finder_amplifiers: list[UnstackableLotResponse]
     finder_enhancers: list[MiningEnhancerUsageResponse]
     excavator_enhancers: list[MiningEnhancerUsageResponse]
+    consumed_lines: list[ConsumedMiningLineResponse]
     cost: MiningSessionCostResponse
 
 

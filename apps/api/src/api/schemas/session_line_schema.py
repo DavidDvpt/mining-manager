@@ -46,7 +46,8 @@ class SessionLineResponse(ApiResponseModel):
 
 
 class MiningProducedLineResponse(SessionLineResponse):
-    """Include resource classification and unit TT on a produced session line."""
+    """Include resource classification, unit TT and recipe availability on a produced line."""
 
     material_type: str | None = None
     unit_tt: Decimal | None = None
+    refinable: bool = Field(description="Whether at least one recipe uses this resource.")
